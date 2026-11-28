@@ -1,0 +1,2892 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Principal Portal</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+  body { background: #f1f5f9; color: #0f172a; padding-bottom: 50px; }
+  .topbar { background: #2563eb; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .top-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .school-logo-img { width: 42px; height: 42px; border-radius: 8px; object-fit: cover; background: #fff; border: 2px solid rgba(255,255,255,0.75); flex-shrink: 0; }
+  .title { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .badge { background: #fef08a; color: #0f172a; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 6px; }
+  .sub { font-size: 11px; opacity: 0.92; margin-top: 2px; }
+  .top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .pill-btn { background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35); padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .top-date-inp { background: #fff; color: #0f172a; border: none; border-radius: 6px; padding: 5px 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .wrap { max-width: 1280px; margin: 12px auto; padding: 0 10px; }
+  .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  input, select.inp, textarea.inp, button.btn { padding: 8px 10px; border-radius: 6px; font-size: 12px; border: 1px solid #94a3b8; }
+  textarea.inp { width: 100%; min-height: 110px; resize: vertical; line-height: 1.5; }
+  button.btn { border: none; font-weight: 700; cursor: pointer; }
+  .b-green { background: #22c55e; color: #fff; }
+  .b-blue { background: #2563eb; color: #fff; }
+  .b-red { background: #ef4444; color: #fff; }
+  .b-gray { background: #e2e8f0; color: #0f172a; }
+  .code-alert-red { width: 100%; font-size: 12px; font-weight: 700; color: #b91c1c; background: #fef2f2; border: 1px solid #fca5a5; padding: 6px 10px; border-radius: 6px; margin-top: 6px; }
+  .logo-preview-wrap { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 700; }
+  .logo-mini-thumb { width: 26px; height: 26px; border-radius: 5px; object-fit: cover; border: 1px solid #94a3b8; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .stat { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; }
+  .stat-k { font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; }
+  .stat-v { font-size: 20px; font-weight: 800; margin-top: 4px; }
+  .stat-s { font-size: 11px; color: #475569; margin-top: 4px; line-height: 1.45; }
+  .exam-paid-pill { display: inline-block; margin-top: 5px; background: #dcfce7; color: #166534; border: 1px solid #86efac; border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 800; }
+  .sub-strip { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 11px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tab { background: #e2e8f0; color: #334155; padding: 8px 12px; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; border: none; }
+  .tab.active { background: #2563eb; color: #fff; }
+  .cls-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .cls-pill { background: #f8fafc; border: 1px solid #cbd5e1; color: #0f172a; padding: 5px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+  .cls-pill.active { background: #1e40af; color: #fff; border-color: #1e40af; }
+  .cnt-badge { background: #ef4444; color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 999px; font-weight: 800; }
+  .prev-mo-red-badge { background: #dc2626; color: #fff; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px; display: inline-block; }
+  .cls-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .form-panel { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+  .tiny-act-btn { padding: 3px 7px; font-size: 10px; font-weight: 800; border: none; border-radius: 4px; cursor: pointer; line-height: 1.2; }
+  .tiny-save { background: #22c55e; color: #fff; }
+  .tiny-edit { background: #ef4444; color: #fff; }
+  .tbl-wrap { overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; background: #fff; min-width: 1620px; }
+  th, td { border: 1px solid #cbd5e1; padding: 5px; text-align: center; vertical-align: middle; }
+  th { background: #f8fafc; font-weight: 800; color: #334155; }
+  td.left { text-align: left; min-width: 215px; }
+  .stu-top-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .name-tag-group { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .edit-mini-btn { background: #2563eb; color: #fff; border: none; border-radius: 4px; padding: 2px 7px; font-size: 10px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+  .m-paid { background: #f0fdf4; border-color: #bbf7d0; }
+  .m-due { background: #fef2f2; border-color: #fecaca; }
+  .m-clean { background: #ffffff; }
+  .dt-lbl { font-size: 9px; color: #15803d; font-weight: 700; margin-top: 2px; }
+  .due-tag-sm { display: inline-block; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; margin-top: 2px; }
+  .amt-inp { width: 62px; padding: 3px 4px; font-size: 11px; text-align: center; border-radius: 4px; border: 1px solid #cbd5e1; }
+  .sm-btn { padding: 2px 5px; font-size: 9px; font-weight: 800; border: none; border-radius: 4px; cursor: pointer; margin-top: 3px; line-height: 1.2; }
+  .sm-save { background: #22c55e; color: #fff; }
+  .sm-clear { background: #ef4444; color: #fff; margin-left: 2px; }
+  .act-stack { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+  .act-btn { border: none; border-radius: 4px; padding: 3px 6px; font-size: 10px; font-weight: 800; cursor: pointer; color: #fff; width: 40px; }
+  .act-hi { background: #eab308; }
+  .act-del { background: #475569; }
+  .sal-stats-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .sal-stat-box { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; }
+  .sal-stat-k { font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; }
+  .sal-stat-v { font-size: 18px; font-weight: 800; margin-top: 4px; }
+  .sal-stat-s { font-size: 11px; color: #475569; margin-top: 4px; }
+  .other-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+  .other-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; }
+  .other-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .other-detail { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 12px; }
+  .other-log { margin-top: 6px; max-height: 95px; overflow-y: auto; font-size: 11px; color: #334155; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px; }
+  .day-box { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .day-top-line { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .day-amt-pill { background: #dcfce7; color: #166534; border: 1px solid #86efac; padding: 5px 12px; border-radius: 8px; font-size: 15px; font-weight: 800; }
+  .day-cal-row { margin-top: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .date-switcher-bar { display: inline-flex; align-items: center; gap: 6px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 4px 8px; flex-wrap: wrap; }
+  .step-btn { background: #2563eb; color: #fff; border: none; border-radius: 6px; width: 28px; height: 28px; font-size: 14px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .step-btn:hover { background: #1d4ed8; }
+  .date-center-pill { background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 800; }
+  .notice-box { background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #2563eb; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+  .notice-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+  .notice-body { margin-top: 8px; font-size: 13px; line-height: 1.55; color: #1e293b; white-space: pre-line; word-break: break-word; }
+  .sync-bar { font-size: 11px; font-weight: 700; color: #1e3a8a; background: #eff6ff; border: 1px solid #bfdbfe; padding: 6px 10px; border-radius: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .blocked-box { background: #fef2f2; border: 2px solid #ef4444; color: #991b1b; border-radius: 10px; padding: 14px; margin-bottom: 12px; font-weight: 700; }
+  .lock-screen { position: fixed; inset: 0; z-index: 80; background: #0f172a; display: flex; align-items: center; justify-content: center; padding: 14px; overflow-y: auto; }
+  .lock-card { width: 100%; max-width: 440px; background: #fff; border-radius: 12px; padding: 18px; border: 1px solid #cbd5e1; box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
+  .lock-title { font-size: 17px; font-weight: 800; color: #0f172a; margin-bottom: 4px; }
+  .lock-sub { font-size: 12px; color: #475569; margin-bottom: 12px; line-height: 1.45; }
+  .lock-field { width: 100%; margin-bottom: 8px; }
+  .lock-err { font-size: 12px; font-weight: 700; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; padding: 7px 9px; border-radius: 6px; margin-bottom: 8px; }
+  .lock-ok { font-size: 12px; font-weight: 700; color: #166534; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 7px 9px; border-radius: 6px; margin-bottom: 8px; }
+  .help-fab { position: fixed; right: 16px; bottom: 16px; z-index: 90; background: #1d4ed8; color: #fff; border: none; border-radius: 999px; padding: 10px 14px; font-size: 12px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+  .help-modal { position: fixed; right: 16px; bottom: 64px; z-index: 95; width: 290px; background: #fff; border: 1px solid #94a3b8; border-radius: 10px; padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+  .help-link { display: block; margin-top: 6px; padding: 7px 9px; border-radius: 6px; text-decoration: none; font-size: 12px; font-weight: 700; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+  .hide { display: none; }
+</style>
+</head>
+<body>
+
+<div id="portalLockScreen" class="lock-screen">
+  <div class="lock-card">
+    <div class="lock-title" id="lockScreenTitle">Principal Portal Lock</div>
+    <div class="lock-sub" id="lockScreenSub">1 Gmail = 1 School | 4-Digit Daily PIN + 6-Digit Master PIN</div>
+
+    <div class="row" style="margin-bottom:10px;">
+      <button type="button" class="tab active" id="modeBtnDaily" onclick="setLockMode('daily')">4-Digit PIN Unlock</button>
+      <button type="button" class="tab" id="modeBtnReg" onclick="setLockMode('register')">New School / Login</button>
+      <button type="button" class="tab" id="modeBtnRec" onclick="setLockMode('recover')">Recovery</button>
+    </div>
+
+    <div id="lockMsgErr" class="lock-err hide"></div>
+    <div id="lockMsgOk" class="lock-ok hide"></div>
+
+    <!-- Mode 1: Daily 4-digit PIN unlock -->
+    <div id="panelDailyUnlock">
+      <div class="lock-sub" id="dailyAccountInfo" style="margin-bottom:8px;"></div>
+      <input type="password" inputmode="numeric" maxlength="4" id="dailyPinInput" class="lock-field" placeholder="Enter 4-Digit Daily PIN">
+      <button type="button" class="btn b-green" style="width:100%;" onclick="unlockWithDailyPin()" id="btnUnlockDaily">Unlock Portal</button>
+    </div>
+
+    <!-- Mode 2: Register new school (1 Gmail = 1 School) or login existing school -->
+    <div id="panelRegisterSchool" class="hide">
+      <input type="email" id="regGmailInp" class="lock-field" placeholder="Principal Gmail * (1 Gmail = 1 School)">
+      <input type="text" id="regSchoolNameInp" class="lock-field" placeholder="School Name * (for new registration)">
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <input type="text" id="regCodeInp" style="flex:1;" placeholder="School Code (e.g. SCH-1234)">
+        <button type="button" class="btn b-gray" onclick="fillNewUniqueCodeForReg()" id="btnRegAutoCode">Auto Code</button>
+      </div>
+      <input type="text" id="regMobileInp" class="lock-field" placeholder="Principal Mobile No.">
+      <input type="password" inputmode="numeric" maxlength="4" id="regPin4Inp" class="lock-field" placeholder="Create 4-Digit Daily PIN *">
+      <input type="password" inputmode="numeric" maxlength="6" id="regPin6Inp" class="lock-field" placeholder="Create 6-Digit Master PIN * (Write &amp; Save)">
+      <button type="button" class="btn b-blue" style="width:100%;" onclick="registerOrLoginSchool()" id="btnSubmitReg">Verify &amp; Save Security</button>
+    </div>
+
+    <!-- Mode 3: Recovery using Registered Gmail + School Code + 6-Digit Master PIN -->
+    <div id="panelRecoverPin" class="hide">
+      <input type="email" id="recGmailInp" class="lock-field" placeholder="Registered Gmail *">
+      <input type="text" id="recCodeInp" class="lock-field" placeholder="School Code * (e.g. SCH-1234)">
+      <input type="password" inputmode="numeric" maxlength="6" id="recMaster6Inp" class="lock-field" placeholder="6-Digit Master PIN *">
+      <input type="password" inputmode="numeric" maxlength="4" id="recNewPin4Inp" class="lock-field" placeholder="New 4-Digit Daily PIN *">
+      <button type="button" class="btn b-green" style="width:100%;" onclick="recoverAndResetPin()" id="btnSubmitRecover">Verify &amp; Reset 4-Digit PIN</button>
+      <div style="font-size:11px;color:#475569;margin-top:8px;line-height:1.4;" id="recAdminHint">
+        If you also forgot your 6-Digit Master PIN or School Code, contact Support with your Gmail &amp; Mobile.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="topbar">
+  <div class="top-left">
+    <img id="topSchoolLogo" src="" alt="Logo" class="school-logo-img hide">
+    <div>
+      <div class="title">
+        <span id="topSchoolName">School Portal</span>
+        <span class="badge" id="topCodeBadge">CODE: -</span>
+        <span class="badge" id="calBadge">Calendar: -</span>
+      </div>
+      <div class="sub" id="topLocLine">Gmail: - | Principal Mobile: - | Reg Date: - | State: - | District: - | PIN: -</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button type="button" class="pill-btn" onclick="lockPortalNow()" id="btnLockPortal">Lock</button>
+    <button type="button" class="pill-btn" onclick="toggleSchoolSetupCard()" id="btnSetupToggle">School Setup</button>
+    <button type="button" class="pill-btn" onclick="toggleLang()" id="langToggleBtn">हिन्दी / English</button>
+    <input type="date" id="topCalDateInp" class="top-date-inp" onchange="onPickTopCalendarDate()" title="Select Calendar Date">
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="sync-bar">
+    <span id="syncStatusTxt">Supabase: Ready</span>
+    <button type="button" class="pill-btn" style="color:#1e3a8a;background:#dbeafe;border-color:#93c5fd;" onclick="syncFromSupabase()" id="btnSyncNow">Sync Now</button>
+  </div>
+
+  <div id="blockedBanner" class="blocked-box hide">
+    This School Code is currently blocked. Please contact support.
+  </div>
+
+  <div id="schoolSetupCard" class="card">
+    <div class="row" style="margin-bottom:0;">
+      <input type="email" id="principalEmailInp" placeholder="Principal Gmail" style="width:185px;">
+      <input type="text" id="schoolNameInp" placeholder="School Name" style="flex:1;min-width:165px;">
+      <input type="text" id="schoolCodeInp" placeholder="Unique Code (Auto)" style="width:130px;">
+      <button type="button" class="btn b-gray" onclick="generateAndAssignUniqueCode()" id="btnAutoCode">Auto Code</button>
+      <input type="text" id="principalMobInp" placeholder="Principal Mobile No." style="width:145px;">
+      <input type="date" id="regDateInp" title="Registration Date">
+      <input type="text" id="schoolStateInp" placeholder="State" style="width:115px;">
+      <input type="text" id="schoolDistInp" placeholder="District" style="width:115px;">
+      <input type="text" id="schoolAreaInp" placeholder="Area / Block" style="width:120px;">
+      <input type="text" id="schoolPinInp" placeholder="PIN Code" style="width:90px;">
+      <label class="logo-preview-wrap" title="School Logo for Banner & Parents">
+        <span id="lblLogoPick">Logo:</span>
+        <input type="file" id="schoolLogoFileInp" accept="image/*" onchange="onPickSchoolLogo(event)" style="width:165px;padding:2px;border:none;font-size:11px;">
+        <img id="setupLogoThumb" src="" alt="" class="logo-mini-thumb hide">
+        <button type="button" class="btn b-gray" style="padding:3px 6px;font-size:10px;" onclick="clearSchoolLogo()" id="btnClearLogo">✕</button>
+      </label>
+      <button type="button" class="btn b-green" onclick="applySchoolSetup()" id="btnSaveProfile">Save School Details</button>
+      <button type="button" class="btn b-gray" onclick="toggleSchoolSetupCard()" id="btnHideSetup">Hide</button>
+      <div id="codeCheckAlert" class="code-alert-red hide"></div>
+    </div>
+  </div>
+
+  <div id="mainPortalContent">
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-k" id="kAnnualBox">Annual Fee Summary</div>
+        <div class="stat-v" style="color:#16a34a;" id="vAnnualFixed">₹0</div>
+        <div class="stat-s" id="sAnnualCollected">Collected This Year: ₹0</div>
+        <div class="exam-paid-pill" id="sExamStatusPill">Exam Paid: ₹0 | Exam Due: ₹0</div>
+        <div class="sub-strip" id="sPrevYearDueStrip">
+          <span id="lblPrevYearDue">Previous Year Due:</span>
+          <strong style="color:#dc2626;" id="vPrevYearDue">₹0</strong>
+        </div>
+      </div>
+
+      <div class="stat">
+        <div class="stat-k" id="kMonthlyBox">Monthly Fee Summary</div>
+        <div class="stat-v" style="color:#1e40af;" id="vMonthlyExp">₹0</div>
+        <div class="stat-s" id="sMonthlyCollected">Collected This Month: ₹0</div>
+        <div class="sub-strip" id="sPrevMonthDueStrip">
+          <span id="lblPrevMonthDue">Previous Months Due:</span>
+          <strong style="color:#dc2626;" id="vPrevMonthDue">₹0</strong>
+        </div>
+      </div>
+
+      <div class="stat">
+        <div class="stat-k" id="kTotal">Total Students</div>
+        <div class="stat-v" id="vTotal">0</div>
+        <div class="stat-s" id="sTotal">0 Students | Due Months: 0</div>
+      </div>
+
+      <div class="stat">
+        <div class="stat-k" id="kGadi">Transport Fee Summary</div>
+        <div class="stat-v" style="color:#2563eb;" id="vGadi">0 Students</div>
+        <div class="stat-s" id="sGadi">Paid: ₹0 | Due: ₹0</div>
+      </div>
+    </div>
+
+    <div class="day-box">
+      <div class="day-top-line">
+        <strong style="font-size:14px;" id="dayBoxTitle">Per-Day Fees Collection</strong>
+        <div class="day-amt-pill" id="dayTotalBadge">₹0</div>
+      </div>
+      <div class="day-cal-row">
+        <div class="date-switcher-bar">
+          <button type="button" class="step-btn" onclick="stepCollectionDate(-1)" title="Previous Day">&lt;</button>
+          <span class="date-center-pill" id="dateCenterPill">28 Nov 2026</span>
+          <button type="button" class="step-btn" onclick="stepCollectionDate(1)" title="Next Day">&gt;</button>
+        </div>
+        <input type="date" id="colDateInp" onchange="onPickCollectionDate()" style="padding:4px 8px;font-size:12px;">
+        <span style="font-size:11px;color:#475569;" id="daySelInfo"></span>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab active" id="tReg" onclick="switchTab('reg')">Students &amp; Transport Register</button>
+      <button type="button" class="tab" id="tSal" onclick="switchTab('sal')">Teachers Salary</button>
+      <button type="button" class="tab" id="tNot" onclick="switchTab('not')">Parent Notice Board</button>
+      <button type="button" class="tab" id="tOth" onclick="switchTab('oth')">Other Staff &amp; Work</button>
+    </div>
+
+    <div id="pReg" class="card">
+      <div class="cls-grid" id="clsGrid"></div>
+
+      <div class="cls-head">
+        <div>
+          <strong style="font-size:16px;" id="curClsTitle">Nursery</strong>
+          <div style="font-size:11px;color:#475569;margin-top:2px;" id="clsCountInfo">0 Students</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <div style="font-size:12px;font-weight:800;" id="clsSummaryRight">Paid: ₹0 | Due: ₹0</div>
+          <button type="button" class="btn b-green" onclick="toggleAddForm()" id="btnOpenAdd">+ Add Student</button>
+        </div>
+      </div>
+
+      <div id="addStuPanel" class="form-panel hide">
+        <div class="row">
+          <input type="text" id="newName" placeholder="Student Name *">
+          <input type="text" id="newParent" placeholder="Father's Name">
+          <input type="text" id="newMother" placeholder="Mother's Name">
+          <input type="date" id="newDob" title="Date of Birth">
+          <input type="text" id="newMobile" placeholder="Mobile Number">
+          <label style="font-size:11px;font-weight:700;color:#334155;"><span id="lblAdmDate">Admission Date:</span>
+            <input type="date" id="newAdmDate">
+          </label>
+        </div>
+        <div class="row" style="margin-bottom:0;">
+          <input type="number" id="newMonthlyFee" placeholder="Monthly Fee ₹" style="width:105px;">
+          <label style="display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#2563eb;">
+            <input type="checkbox" id="newGadi"> <span id="lblNewGadi">Transport</span>
+          </label>
+          <input type="number" id="newGadiFee" placeholder="Transport Fee ₹" style="width:105px;">
+          <input type="number" id="newEx1" placeholder="Exam 1 ₹" style="width:85px;">
+          <input type="number" id="newEx2" placeholder="Exam 2 ₹" style="width:85px;">
+          <input type="number" id="newEx3" placeholder="Exam 3 ₹" style="width:85px;">
+          <button type="button" class="tiny-act-btn tiny-save" onclick="addStudent()" id="btnAddStu" title="Save">Save</button>
+          <button type="button" class="tiny-act-btn tiny-edit" onclick="cancelStudentForm()" id="btnCancelAdd" title="Edit / Cancel">Edit</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <input type="text" id="qSearch" placeholder="Search Student Name / Father's Name / Mobile..." oninput="renderTable()" style="min-width:240px;">
+      </div>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th id="thRoll">Roll</th>
+              <th class="left" id="thStuFam">Student &amp; Family</th>
+              <th id="thTrans">Transport</th>
+              <th id="thMonth">Monthly</th>
+              <th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>May</th><th>Jun</th>
+              <th>Jul</th><th>Aug</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dec</th>
+              <th>Ex 1</th><th>Ex 2</th><th>Ex 3</th>
+              <th id="thPrevDue">Prev Due</th>
+              <th id="thPaid">Paid</th><th id="thDue">Due</th><th id="thAct">Action</th>
+            </tr>
+          </thead>
+          <tbody id="stuTbody">
+            <tr><td colspan="23" style="padding:14px;color:#64748b;">No students added yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="pSal" class="card hide">
+      <div class="sal-stats-bar">
+        <div class="sal-stat-box">
+          <div class="sal-stat-k" id="kSalTeachers">Total Teachers &amp; Monthly Salary</div>
+          <div class="sal-stat-v" id="vSalTeachers">0 Teachers</div>
+          <div class="sal-stat-s" id="sSalMonthlyTotal">Per Month Total: ₹0</div>
+        </div>
+        <div class="sal-stat-box">
+          <div class="sal-stat-k" id="kSalPaidCount">Paid Teachers (Selected Month)</div>
+          <div class="sal-stat-v" style="color:#16a34a;" id="vSalPaidCount">0 / 0</div>
+          <div class="sal-stat-s" id="sSalPaidAmt">Salary Paid: ₹0</div>
+        </div>
+        <div class="sal-stat-box">
+          <div class="sal-stat-k" id="kSalDueAmt">Pending Salary (Total Carry-Forward)</div>
+          <div class="sal-stat-v" style="color:#ef4444;" id="vSalDueAmt">₹0</div>
+          <div class="sal-stat-s" id="sSalDueCount">0 Teachers Pending</div>
+        </div>
+      </div>
+
+      <div class="cls-head">
+        <div>
+          <strong style="font-size:16px;" id="salRegTitle">Teachers Salary &amp; Bonus Register</strong>
+          <div style="font-size:11px;color:#475569;margin-top:2px;" id="salCountInfo">0 Teachers</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input type="text" id="qSalSearch" placeholder="Search Teacher Name / Subject / Mobile..." oninput="renderSalaries()" style="min-width:220px;">
+          <button type="button" class="btn b-green" onclick="toggleAddSalForm()" id="btnOpenAddSal">+ Add Teacher</button>
+        </div>
+      </div>
+
+      <div id="addSalPanel" class="form-panel hide">
+        <div class="row">
+          <input type="text" id="salTeacher" placeholder="Teacher Name *">
+          <input type="text" id="salSubject" placeholder="Subject / Role">
+          <input type="text" id="salMobile" placeholder="Mobile Number">
+          <label style="font-size:11px;font-weight:700;color:#334155;"><span id="lblSalJoinDate">Join Date:</span>
+            <input type="date" id="salStartDate">
+          </label>
+        </div>
+        <div class="row" style="margin-bottom:0;">
+          <input type="number" id="salAmt" placeholder="Monthly Salary ₹" style="width:130px;">
+          <input type="number" id="salBon1" placeholder="Bonus 1 ₹ (Optional)" style="width:135px;">
+          <input type="number" id="salBon2" placeholder="Bonus 2 ₹ (Optional)" style="width:135px;">
+          <input type="number" id="salBon3" placeholder="Bonus 3 ₹ (Optional)" style="width:135px;">
+          <button type="button" class="tiny-act-btn tiny-save" onclick="addSal()" id="btnAddSalSave" title="Save">Save</button>
+          <button type="button" class="tiny-act-btn tiny-edit" onclick="cancelSalForm()" id="btnCancelSal" title="Edit / Cancel">Edit</button>
+        </div>
+      </div>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th id="thSalNo">No.</th>
+              <th class="left" id="thSalDet">Teacher Details</th>
+              <th id="thSalMon">Monthly</th>
+              <th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>May</th><th>Jun</th>
+              <th>Jul</th><th>Aug</th><th>Sep</th><th>Oct</th><th>Nov</th><th>Dec</th>
+              <th>Bonus 1</th><th>Bonus 2</th><th>Bonus 3</th>
+              <th id="thSalPrevDue">Prev Due</th>
+              <th id="thSalPaid">Paid</th><th id="thSalDue">Due</th><th id="thSalAct">Action</th>
+            </tr>
+          </thead>
+          <tbody id="salTbody">
+            <tr><td colspan="22" style="padding:14px;color:#64748b;">No teacher salary records found.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="pNot" class="card hide">
+      <div class="row">
+        <input type="text" id="notTitle" placeholder="Notice Title / Subject" style="flex:1;min-width:220px;">
+        <select class="inp" id="notTarget">
+          <option value="All Students / Parents">All Students / Parents</option>
+          <option value="Nursery">Nursery</option><option value="LKG">LKG</option><option value="UKG">UKG</option>
+          <option value="Class 1">Class 1</option><option value="Class 2">Class 2</option><option value="Class 3">Class 3</option>
+          <option value="Class 4">Class 4</option><option value="Class 5">Class 5</option><option value="Class 6">Class 6</option>
+          <option value="Class 7">Class 7</option><option value="Class 8">Class 8</option><option value="Class 9">Class 9</option>
+          <option value="Class 10">Class 10</option><option value="Class 11">Class 11</option><option value="Class 12">Class 12</option>
+        </select>
+      </div>
+      <div class="row">
+        <textarea class="inp" id="notMsg" placeholder="Write the full notice here... Press Enter for a new line."></textarea>
+      </div>
+      <div class="row" style="margin-bottom:12px;">
+        <button type="button" class="btn b-green" onclick="addNot()" id="btnPostNot">+ Post Notice</button>
+      </div>
+      <div id="notList" style="font-size:12px;color:#475569;">No notices posted yet.</div>
+    </div>
+
+    <div id="pOth" class="card hide">
+      <div class="cls-head">
+        <div>
+          <strong style="font-size:16px;" id="othRegTitle">Other Staff &amp; Work</strong>
+          <div style="font-size:11px;color:#475569;margin-top:2px;" id="othCountInfo">0 Boxes</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button type="button" class="btn b-green" onclick="toggleAddOtherBoxForm()" id="btnOpenAddOther">+ Add Box</button>
+        </div>
+      </div>
+
+      <div id="addOtherBoxPanel" class="form-panel hide">
+        <div class="row" style="margin-bottom:0;">
+          <input type="text" id="othNameInp" placeholder="Name (e.g. Ramesh) *" style="min-width:165px;">
+          <input type="text" id="othWorkInp" placeholder="Work / Role (e.g. Gaadi / Safai)" style="min-width:185px;">
+          <input type="number" id="othMonthlyInp" placeholder="Monthly / Target ₹ (Opt)" style="width:155px;">
+          <button type="button" class="tiny-act-btn tiny-save" onclick="addOtherStaffBox()" id="btnSaveOtherBox">Save</button>
+          <button type="button" class="tiny-act-btn tiny-edit" onclick="cancelOtherBoxForm()" id="btnCancelOtherBox">Edit</button>
+        </div>
+      </div>
+
+      <div class="other-grid" id="otherBoxesGrid">
+        <div style="font-size:12px;color:#64748b;">No boxes added yet.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button type="button" class="help-fab" onclick="toggleHelp()">Help</button>
+<div id="helpBox" class="help-modal hide">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <strong style="font-size:13px;">Support</strong>
+    <button type="button" onclick="toggleHelp()" style="border:none;background:none;font-weight:800;cursor:pointer;">✕</button>
+  </div>
+  <a class="help-link" href="https://wa.me/919044506138" target="_blank" rel="noopener">WhatsApp: 9044506138</a>
+  <div class="help-link">Mobile: 9044506138</div>
+  <a class="help-link" href="mailto:schoolportal.help.in@gmail.com">Gmail: schoolportal.help.in@gmail.com</a>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://uaogdjzazgtpujfhmweh.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_C3_KBdmox0LM_lgRxp_EAA__j8x3lHW";
+  const sbClient = (window.supabase && SUPABASE_URL && SUPABASE_KEY)
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+    : null;
+
+  const STORAGE_KEY = "principal_portal_final_v8";
+  const classes = ["Nursery","LKG","UKG","Class 1","Class 2","Class 3","Class 4","Class 5","Class 6","Class 7","Class 8","Class 9","Class 10","Class 11","Class 12"];
+  const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const monthsHi = ["जन","फर","मार्च","अप्रैल","मई","जून","जुलाई","अगस्त","सित","अक्टू","नवं","दिसं"];
+  const examKeys = ["ex1", "ex2", "ex3"];
+  const bonusKeys = ["b1", "b2", "b3"];
+
+  const nowInit = new Date();
+  let editingStudentId = null;
+  let editingSalId = null;
+  let openOtherBoxId = null;
+  let lockMode = "daily";
+  let failedPinAttempts = 0;
+  let pinLockUntil = 0;
+
+  let state = {
+    lang: "en",
+    isUnlocked: false,
+    calYear: nowInit.getFullYear(),
+    calMonth: nowInit.getMonth(),
+    colDate: nowInit.toISOString().slice(0, 10),
+    curClass: "Nursery",
+    curTab: "reg",
+    setupOpen: true,
+    isBlocked: false,
+    security: {
+      dailyPin: "",
+      masterPin: ""
+    },
+    school: {
+      email: "",
+      name: "",
+      code: "",
+      logoUrl: "",
+      principalMob: "",
+      regDate: nowInit.toISOString().slice(0, 10),
+      state: "",
+      dist: "",
+      area: "",
+      pin: "",
+      status: "active"
+    },
+    yearStore: {}
+  };
+
+  function getTodayStr() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function formatDisplayDate(isoDateStr) {
+    const isHi = state.lang === "hi";
+    const parts = String(isoDateStr || "").split("-");
+    if (parts.length !== 3) return isoDateStr || "";
+    const yr = Number(parts[0]);
+    const moIdx = Math.max(0, Math.min(11, Number(parts[1]) - 1));
+    const dayNum = Number(parts[2]);
+    const mLbl = isHi ? monthsHi[moIdx] : months[moIdx];
+    return `${dayNum} ${mLbl} ${yr}`;
+  }
+
+  function stepCollectionDate(deltaDays) {
+    const baseStr = state.colDate || getTodayStr();
+    const parts = baseStr.split("-");
+    const dt = parts.length === 3
+      ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
+      : new Date();
+    dt.setDate(dt.getDate() + deltaDays);
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, "0");
+    const d = String(dt.getDate()).padStart(2, "0");
+    const nextIso = `${y}-${m}-${d}`;
+    state.colDate = nextIso;
+    state.calYear = y;
+    state.calMonth = dt.getMonth();
+    ensureYear(state.calYear);
+    saveLocal();
+    renderAll();
+  }
+
+  function setSyncText(msg) {
+    const el = document.getElementById("syncStatusTxt");
+    if (el) el.textContent = msg;
+  }
+
+  function setCodeAlert(msg) {
+    const el = document.getElementById("codeCheckAlert");
+    if (!el) return;
+    if (!msg) {
+      el.textContent = "";
+      el.classList.add("hide");
+    } else {
+      el.textContent = msg;
+      el.classList.remove("hide");
+    }
+  }
+
+  function setLockErr(msg) {
+    const el = document.getElementById("lockMsgErr");
+    const okEl = document.getElementById("lockMsgOk");
+    if (okEl) { okEl.textContent = ""; okEl.classList.add("hide"); }
+    if (!el) return;
+    if (!msg) {
+      el.textContent = "";
+      el.classList.add("hide");
+    } else {
+      el.textContent = msg;
+      el.classList.remove("hide");
+    }
+  }
+
+  function setLockOk(msg) {
+    const el = document.getElementById("lockMsgOk");
+    const errEl = document.getElementById("lockMsgErr");
+    if (errEl) { errEl.textContent = ""; errEl.classList.add("hide"); }
+    if (!el) return;
+    if (!msg) {
+      el.textContent = "";
+      el.classList.add("hide");
+    } else {
+      el.textContent = msg;
+      el.classList.remove("hide");
+    }
+  }
+
+  function setLockMode(mode) {
+    lockMode = mode;
+    setLockErr("");
+    setLockOk("");
+    document.getElementById("modeBtnDaily").classList.toggle("active", mode === "daily");
+    document.getElementById("modeBtnReg").classList.toggle("active", mode === "register");
+    document.getElementById("modeBtnRec").classList.toggle("active", mode === "recover");
+    document.getElementById("panelDailyUnlock").classList.toggle("hide", mode !== "daily");
+    document.getElementById("panelRegisterSchool").classList.toggle("hide", mode !== "register");
+    document.getElementById("panelRecoverPin").classList.toggle("hide", mode !== "recover");
+  }
+
+  function lockPortalNow() {
+    state.isUnlocked = false;
+    saveLocal();
+    renderLockScreen();
+  }
+
+  function renderLockScreen() {
+    const isHi = state.lang === "hi";
+    const lockEl = document.getElementById("portalLockScreen");
+    if (!lockEl) return;
+
+    const hasAccount = Boolean((state.school?.code || "").trim() && (state.security?.dailyPin || "").trim());
+    if (!hasAccount && lockMode === "daily") {
+      lockMode = "register";
+    }
+
+    lockEl.classList.toggle("hide", Boolean(state.isUnlocked));
+
+    document.getElementById("lockScreenTitle").textContent = isHi ? "प्रधानाचार्य पोर्टल लॉक" : "Principal Portal Lock";
+    document.getElementById("lockScreenSub").textContent = isHi
+      ? "1 जीमेल = 1 विद्यालय | 4-अंक दैनिक पिन + 6-अंक मास्टर पिन"
+      : "1 Gmail = 1 School | 4-Digit Daily PIN + 6-Digit Master PIN";
+
+    document.getElementById("modeBtnDaily").textContent = isHi ? "4-अंक पिन" : "4-Digit PIN";
+    document.getElementById("modeBtnReg").textContent = isHi ? "पंजीकरण / लॉगिन" : "New School / Login";
+    document.getElementById("modeBtnRec").textContent = isHi ? "रिकवरी" : "Recovery";
+    document.getElementById("btnUnlockDaily").textContent = isHi ? "पोर्टल खोलें" : "Unlock Portal";
+    document.getElementById("btnSubmitReg").textContent = isHi ? "सुरक्षा सहित सहेजें" : "Verify & Save Security";
+    document.getElementById("btnSubmitRecover").textContent = isHi ? "4-अंक पिन रीसेट करें" : "Verify & Reset 4-Digit PIN";
+
+    const accInfo = document.getElementById("dailyAccountInfo");
+    if (hasAccount) {
+      accInfo.textContent = isHi
+        ? `विद्यालय: ${state.school.name || "-"} | कोड: ${state.school.code} | जीमेल: ${state.school.email || "-"}`
+        : `School: ${state.school.name || "-"} | Code: ${state.school.code} | Gmail: ${state.school.email || "-"}`;
+    } else {
+      accInfo.textContent = isHi
+        ? "कोई खाता सेट नहीं है। कृपया 'पंजीकरण / लॉगिन' चुनें।"
+        : "No account set yet. Please use 'New School / Login'.";
+    }
+
+    document.getElementById("modeBtnDaily").classList.toggle("active", lockMode === "daily");
+    document.getElementById("modeBtnReg").classList.toggle("active", lockMode === "register");
+    document.getElementById("modeBtnRec").classList.toggle("active", lockMode === "recover");
+    document.getElementById("panelDailyUnlock").classList.toggle("hide", lockMode !== "daily");
+    document.getElementById("panelRegisterSchool").classList.toggle("hide", lockMode !== "register");
+    document.getElementById("panelRecoverPin").classList.toggle("hide", lockMode !== "recover");
+  }
+
+  async function unlockWithDailyPin() {
+    const isHi = state.lang === "hi";
+    const nowMs = Date.now();
+    if (nowMs < pinLockUntil) {
+      const remSec = Math.ceil((pinLockUntil - nowMs) / 1000);
+      setLockErr(isHi ? `बहुत अधिक गलत प्रयास। ${remSec} सेकंड बाद प्रयास करें।` : `Too many wrong attempts. Try again in ${remSec}s.`);
+      return;
+    }
+
+    const entered4 = (document.getElementById("dailyPinInput").value || "").trim();
+    if (!/^\d{4}$/.test(entered4)) {
+      setLockErr(isHi ? "कृपया सही 4-अंक का पिन डालें।" : "Please enter a valid 4-digit PIN.");
+      return;
+    }
+
+    let saved4 = (state.security?.dailyPin || "").trim();
+    const code = (state.school?.code || "").trim().toUpperCase();
+
+    if (!saved4 && code && sbClient) {
+      try {
+        const { data } = await sbClient.from("schools").select("school_data").eq("school_code", code).maybeSingle();
+        const sec = data?.school_data?.security || {};
+        if (sec.dailyPin) {
+          saved4 = String(sec.dailyPin).trim();
+          state.security = { dailyPin: saved4, masterPin: String(sec.masterPin || "") };
+          saveLocal();
+        }
+      } catch (e) {}
+    }
+
+    if (!saved4 || entered4 !== saved4) {
+      failedPinAttempts++;
+      if (failedPinAttempts >= 5) {
+        pinLockUntil = Date.now() + 5 * 60 * 1000;
+        failedPinAttempts = 0;
+        setLockErr(isHi ? "5 गलत पिन प्रयास! 5 मिनट के लिए लॉक किया गया।" : "5 wrong PIN attempts! Locked for 5 minutes.");
+      } else {
+        setLockErr(isHi ? `गलत 4-अंक पिन (${failedPinAttempts}/5)।` : `Wrong 4-digit PIN (${failedPinAttempts}/5).`);
+      }
+      return;
+    }
+
+    failedPinAttempts = 0;
+    pinLockUntil = 0;
+    state.isUnlocked = true;
+    document.getElementById("dailyPinInput").value = "";
+    setLockErr("");
+    saveLocal();
+    renderAll();
+    syncFromSupabase();
+  }
+
+  async function fillNewUniqueCodeForReg() {
+    let candidate = buildShortCodeCandidate();
+    if (sbClient) {
+      for (let i = 0; i < 15; i++) {
+        if (!(await isSchoolCodeTakenInCloud(candidate))) break;
+        candidate = buildShortCodeCandidate();
+      }
+    }
+    document.getElementById("regCodeInp").value = candidate;
+  }
+
+  async function registerOrLoginSchool() {
+    const isHi = state.lang === "hi";
+    const gmail = (document.getElementById("regGmailInp").value || "").trim().toLowerCase();
+    const schoolName = (document.getElementById("regSchoolNameInp").value || "").trim();
+    let code = (document.getElementById("regCodeInp").value || "").trim().toUpperCase();
+    const mob = (document.getElementById("regMobileInp").value || "").trim();
+    const pin4 = (document.getElementById("regPin4Inp").value || "").trim();
+    const pin6 = (document.getElementById("regPin6Inp").value || "").trim();
+
+    if (!gmail || !gmail.includes("@")) {
+      setLockErr(isHi ? "कृपया मान्य जीमेल आईडी डालें।" : "Please enter a valid Gmail ID.");
+      return;
+    }
+    if (!/^\d{4}$/.test(pin4)) {
+      setLockErr(isHi ? "4-अंक का दैनिक पिन केवल 4 अंकों का होना चाहिए।" : "4-Digit Daily PIN must be 4 digits.");
+      return;
+    }
+    if (!/^\d{6}$/.test(pin6)) {
+      setLockErr(isHi ? "6-अंक का मास्टर पिन केवल 6 अंकों का होना चाहिए।" : "6-Digit Master PIN must be 6 digits.");
+      return;
+    }
+
+    // Enforce 1 Gmail = 1 School in cloud if school record already exists for this Gmail
+    if (sbClient) {
+      try {
+        const { data: existingRows } = await sbClient.from("schools").select("*");
+        const matchedByEmail = (existingRows || []).find(r => {
+          const em = String(r.school_data?.email || "").trim().toLowerCase();
+          return em && em === gmail;
+        });
+
+        if (matchedByEmail) {
+          const existingCode = String(matchedByEmail.school_code || "").trim().toUpperCase();
+          const savedSec = matchedByEmail.school_data?.security || {};
+          if (code && code !== existingCode) {
+            setLockErr(isHi
+              ? `यह जीमेल (${gmail}) पहले से विद्यालय कोड ${existingCode} से जुड़ी है। एक जीमेल से दूसरा विद्यालय नहीं बन सकता।`
+              : `This Gmail (${gmail}) is already linked to School Code ${existingCode}. 1 Gmail = 1 School.`);
+            return;
+          }
+          code = existingCode;
+          if (savedSec.dailyPin && savedSec.dailyPin !== pin4) {
+            setLockErr(isHi ? "इस खाते के लिए 4-अंक पिन सही नहीं है।" : "4-Digit PIN does not match this registered Gmail.");
+            return;
+          }
+          state.school = {
+            ...(matchedByEmail.school_data || {}),
+            email: gmail,
+            name: matchedByEmail.school_name || schoolName || matchedByEmail.school_data?.name || "",
+            code,
+            principalMob: mob || matchedByEmail.school_data?.principalMob || "",
+            status: matchedByEmail.status || "active"
+          };
+          state.security = {
+            dailyPin: savedSec.dailyPin || pin4,
+            masterPin: savedSec.masterPin || pin6
+          };
+          state.isUnlocked = true;
+          saveLocal();
+          renderAll();
+          await syncFromSupabase();
+          return;
+        }
+      } catch (e) {}
+    }
+
+    if (!code) {
+      code = buildShortCodeCandidate();
+    }
+
+    if (sbClient && await isSchoolCodeTakenInCloud(code)) {
+      let fresh = buildShortCodeCandidate();
+      for (let i = 0; i < 15; i++) {
+        if (!(await isSchoolCodeTakenInCloud(fresh))) break;
+        fresh = buildShortCodeCandidate();
+      }
+      code = fresh;
+    }
+
+    state.yearStore = {};
+    state.school = {
+      email: gmail,
+      name: schoolName || "School Portal",
+      code,
+      logoUrl: "",
+      principalMob: mob,
+      regDate: nowInit.toISOString().slice(0, 10),
+      state: "",
+      dist: "",
+      area: "",
+      pin: "",
+      status: "active"
+    };
+    state.security = {
+      dailyPin: pin4,
+      masterPin: pin6
+    };
+    state.isUnlocked = true;
+    ensureYear(state.calYear);
+    saveLocal();
+    await upsertSchoolToSupabase({
+      ...state.school,
+      security: state.security
+    });
+    setLockOk(isHi ? `खाता सुरक्षित हुआ! कोड: ${code} (6-अंक पिन डायरी में लिख लें)` : `Saved! Code: ${code} (Write down 6-digit PIN)`);
+    renderAll();
+  }
+
+  async function recoverAndResetPin() {
+    const isHi = state.lang === "hi";
+    const gmail = (document.getElementById("recGmailInp").value || "").trim().toLowerCase();
+    const code = (document.getElementById("recCodeInp").value || "").trim().toUpperCase();
+    const master6 = (document.getElementById("recMaster6Inp").value || "").trim();
+    const new4 = (document.getElementById("recNewPin4Inp").value || "").trim();
+
+    if (!gmail || !code || !/^\d{6}$/.test(master6) || !/^\d{4}$/.test(new4)) {
+      setLockErr(isHi
+        ? "कृपया जीमेल, स्कूल कोड, 6-अंक मास्टर पिन और नया 4-अंक पिन सही भरें।"
+        : "Please enter Gmail, School Code, 6-digit Master PIN, and new 4-digit PIN.");
+      return;
+    }
+
+    let cloudSchool = null;
+    if (sbClient) {
+      try {
+        const { data } = await sbClient.from("schools").select("*").eq("school_code", code).maybeSingle();
+        cloudSchool = data || null;
+      } catch (e) {}
+    }
+
+    const sd = cloudSchool?.school_data || state.school || {};
+    const savedGmail = String(sd.email || "").trim().toLowerCase();
+    const savedCode = String(cloudSchool?.school_code || state.school?.code || "").trim().toUpperCase();
+    const savedMaster6 = String(sd.security?.masterPin || state.security?.masterPin || "").trim();
+
+    if (!savedCode || savedCode !== code || savedGmail !== gmail || !savedMaster6 || savedMaster6 !== master6) {
+      setLockErr(isHi
+        ? "जीमेल, स्कूल कोड या 6-अंक मास्टर पिन मेल नहीं खाया।"
+        : "Gmail, School Code, or 6-Digit Master PIN did not match.");
+      return;
+    }
+
+    state.school = {
+      ...sd,
+      email: gmail,
+      name: cloudSchool?.school_name || sd.name || "School Portal",
+      code,
+      status: cloudSchool?.status || "active"
+    };
+    state.security = {
+      dailyPin: new4,
+      masterPin: savedMaster6
+    };
+    state.isUnlocked = true;
+    saveLocal();
+    await upsertSchoolToSupabase({
+      ...state.school,
+      security: state.security
+    });
+    setLockOk(isHi ? "नया 4-अंक पिन सेट हो गया है!" : "New 4-digit PIN set successfully!");
+    renderAll();
+    syncFromSupabase();
+  }
+
+  function askConfirm(msg) {
+    return window.confirm(msg);
+  }
+
+  function toggleHelp() {
+    document.getElementById("helpBox").classList.toggle("hide");
+  }
+
+  function toggleSchoolSetupCard() {
+    state.setupOpen = !state.setupOpen;
+    saveLocal();
+    renderSetupCard();
+  }
+
+  function renderSetupCard() {
+    const card = document.getElementById("schoolSetupCard");
+    if (card) card.classList.toggle("hide", !state.setupOpen);
+  }
+
+  function ensureYear(yr) {
+    const k = String(yr);
+    if (!state.yearStore[k]) {
+      state.yearStore[k] = { students: [], salaries: [], notices: [], otherStaff: [] };
+    } else if (!Array.isArray(state.yearStore[k].otherStaff)) {
+      state.yearStore[k].otherStaff = [];
+    }
+    return state.yearStore[k];
+  }
+
+  function getCurYearData() {
+    return ensureYear(state.calYear);
+  }
+
+  function saveLocal() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function loadLocal() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const p = JSON.parse(raw);
+      if (p && typeof p === "object") {
+        state = {
+          ...state,
+          ...p,
+          isUnlocked: false,
+          colDate: p.colDate || getTodayStr(),
+          security: { ...state.security, ...(p.security || {}) },
+          school: { ...state.school, ...(p.school || {}) },
+          yearStore: p.yearStore || {}
+        };
+      }
+    } catch (e) {}
+  }
+
+  function applyLanguageTexts() {
+    const isHi = state.lang === "hi";
+    document.getElementById("btnLockPortal").textContent = isHi ? "लॉक करें" : "Lock";
+    document.getElementById("btnSetupToggle").textContent = isHi ? "विद्यालय विवरण" : "School Setup";
+    document.getElementById("langToggleBtn").textContent = "हिन्दी / English";
+    document.getElementById("btnSyncNow").textContent = isHi ? "तुल्यकालित करें" : "Sync Now";
+
+    document.getElementById("principalEmailInp").placeholder = isHi ? "प्रधानाचार्य जीमेल" : "Principal Gmail";
+    document.getElementById("schoolNameInp").placeholder = isHi ? "विद्यालय का नाम" : "School Name";
+    document.getElementById("schoolCodeInp").placeholder = isHi ? "विशिष्ट कोड (स्वतः)" : "Unique Code (Auto)";
+    document.getElementById("btnAutoCode").textContent = isHi ? "स्वतः कोड" : "Auto Code";
+    document.getElementById("principalMobInp").placeholder = isHi ? "प्रधानाचार्य मोबाइल नंबर" : "Principal Mobile No.";
+    document.getElementById("schoolStateInp").placeholder = isHi ? "राज्य" : "State";
+    document.getElementById("schoolDistInp").placeholder = isHi ? "जनपद / जिला" : "District";
+    document.getElementById("schoolAreaInp").placeholder = isHi ? "क्षेत्र / ब्लॉक" : "Area / Block";
+    document.getElementById("schoolPinInp").placeholder = isHi ? "पिन कोड" : "PIN Code";
+    document.getElementById("lblLogoPick").textContent = isHi ? "लोगो:" : "Logo:";
+    document.getElementById("btnSaveProfile").textContent = isHi ? "विद्यालय विवरण सुरक्षित करें" : "Save School Details";
+    document.getElementById("btnHideSetup").textContent = isHi ? "छिपाएँ" : "Hide";
+
+    document.getElementById("tReg").textContent = isHi ? "विद्यार्थी एवं वाहन पंजीकरण" : "Students & Transport Register";
+    document.getElementById("tSal").textContent = isHi ? "शिक्षक वेतन एवं बोनस" : "Teachers Salary";
+    document.getElementById("tNot").textContent = isHi ? "अभिभावक सूचना पट" : "Parent Notice Board";
+    document.getElementById("tOth").textContent = isHi ? "अन्य कर्मी एवं कार्य" : "Other Staff & Work";
+
+    document.getElementById("btnOpenAdd").textContent = isHi ? "+ विद्यार्थी जोड़ें" : "+ Add Student";
+    document.getElementById("newName").placeholder = isHi ? "विद्यार्थी का नाम *" : "Student Name *";
+    document.getElementById("newParent").placeholder = isHi ? "पिता का नाम" : "Father's Name";
+    document.getElementById("newMother").placeholder = isHi ? "माता का नाम" : "Mother's Name";
+    document.getElementById("newMobile").placeholder = isHi ? "मोबाइल नंबर" : "Mobile Number";
+    document.getElementById("lblAdmDate").textContent = isHi ? "प्रवेश तिथि:" : "Admission Date:";
+    document.getElementById("newMonthlyFee").placeholder = isHi ? "मासिक शुल्क ₹" : "Monthly Fee ₹";
+    document.getElementById("lblNewGadi").textContent = isHi ? "वाहन सुविधा" : "Transport";
+    document.getElementById("newGadiFee").placeholder = isHi ? "वाहन शुल्क ₹" : "Transport Fee ₹";
+    document.getElementById("newEx1").placeholder = isHi ? "परीक्षा 1 ₹" : "Exam 1 ₹";
+    document.getElementById("newEx2").placeholder = isHi ? "परीक्षा 2 ₹" : "Exam 2 ₹";
+    document.getElementById("newEx3").placeholder = isHi ? "परीक्षा 3 ₹" : "Exam 3 ₹";
+    document.getElementById("qSearch").placeholder = isHi ? "विद्यार्थी का नाम / पिता का नाम / मोबाइल खोजें..." : "Search Student Name / Father's Name / Mobile...";
+
+    document.getElementById("thRoll").textContent = isHi ? "अनुक्रमांक" : "Roll";
+    document.getElementById("thStuFam").textContent = isHi ? "विद्यार्थी एवं परिवार" : "Student & Family";
+    document.getElementById("thTrans").textContent = isHi ? "वाहन" : "Transport";
+    document.getElementById("thMonth").textContent = isHi ? "मासिक" : "Monthly";
+    document.getElementById("thPrevDue").textContent = isHi ? "पिछला बकाया" : "Prev Due";
+    document.getElementById("thPaid").textContent = isHi ? "जमा" : "Paid";
+    document.getElementById("thDue").textContent = isHi ? "बकाया" : "Due";
+    document.getElementById("thAct").textContent = isHi ? "कार्य" : "Action";
+
+    document.getElementById("btnOpenAddSal").textContent = isHi ? "+ शिक्षक जोड़ें" : "+ Add Teacher";
+    document.getElementById("salTeacher").placeholder = isHi ? "शिक्षक का नाम *" : "Teacher Name *";
+    document.getElementById("salSubject").placeholder = isHi ? "विषय / पद" : "Subject / Role";
+    document.getElementById("salMobile").placeholder = isHi ? "मोबाइल नंबर" : "Mobile Number";
+    document.getElementById("lblSalJoinDate").textContent = isHi ? "कार्यभार तिथि:" : "Join Date:";
+    document.getElementById("salAmt").placeholder = isHi ? "मासिक वेतन ₹" : "Monthly Salary ₹";
+    document.getElementById("salBon1").placeholder = isHi ? "बोनस 1 ₹ (वैकल्पिक)" : "Bonus 1 ₹ (Optional)";
+    document.getElementById("salBon2").placeholder = isHi ? "बोनस 2 ₹ (वैकल्पिक)" : "Bonus 2 ₹ (Optional)";
+    document.getElementById("salBon3").placeholder = isHi ? "बोनस 3 ₹ (वैकल्पिक)" : "Bonus 3 ₹ (Optional)";
+    document.getElementById("qSalSearch").placeholder = isHi ? "शिक्षक का नाम / विषय / मोबाइल खोजें..." : "Search Teacher Name / Subject / Mobile...";
+
+    document.getElementById("thSalNo").textContent = isHi ? "क्र.सं." : "No.";
+    document.getElementById("thSalDet").textContent = isHi ? "शिक्षक विवरण" : "Teacher Details";
+    document.getElementById("thSalMon").textContent = isHi ? "मासिक" : "Monthly";
+    document.getElementById("thSalPrevDue").textContent = isHi ? "पिछला बकाया" : "Prev Due";
+    document.getElementById("thSalPaid").textContent = isHi ? "जमा" : "Paid";
+    document.getElementById("thSalDue").textContent = isHi ? "बकाया" : "Due";
+    document.getElementById("thSalAct").textContent = isHi ? "कार्य" : "Action";
+
+    document.getElementById("notTitle").placeholder = isHi ? "सूचना शीर्षक / विषय" : "Notice Title / Subject";
+    document.getElementById("notMsg").placeholder = isHi ? "यहाँ पूरी सूचना लिखें... नई पंक्ति के लिए Enter दबाएँ।" : "Write the full notice here... Press Enter for a new line.";
+    document.getElementById("btnPostNot").textContent = isHi ? "+ सूचना प्रकाशित करें" : "+ Post Notice";
+
+    document.getElementById("othRegTitle").textContent = isHi ? "अन्य कर्मी एवं कार्य" : "Other Staff & Work";
+    document.getElementById("btnOpenAddOther").textContent = isHi ? "+ बॉक्स जोड़ें" : "+ Add Box";
+    document.getElementById("othNameInp").placeholder = isHi ? "नाम (जैसे रमेश) *" : "Name (e.g. Ramesh) *";
+    document.getElementById("othWorkInp").placeholder = isHi ? "कार्य / पद (जैसे गाड़ी / सफाई)" : "Work / Role (e.g. Gaadi / Safai)";
+    document.getElementById("othMonthlyInp").placeholder = isHi ? "मासिक / निर्धारित ₹ (वैकल्पिक)" : "Monthly / Target ₹ (Opt)";
+    document.getElementById("btnSaveOtherBox").textContent = isHi ? "सहेजें" : "Save";
+    document.getElementById("btnCancelOtherBox").textContent = isHi ? "संपादन" : "Edit";
+  }
+
+  function toggleLang() {
+    state.lang = state.lang === "en" ? "hi" : "en";
+    saveLocal();
+    renderAll();
+  }
+
+  function onPickTopCalendarDate() {
+    const val = document.getElementById("topCalDateInp").value;
+    if (!val) return;
+    const parts = val.split("-");
+    if (parts.length === 3) {
+      const y = Number(parts[0]);
+      const m = Number(parts[1]) - 1;
+      state.calYear = y;
+      state.calMonth = Math.max(0, Math.min(11, m));
+      state.colDate = val;
+      ensureYear(state.calYear);
+      saveLocal();
+      renderAll();
+      syncFromSupabase();
+    }
+  }
+
+  function onPickCollectionDate() {
+    const val = document.getElementById("colDateInp").value;
+    if (!val) return;
+    state.colDate = val;
+    const parts = val.split("-");
+    if (parts.length === 3) {
+      state.calYear = Number(parts[0]);
+      state.calMonth = Math.max(0, Math.min(11, Number(parts[1]) - 1));
+      ensureYear(state.calYear);
+    }
+    saveLocal();
+    renderAll();
+  }
+
+  function computeDailyCollectionMap() {
+    const dateTotals = {};
+    const allYears = Object.keys(state.yearStore || {});
+    allYears.forEach(yrKey => {
+      const list = (state.yearStore[yrKey]?.students || []).filter(s => !s.hidden);
+      list.forEach(st => {
+        (st.months || []).forEach(mObj => {
+          const p = Number(mObj?.paid || 0);
+          const dt = (mObj?.date || "").trim();
+          if (p > 0 && dt) {
+            dateTotals[dt] = (dateTotals[dt] || 0) + p;
+          }
+        });
+        examKeys.forEach(ek => {
+          const rec = st.examRecords && st.examRecords[ek];
+          const p = Number(rec?.paidAmt || 0);
+          const dt = (rec?.date || "").trim();
+          if (p > 0 && dt) {
+            dateTotals[dt] = (dateTotals[dt] || 0) + p;
+          }
+        });
+      });
+    });
+    return dateTotals;
+  }
+
+  function renderDailyCollection() {
+    const isHi = state.lang === "hi";
+    const selDt = state.colDate || getTodayStr();
+    const inp = document.getElementById("colDateInp");
+    if (inp) inp.value = selDt;
+
+    const map = computeDailyCollectionMap();
+    const selSum = Number(map[selDt] || 0);
+    const formattedDt = formatDisplayDate(selDt);
+
+    document.getElementById("dayBoxTitle").textContent = isHi ? "प्रतिदिन शुल्क संग्रह" : "Per-Day Fees Collection";
+    document.getElementById("dateCenterPill").textContent = formattedDt;
+    document.getElementById("dayTotalBadge").textContent = `₹${selSum.toLocaleString()}`;
+    document.getElementById("daySelInfo").textContent = isHi
+      ? `${formattedDt} (${selDt}) का कुल संग्रह: ₹${selSum.toLocaleString()}`
+      : `Collected on ${formattedDt}: ₹${selSum.toLocaleString()}`;
+  }
+
+  function switchTab(tabKey) {
+    state.curTab = tabKey;
+    saveLocal();
+    renderTabs();
+  }
+
+  function renderTabs() {
+    document.getElementById("tReg").classList.toggle("active", state.curTab === "reg");
+    document.getElementById("tSal").classList.toggle("active", state.curTab === "sal");
+    document.getElementById("tNot").classList.toggle("active", state.curTab === "not");
+    document.getElementById("tOth").classList.toggle("active", state.curTab === "oth");
+    document.getElementById("pReg").classList.toggle("hide", state.curTab !== "reg");
+    document.getElementById("pSal").classList.toggle("hide", state.curTab !== "sal");
+    document.getElementById("pNot").classList.toggle("hide", state.curTab !== "not");
+    document.getElementById("pOth").classList.toggle("hide", state.curTab !== "oth");
+  }
+
+  function buildShortCodeCandidate() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let part = "";
+    for (let i = 0; i < 4; i++) {
+      part += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return "SCH-" + part;
+  }
+
+  async function isSchoolCodeTakenInCloud(code) {
+    if (!sbClient || !code) return false;
+    try {
+      const { data } = await sbClient
+        .from("schools")
+        .select("school_code")
+        .eq("school_code", code)
+        .maybeSingle();
+      return Boolean(data && data.school_code);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function generateAndAssignUniqueCode() {
+    const isHi = state.lang === "hi";
+    let candidate = buildShortCodeCandidate();
+    let hadCollision = false;
+
+    if (sbClient) {
+      for (let attempt = 0; attempt < 15; attempt++) {
+        const exists = await isSchoolCodeTakenInCloud(candidate);
+        if (!exists) break;
+        hadCollision = true;
+        candidate = buildShortCodeCandidate();
+      }
+    }
+
+    document.getElementById("schoolCodeInp").value = candidate;
+    if (hadCollision) {
+      setCodeAlert(isHi
+        ? `यह कोड पहले से मौजूद है, इसलिए नया अद्वितीय कोड (${candidate}) तैयार किया गया है।`
+        : `Code already generated/taken! New unique code (${candidate}) assigned automatically.`);
+    } else {
+      setCodeAlert("");
+    }
+  }
+
+  function onPickSchoolLogo(ev) {
+    const file = ev.target && ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      const dataUrl = String(reader.result || "");
+      state.school.logoUrl = dataUrl;
+      renderLogoPreview();
+      renderTopAndInputs();
+      saveLocal();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearSchoolLogo() {
+    state.school.logoUrl = "";
+    const fInp = document.getElementById("schoolLogoFileInp");
+    if (fInp) fInp.value = "";
+    renderLogoPreview();
+    renderTopAndInputs();
+    saveLocal();
+  }
+
+  function renderLogoPreview() {
+    const logo = (state.school && state.school.logoUrl) || "";
+    const topImg = document.getElementById("topSchoolLogo");
+    const thumbImg = document.getElementById("setupLogoThumb");
+    if (topImg) {
+      if (logo) {
+        topImg.src = logo;
+        topImg.classList.remove("hide");
+      } else {
+        topImg.src = "";
+        topImg.classList.add("hide");
+      }
+    }
+    if (thumbImg) {
+      if (logo) {
+        thumbImg.src = logo;
+        thumbImg.classList.remove("hide");
+      } else {
+        thumbImg.src = "";
+        thumbImg.classList.add("hide");
+      }
+    }
+  }
+
+  async function upsertSchoolToSupabase(schObj) {
+    if (!sbClient) {
+      setSyncText("Supabase client not ready (saved locally)");
+      return false;
+    }
+    const code = (schObj.code || "").trim().toUpperCase();
+    if (!code) {
+      setSyncText("Enter School Code first (saved locally)");
+      return false;
+    }
+    const mergedSecurity = schObj.security || state.security || { dailyPin: "", masterPin: "" };
+    const payload = {
+      school_code: code,
+      school_name: (schObj.name || "School").trim(),
+      status: schObj.status || "active",
+      school_data: { ...schObj, code, security: mergedSecurity },
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await sbClient.from("schools").upsert(payload, { onConflict: "school_code" });
+    if (error) {
+      setSyncText("Supabase School Save Error: " + error.message);
+      return false;
+    }
+    setSyncText("Saved in Supabase (" + code + ")");
+    return true;
+  }
+
+  async function upsertStudentToSupabase(st) {
+    const code = (state.school.code || "").trim().toUpperCase();
+    if (!sbClient || !code) return;
+    await upsertSchoolToSupabase(state.school);
+    const payload = {
+      id: st.id,
+      school_code: code,
+      student_name: st.name,
+      class_name: st.cls || "Nursery",
+      roll_no: st.roll || "",
+      year_store: state.yearStore,
+      student_data: st,
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await sbClient.from("students").upsert(payload, { onConflict: "id" });
+    if (error) setSyncText("Supabase Student Error: " + error.message);
+    else setSyncText("Synced Student to Supabase (" + code + ")");
+  }
+
+  async function deleteStudentFromSupabase(id) {
+    if (!sbClient) return;
+    const { error } = await sbClient.from("students").delete().eq("id", id);
+    if (error) setSyncText("Supabase Delete Error: " + error.message);
+    else setSyncText("Deleted from Supabase");
+  }
+
+  async function upsertSalaryToSupabase(sal) {
+    const code = (state.school.code || "").trim().toUpperCase();
+    if (!sbClient || !code) return;
+    await upsertSchoolToSupabase(state.school);
+    const payload = {
+      id: sal.id,
+      school_code: code,
+      staff_name: sal.teacher,
+      year_key: String(state.calYear),
+      year_store: state.yearStore,
+      salary_data: sal,
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await sbClient.from("salaries").upsert(payload, { onConflict: "id" });
+    if (error) setSyncText("Supabase Salary Error: " + error.message);
+    else setSyncText("Synced Salary to Supabase (" + code + ")");
+  }
+
+  async function deleteSalaryFromSupabase(id) {
+    if (!sbClient) return;
+    const { error } = await sbClient.from("salaries").delete().eq("id", id);
+    if (error) setSyncText("Supabase Salary Delete Error: " + error.message);
+    else setSyncText("Teacher Deleted from Supabase");
+  }
+
+  async function upsertNoticeToSupabase(notObj) {
+    const code = (state.school.code || "").trim().toUpperCase();
+    if (!sbClient || !code) return;
+    await upsertSchoolToSupabase(state.school);
+    const payload = {
+      id: notObj.id,
+      school_code: code,
+      title: notObj.title || "Notice",
+      notice_date: notObj.date || "",
+      notice_data: notObj,
+      created_at: new Date().toISOString()
+    };
+    const { error } = await sbClient.from("notices").upsert(payload, { onConflict: "id" });
+    if (error) setSyncText("Supabase Notice Error: " + error.message);
+    else setSyncText("Synced Notice to Supabase (" + code + ")");
+  }
+
+  async function deleteNoticeFromSupabase(id) {
+    if (!sbClient) return;
+    const { error } = await sbClient.from("notices").delete().eq("id", id);
+    if (error) setSyncText("Supabase Notice Delete Error: " + error.message);
+    else setSyncText("Notice Deleted from Supabase");
+  }
+
+  async function applySchoolSetup() {
+    const isHi = state.lang === "hi";
+    const prevCode = (state.school.code || "").trim().toUpperCase();
+    const enteredEmail = document.getElementById("principalEmailInp").value.trim().toLowerCase();
+    let code = (document.getElementById("schoolCodeInp").value || state.school.code || "").trim().toUpperCase();
+    if (!code) {
+      code = buildShortCodeCandidate();
+      document.getElementById("schoolCodeInp").value = code;
+    }
+
+    if (sbClient && enteredEmail) {
+      try {
+        const { data: allSch } = await sbClient.from("schools").select("*");
+        const conflictRow = (allSch || []).find(r => {
+          const em = String(r.school_data?.email || "").trim().toLowerCase();
+          const rc = String(r.school_code || "").trim().toUpperCase();
+          return em && em === enteredEmail && rc !== code;
+        });
+        if (conflictRow) {
+          setCodeAlert(isHi
+            ? `जीमेल ${enteredEmail} पहले से ${conflictRow.school_code} के लिए पंजीकृत है। 1 जीमेल = 1 विद्यालय लागू है।`
+            : `Gmail ${enteredEmail} is already registered to ${conflictRow.school_code}. 1 Gmail = 1 School.`);
+          return;
+        }
+      } catch (e) {}
+    }
+
+    let cloudSchoolExists = false;
+    if (sbClient && code !== prevCode) {
+      cloudSchoolExists = await isSchoolCodeTakenInCloud(code);
+      if (cloudSchoolExists) {
+        let fresh = buildShortCodeCandidate();
+        for (let i = 0; i < 15; i++) {
+          if (!(await isSchoolCodeTakenInCloud(fresh))) break;
+          fresh = buildShortCodeCandidate();
+        }
+        document.getElementById("schoolCodeInp").value = fresh;
+        setCodeAlert(isHi
+          ? `कोड ${code} पहले से मौजूद है! नया कोड ${fresh} लगाया गया है।`
+          : `Code ${code} is already generated! Assigned new code ${fresh}.`);
+        code = fresh;
+        cloudSchoolExists = false;
+      } else {
+        setCodeAlert("");
+      }
+    }
+
+    const isFreshSchoolSwitch = Boolean(code && code !== prevCode && !cloudSchoolExists);
+    if (isFreshSchoolSwitch) {
+      state.yearStore = {};
+      editingStudentId = null;
+      editingSalId = null;
+      openOtherBoxId = null;
+    }
+
+    state.school = {
+      email: enteredEmail,
+      name: document.getElementById("schoolNameInp").value.trim(),
+      code,
+      logoUrl: isFreshSchoolSwitch ? "" : (state.school.logoUrl || ""),
+      principalMob: document.getElementById("principalMobInp").value.trim(),
+      regDate: document.getElementById("regDateInp").value || nowInit.toISOString().slice(0, 10),
+      state: document.getElementById("schoolStateInp").value.trim(),
+      dist: document.getElementById("schoolDistInp").value.trim(),
+      area: document.getElementById("schoolAreaInp").value.trim(),
+      pin: document.getElementById("schoolPinInp").value.trim(),
+      status: "active"
+    };
+    state.isBlocked = false;
+
+    ensureYear(state.calYear);
+    saveLocal();
+    renderAll();
+    await upsertSchoolToSupabase(state.school);
+  }
+
+  function mergeYearStoreFromRows(rows, kind, yrTarget) {
+    const yrData = ensureYear(yrTarget);
+    if (!rows || !rows.length) return;
+
+    const groupedByYear = {};
+    rows.forEach(r => {
+      const ys = (kind === "stu") ? r.year_store : (r.year_store || {});
+      if (ys && typeof ys === "object") {
+        Object.keys(ys).forEach(yKey => {
+          if (!groupedByYear[yKey]) groupedByYear[yKey] = [];
+          const arr = (kind === "stu") ? (ys[yKey]?.students || []) : (ys[yKey]?.salaries || []);
+          const matchItem = arr.find(it => it && it.id === r.id);
+          if (matchItem) {
+            groupedByYear[yKey].push(matchItem);
+          }
+        });
+      }
+      const fallbackObj = (kind === "stu")
+        ? { ...(r.student_data || {}), id: r.id, name: r.student_name, cls: r.class_name || "Nursery", roll: r.roll_no || "" }
+        : { ...(r.salary_data || {}), id: r.id, teacher: r.staff_name };
+      const yFallback = String((kind === "stu") ? yrTarget : (r.year_key || yrTarget));
+      if (!groupedByYear[yFallback]) groupedByYear[yFallback] = [];
+      if (!groupedByYear[yFallback].some(x => x.id === fallbackObj.id)) {
+        groupedByYear[yFallback].push(fallbackObj);
+      }
+    });
+
+    Object.keys(groupedByYear).forEach(yKey => {
+      const yd = ensureYear(yKey);
+      if (kind === "stu") {
+        yd.students = groupedByYear[yKey];
+      } else {
+        yd.salaries = groupedByYear[yKey];
+      }
+    });
+
+    if (kind === "stu" && (!yrData.students || !yrData.students.length)) {
+      yrData.students = rows.map(r => ({
+        ...(r.student_data || {}),
+        id: r.id,
+        name: r.student_name,
+        cls: r.class_name || "Nursery",
+        roll: r.roll_no || ""
+      }));
+    }
+    if (kind === "sal" && (!yrData.salaries || !yrData.salaries.length)) {
+      yrData.salaries = rows.map(r => ({
+        ...(r.salary_data || {}),
+        id: r.id,
+        teacher: r.staff_name
+      }));
+    }
+  }
+
+  async function syncFromSupabase() {
+    const code = (state.school.code || document.getElementById("schoolCodeInp").value || "").trim().toUpperCase();
+    if (!code) {
+      setSyncText("Enter School Code to sync");
+      return;
+    }
+    state.school.code = code;
+    if (!sbClient) {
+      setSyncText("Supabase client not ready");
+      return;
+    }
+
+    setSyncText("Syncing " + code + "...");
+    try {
+      const { data: sch, error: schErr } = await sbClient
+        .from("schools")
+        .select("*")
+        .eq("school_code", code)
+        .maybeSingle();
+
+      if (schErr) {
+        setSyncText("Supabase Read Error: " + schErr.message);
+        return;
+      }
+
+      if (sch && sch.status === "blocked") {
+        state.isBlocked = true;
+        state.school.status = "blocked";
+        saveLocal();
+        renderAll();
+        setSyncText("School Code Blocked: " + code);
+        return;
+      }
+
+      state.isBlocked = false;
+      if (sch) {
+        const sd = sch.school_data || {};
+        if (sd.security && (sd.security.dailyPin || sd.security.masterPin)) {
+          state.security = {
+            dailyPin: String(sd.security.dailyPin || state.security.dailyPin || ""),
+            masterPin: String(sd.security.masterPin || state.security.masterPin || "")
+          };
+        }
+        state.school = {
+          email: sd.email || "",
+          name: sch.school_name || sd.name || "",
+          code,
+          logoUrl: sd.logoUrl || "",
+          principalMob: sd.principalMob || "",
+          regDate: sd.regDate || nowInit.toISOString().slice(0, 10),
+          state: sd.state || "",
+          dist: sd.dist || "",
+          area: sd.area || "",
+          pin: sd.pin || "",
+          status: sch.status || "active"
+        };
+      }
+
+      const [{ data: stuRows }, { data: salRows }, { data: notRows }] = await Promise.all([
+        sbClient.from("students").select("*").eq("school_code", code),
+        sbClient.from("salaries").select("*").eq("school_code", code),
+        sbClient.from("notices").select("*").eq("school_code", code)
+      ]);
+
+      if (!sch && (!stuRows || !stuRows.length) && (!salRows || !salRows.length) && (!notRows || !notRows.length)) {
+        state.yearStore = {};
+      }
+
+      mergeYearStoreFromRows(stuRows, "stu", state.calYear);
+      mergeYearStoreFromRows(salRows, "sal", state.calYear);
+
+      const yrData = getCurYearData();
+      if (notRows && notRows.length) {
+        yrData.notices = notRows.map(r => ({
+          ...(r.notice_data || {}),
+          id: r.id,
+          title: r.title,
+          date: r.notice_date || ""
+        }));
+      }
+
+      saveLocal();
+      renderAll();
+      setSyncText(sch ? ("Synced: " + code) : ("Ready in cloud: " + code));
+    } catch (e) {
+      setSyncText("Sync error: " + (e.message || e));
+    }
+  }
+
+  function resetStudentFormInputs() {
+    const isHi = state.lang === "hi";
+    editingStudentId = null;
+    document.getElementById("newName").value = "";
+    document.getElementById("newParent").value = "";
+    document.getElementById("newMother").value = "";
+    document.getElementById("newDob").value = "";
+    document.getElementById("newMobile").value = "";
+    document.getElementById("newAdmDate").value = "";
+    document.getElementById("newMonthlyFee").value = "";
+    document.getElementById("newGadi").checked = false;
+    document.getElementById("newGadiFee").value = "";
+    document.getElementById("newEx1").value = "";
+    document.getElementById("newEx2").value = "";
+    document.getElementById("newEx3").value = "";
+    document.getElementById("btnAddStu").textContent = isHi ? "सहेजें" : "Save";
+    document.getElementById("btnCancelAdd").textContent = isHi ? "संपादन" : "Edit";
+  }
+
+  function toggleAddForm() {
+    const panel = document.getElementById("addStuPanel");
+    const isHidden = panel.classList.contains("hide");
+    if (isHidden) {
+      resetStudentFormInputs();
+      panel.classList.remove("hide");
+      document.getElementById("newName").focus();
+    } else {
+      panel.classList.add("hide");
+      resetStudentFormInputs();
+    }
+  }
+
+  function cancelStudentForm() {
+    document.getElementById("addStuPanel").classList.add("hide");
+    resetStudentFormInputs();
+  }
+
+  function openEditStudent(id) {
+    const isHi = state.lang === "hi";
+    const yrData = getCurYearData();
+    const st = yrData.students.find(s => s.id === id);
+    if (!st) return;
+
+    editingStudentId = id;
+    document.getElementById("addStuPanel").classList.remove("hide");
+    document.getElementById("newName").value = st.name || "";
+    document.getElementById("newParent").value = st.father || "";
+    document.getElementById("newMother").value = st.mother || "";
+    document.getElementById("newDob").value = st.dob || "";
+    document.getElementById("newMobile").value = st.mobile || "";
+    document.getElementById("newAdmDate").value = st.admDate || "";
+    document.getElementById("newMonthlyFee").value = st.monthlyFee || "";
+    document.getElementById("newGadi").checked = Boolean(st.hasTransport);
+    document.getElementById("newGadiFee").value = st.transportFee || "";
+    document.getElementById("newEx1").value = st.exams?.ex1 || "";
+    document.getElementById("newEx2").value = st.exams?.ex2 || "";
+    document.getElementById("newEx3").value = st.exams?.ex3 || "";
+    document.getElementById("btnAddStu").textContent = isHi ? "सहेजें" : "Save";
+    document.getElementById("addStuPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function makeEmptyMonths() {
+    return Array.from({ length: 12 }, () => ({ paid: 0, date: "" }));
+  }
+
+  function makeEmptyExamRecords(ex1, ex2, ex3) {
+    return {
+      ex1: { setAmt: Number(ex1 || 0), paidAmt: 0, date: "" },
+      ex2: { setAmt: Number(ex2 || 0), paidAmt: 0, date: "" },
+      ex3: { setAmt: Number(ex3 || 0), paidAmt: 0, date: "" }
+    };
+  }
+
+  async function addStudent() {
+    const name = document.getElementById("newName").value.trim();
+    if (!name) return;
+    if (!askConfirm(editingStudentId ? "Confirm updating student details?" : "Confirm saving new student?")) return;
+
+    const father = document.getElementById("newParent").value.trim();
+    const mother = document.getElementById("newMother").value.trim();
+    const dob = document.getElementById("newDob").value;
+    const mobile = document.getElementById("newMobile").value.trim();
+    const admDate = document.getElementById("newAdmDate").value;
+    const monthlyFee = Number(document.getElementById("newMonthlyFee").value || 0);
+    const hasTransport = document.getElementById("newGadi").checked;
+    const transportFee = Number(document.getElementById("newGadiFee").value || 0);
+    const ex1 = Number(document.getElementById("newEx1").value || 0);
+    const ex2 = Number(document.getElementById("newEx2").value || 0);
+    const ex3 = Number(document.getElementById("newEx3").value || 0);
+
+    const yrData = getCurYearData();
+    let targetStudent = null;
+
+    if (editingStudentId) {
+      const idx = yrData.students.findIndex(s => s.id === editingStudentId);
+      if (idx !== -1) {
+        const old = yrData.students[idx];
+        const prevRecs = old.examRecords || makeEmptyExamRecords(0, 0, 0);
+        targetStudent = {
+          ...old,
+          name,
+          father,
+          mother,
+          dob,
+          mobile,
+          admDate,
+          monthlyFee,
+          hasTransport,
+          transportFee,
+          exams: { ex1, ex2, ex3 },
+          examRecords: {
+            ex1: { ...(prevRecs.ex1 || {}), setAmt: ex1, paidAmt: Number(prevRecs.ex1?.paidAmt || 0), date: prevRecs.ex1?.date || "" },
+            ex2: { ...(prevRecs.ex2 || {}), setAmt: ex2, paidAmt: Number(prevRecs.ex2?.paidAmt || 0), date: prevRecs.ex2?.date || "" },
+            ex3: { ...(prevRecs.ex3 || {}), setAmt: ex3, paidAmt: Number(prevRecs.ex3?.paidAmt || 0), date: prevRecs.ex3?.date || "" }
+          }
+        };
+        yrData.students[idx] = targetStudent;
+      }
+    }
+
+    if (!targetStudent) {
+      const clsCount = yrData.students.filter(s => s.cls === state.curClass).length + 1;
+      targetStudent = {
+        id: "stu_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        cls: state.curClass,
+        roll: String(clsCount),
+        name,
+        father,
+        mother,
+        dob,
+        mobile,
+        admDate,
+        monthlyFee,
+        hasTransport,
+        transportFee,
+        exams: { ex1, ex2, ex3 },
+        months: makeEmptyMonths(),
+        examRecords: makeEmptyExamRecords(ex1, ex2, ex3),
+        highlighted: false,
+        hidden: false
+      };
+      yrData.students.push(targetStudent);
+    }
+
+    saveLocal();
+    cancelStudentForm();
+    renderAll();
+    await upsertStudentToSupabase(targetStudent);
+  }
+
+  function getAdmissionMonthIndexForYear(st, yrNum) {
+    if (!st.admDate) return 0;
+    const parts = String(st.admDate).split("-");
+    if (parts.length >= 2) {
+      const aYr = Number(parts[0]);
+      const aMo = Number(parts[1]) - 1;
+      if (yrNum < aYr) return 12;
+      if (yrNum === aYr && aMo >= 0 && aMo <= 11) return aMo;
+    }
+    return 0;
+  }
+
+  function getMaxBillableMonthIndexForYear(yrNum, moNum) {
+    const now = new Date();
+    const realYr = now.getFullYear();
+    const realMo = now.getMonth();
+    if (yrNum < realYr) return 11;
+    if (yrNum > realYr) return -1;
+    return Math.min(moNum, realMo);
+  }
+
+  function getExamPaid(st, k) {
+    const rec = st.examRecords && st.examRecords[k];
+    if (rec && typeof rec === "object") return Number(rec.paidAmt || 0);
+    return 0;
+  }
+
+  function getExamSet(st, k) {
+    const rec = st.examRecords && st.examRecords[k];
+    if (rec && typeof rec === "object") return Number(rec.setAmt || 0);
+    return Number(st.exams?.[k] || 0);
+  }
+
+  function getExamDate(st, k) {
+    const rec = st.examRecords && st.examRecords[k];
+    if (rec && typeof rec === "object") return rec.date || "";
+    return "";
+  }
+
+  function findStudentRecordAcrossYears(st, yrKey) {
+    const list = state.yearStore?.[yrKey]?.students || [];
+    return list.find(x => x && (x.id === st.id || (x.name && st.name && x.name.trim().toLowerCase() === st.name.trim().toLowerCase() && (x.cls || "") === (st.cls || ""))));
+  }
+
+  function parseYearMonthFromDateStr(dStr) {
+    if (!dStr) return null;
+    const parts = String(dStr).split("-");
+    if (parts.length >= 2) {
+      const yr = Number(parts[0]);
+      const mo = Number(parts[1]) - 1;
+      if (!Number.isNaN(yr) && !Number.isNaN(mo) && mo >= 0 && mo <= 11) {
+        return { yr, mo };
+      }
+    }
+    return null;
+  }
+
+  function getPaidAmountForYearMonth(st, yrKey, mIdx) {
+    const yrRec = findStudentRecordAcrossYears(st, String(yrKey));
+    const source = yrRec || st;
+    if (String(yrKey) === String(state.calYear)) {
+      return Number(st.months?.[mIdx]?.paid ?? source.months?.[mIdx]?.paid ?? 0);
+    }
+    return Number(source.months?.[mIdx]?.paid ?? 0);
+  }
+
+  function calcStudentFee(st) {
+    const mFee = Number(st.monthlyFee || 0);
+    const tFee = st.hasTransport ? Number(st.transportFee || 0) : 0;
+    const perMonth = mFee + tFee;
+    const selYr = Number(state.calYear);
+    const selMo = Number(state.calMonth);
+    const startMo = getAdmissionMonthIndexForYear(st, selYr);
+    const maxDueMo = getMaxBillableMonthIndexForYear(selYr, selMo);
+
+    let monthPaid = 0;
+    let monthDue = 0;
+    let dueMonthsCount = 0;
+
+    for (let i = 0; i < 12; i++) {
+      const p = Number(st.months?.[i]?.paid || 0);
+      monthPaid += p;
+      const isDueMonth = (i >= startMo) && (i <= maxDueMo) && (perMonth > 0) && (p < perMonth);
+      if (isDueMonth) {
+        monthDue += (perMonth - p);
+        dueMonthsCount++;
+      }
+    }
+
+    let prevYearDue = 0;
+    let prevYearMonthsCount = 0;
+    let prevYearPaid = 0;
+
+    const admYM = parseYearMonthFromDateStr(st.admDate);
+    if (admYM && perMonth > 0) {
+      const startTotalMo = admYM.yr * 12 + admYM.mo;
+      const endPrevTotalMo = selYr * 12 - 1;
+      for (let tMo = startTotalMo; tMo <= endPrevTotalMo; tMo++) {
+        const y = Math.floor(tMo / 12);
+        const m = tMo % 12;
+        const maxMInY = getMaxBillableMonthIndexForYear(y, 11);
+        if (m <= maxMInY) {
+          const paidAmt = getPaidAmountForYearMonth(st, String(y), m);
+          prevYearPaid += paidAmt;
+          if (paidAmt < perMonth) {
+            prevYearDue += (perMonth - paidAmt);
+            prevYearMonthsCount++;
+          }
+        }
+      }
+    }
+
+    const ex1Set = getExamSet(st, "ex1"), ex1Paid = getExamPaid(st, "ex1");
+    const ex2Set = getExamSet(st, "ex2"), ex2Paid = getExamPaid(st, "ex2");
+    const ex3Set = getExamSet(st, "ex3"), ex3Paid = getExamPaid(st, "ex3");
+
+    const examSetTotal = ex1Set + ex2Set + ex3Set;
+    const examPaidTotal = ex1Paid + ex2Paid + ex3Paid;
+    const examDueTotal =
+      Math.max(0, ex1Set - ex1Paid) +
+      Math.max(0, ex2Set - ex2Paid) +
+      Math.max(0, ex3Set - ex3Paid);
+
+    const paidTotal = monthPaid + examPaidTotal;
+    const monthAndYearDue = monthDue + prevYearDue;
+    const dueTotal = monthAndYearDue + examDueTotal;
+    const totalMonthsBadge = dueMonthsCount + prevYearMonthsCount;
+    const annualExpected = (perMonth * 12) + examSetTotal;
+    const annualWithArrears = annualExpected + prevYearDue;
+
+    return {
+      perMonth,
+      tFee,
+      monthPaid,
+      monthDue,
+      dueMonthsCount,
+      prevYearDue,
+      prevYearMonthsCount,
+      prevYearPaid,
+      totalMonthsBadge,
+      examSetTotal,
+      examPaidTotal,
+      examDueTotal,
+      paidTotal,
+      monthAndYearDue,
+      dueTotal,
+      annualExpected,
+      annualWithArrears,
+      startMo,
+      maxDueMo,
+      ex1Set, ex1Paid,
+      ex2Set, ex2Paid,
+      ex3Set, ex3Paid
+    };
+  }
+
+  async function saveMonthFee(stuId, mIdx) {
+    const yrData = getCurYearData();
+    const st = yrData.students.find(s => s.id === stuId);
+    if (!st) return;
+    const inp = document.getElementById(`m_inp_${stuId}_${mIdx}`);
+    const val = Math.max(0, Number(inp ? inp.value : 0));
+    if (!askConfirm(`Confirm saving ₹${val.toLocaleString()} for ${st.name} (${months[mIdx]})?`)) return;
+
+    if (!Array.isArray(st.months)) st.months = makeEmptyMonths();
+    const recordDate = state.colDate || getTodayStr();
+    st.months[mIdx] = {
+      paid: val,
+      date: val > 0 ? recordDate : ""
+    };
+    saveLocal();
+    renderAll();
+    await upsertStudentToSupabase(st);
+  }
+
+  async function clearMonthFee(stuId, mIdx) {
+    const yrData = getCurYearData();
+    const st = yrData.students.find(s => s.id === stuId);
+    if (!st) return;
+    if (!askConfirm(`Do you want to edit ${st.name}'s fee entry for ${months[mIdx]}?`)) return;
+
+    if (!Array.isArray(st.months)) st.months = makeEmptyMonths();
+    st.months[mIdx] = { paid: 0, date: "" };
+    saveLocal();
+    renderAll();
+    await upsertStudentToSupabase(st);
+  }
+
+  async function saveExamFee(stuId, exKey) {
+    const yrData = getCurYearData();
+    const st = yrData.students.find(s => s.id === stuId);
+    if (!st) return;
+    const inp = document.getElementById(`ex_inp_${stuId}_${exKey}`);
+    const val = Math.max(0, Number(inp ? inp.value : 0));
+    if (!askConfirm(`Confirm saving exam fee ₹${val.toLocaleString()} for ${st.name}?`)) return;
+
+    if (!st.examRecords || typeof st.examRecords !== "object") {
+      st.examRecords = makeEmptyExamRecords(st.exams?.ex1 || 0, st.exams?.ex2 || 0, st.exams?.ex3 || 0);
+    }
+    const curSet = getExamSet(st, exKey);
+    const recordDate = state.colDate || getTodayStr();
+    st.examRecords[exKey] = {
+      setAmt: curSet,
+      paidAmt: val,
+      date: val > 0 ? recordDate : ""
+    };
+    saveLocal();
+    renderAll();
+    await upsertStudentToSupabase(st);
+  }
+
+  async function clearExamFee(stuId, exKey) {
+    const yrData = getCurYearData();
+    const st = yrData.students.find(s => s.id === stuId);
+    if (!st) return;
+    if (!askConfirm(`Do you want to edit ${st.name}'s exam fee entry?`)) return;
+
+    if (!st.examRecords || typeof st.examRecords !== "object") {
+      st.examRecords = makeEmptyExamRecords(st.exams?.ex1 || 0, st.exams?.ex2 || 0, st.exams?.ex3 || 0);
+    }
+    const curSet = getExamSet(st, exKey);
+    st.examRecords[exKey] = { setAmt: curSet, paidAmt: 0, date: "" };
+    saveLocal();
+    renderAll();
+    await upsertStudentToSupabase(st);
+  }
+
+  async function toggleHighlight(stuId) {
+    const yrData = getCurYearData();
+    const st = yrData.students.find(s => s.id === stuId);
+    if (!st) return;
+    st.highlighted = !st.highlighted;
+    saveLocal();
+    renderAll();
+    await upsertStudentToSupabase(st);
+  }
+
+  async function deleteStudentRow(stuId) {
+    if (!askConfirm("Delete this student record?")) return;
+    const yrData = getCurYearData();
+    yrData.students = yrData.students.filter(s => s.id !== stuId);
+    if (editingStudentId === stuId) cancelStudentForm();
+    saveLocal();
+    renderAll();
+    await deleteStudentFromSupabase(stuId);
+  }
+
+  function renderClassGrid() {
+    const yrData = getCurYearData();
+    const activeStudents = yrData.students.filter(s => !s.hidden);
+    const grid = document.getElementById("clsGrid");
+    grid.innerHTML = classes.map(cls => {
+      const clsStudents = activeStudents.filter(s => s.cls === cls);
+      let dueMonthsSum = 0;
+      clsStudents.forEach(st => {
+        dueMonthsSum += calcStudentFee(st).totalMonthsBadge;
+      });
+      const isAct = state.curClass === cls;
+      return `<button type="button" class="cls-pill ${isAct ? "active" : ""}" onclick="selectClass('${cls}')">
+        <span>${cls}</span>
+        ${dueMonthsSum > 0 ? `<span class="cnt-badge">+${dueMonthsSum}</span>` : ""}
+      </button>`;
+    }).join("");
+  }
+
+  function selectClass(cls) {
+    state.curClass = cls;
+    saveLocal();
+    renderClassGrid();
+    renderTable();
+  }
+
+  function renderStats() {
+    const isHi = state.lang === "hi";
+    const yrData = getCurYearData();
+    const list = yrData.students.filter(s => !s.hidden);
+    const selMo = Number(state.calMonth);
+
+    let annualExp = 0;
+    let examPaidSum = 0;
+    let examDueSum = 0;
+    let totalPaid = 0;
+    let prevYearDueSum = 0;
+    let monthlyExpectedAll = 0;
+    let monthlyPaidSum = 0;
+    let prevMonthsDueSum = 0;
+    let gadiStuCount = 0;
+    let gadiPaidSum = 0;
+    let gadiDueSum = 0;
+    let totDueMoAll = 0;
+
+    list.forEach(st => {
+      const f = calcStudentFee(st);
+      annualExp += f.annualExpected;
+      examPaidSum += f.examPaidTotal;
+      examDueSum += f.examDueTotal;
+      totalPaid += f.paidTotal;
+      prevYearDueSum += f.prevYearDue;
+      totDueMoAll += f.totalMonthsBadge;
+
+      const mPaidThis = Number(st.months?.[selMo]?.paid || 0);
+      if (selMo >= f.startMo && f.perMonth > 0) monthlyExpectedAll += f.perMonth;
+      if (mPaidThis > 0) monthlyPaidSum += mPaidThis;
+
+      let stPrevMonthsDue = f.prevYearDue;
+      for (let m = 0; m < selMo; m++) {
+        const mp = Number(st.months?.[m]?.paid || 0);
+        if (m >= f.startMo && m <= f.maxDueMo && f.perMonth > 0 && mp < f.perMonth) {
+          stPrevMonthsDue += (f.perMonth - mp);
+        }
+      }
+      prevMonthsDueSum += stPrevMonthsDue;
+
+      if (st.hasTransport) {
+        gadiStuCount++;
+        let stGadiPaid = 0;
+        for (let m = 0; m < 12; m++) {
+          const mp = Number(st.months?.[m]?.paid || 0);
+          if (mp > 0 && f.perMonth > 0) {
+            stGadiPaid += Math.round((mp * f.tFee) / f.perMonth);
+          }
+        }
+        gadiPaidSum += stGadiPaid;
+        gadiDueSum += Math.max(0, (f.tFee * Math.max(0, f.dueMonthsCount)) - stGadiPaid);
+      }
+    });
+
+    document.getElementById("kAnnualBox").textContent = isHi ? "वार्षिक शुल्क विवरण" : "Annual Fee Summary";
+    document.getElementById("vAnnualFixed").textContent = `₹${annualExp.toLocaleString()}`;
+    document.getElementById("sAnnualCollected").textContent = `${isHi ? "इस वर्ष जमा" : "Collected This Year"}: ₹${totalPaid.toLocaleString()}`;
+    document.getElementById("sExamStatusPill").textContent = isHi
+      ? `परीक्षा जमा: ₹${examPaidSum.toLocaleString()} | परीक्षा बकाया: ₹${examDueSum.toLocaleString()}`
+      : `Exam Paid: ₹${examPaidSum.toLocaleString()} | Exam Due: ₹${examDueSum.toLocaleString()}`;
+    document.getElementById("lblPrevYearDue").textContent = isHi ? "पिछले वर्ष का बकाया:" : "Previous Year Due:";
+    document.getElementById("vPrevYearDue").textContent = `₹${prevYearDueSum.toLocaleString()}`;
+
+    document.getElementById("kMonthlyBox").textContent = isHi ? "मासिक शुल्क विवरण" : "Monthly Fee Summary";
+    document.getElementById("vMonthlyExp").textContent = `₹${monthlyExpectedAll.toLocaleString()}`;
+    document.getElementById("sMonthlyCollected").textContent = `${isHi ? "इस माह जमा" : "Collected This Month"}: ₹${monthlyPaidSum.toLocaleString()}`;
+    document.getElementById("lblPrevMonthDue").textContent = isHi ? "पिछले माह का बकाया:" : "Previous Months Due:";
+    document.getElementById("vPrevMonthDue").textContent = `₹${prevMonthsDueSum.toLocaleString()}`;
+
+    document.getElementById("kTotal").textContent = isHi ? "कुल विद्यार्थी" : "Total Students";
+    document.getElementById("vTotal").textContent = String(list.length);
+    document.getElementById("sTotal").textContent = `${list.length} ${isHi ? "विद्यार्थी" : "Students"} | ${totDueMoAll} ${isHi ? "बकाया माह" : "Due Mo"}`;
+
+    document.getElementById("kGadi").textContent = isHi ? "वाहन शुल्क विवरण" : "Transport Fee Summary";
+    document.getElementById("vGadi").textContent = `${gadiStuCount} ${isHi ? "विद्यार्थी" : "Students"}`;
+    document.getElementById("sGadi").textContent = `${isHi ? "जमा" : "Paid"}: ₹${gadiPaidSum.toLocaleString()} | ${isHi ? "बकाया" : "Due"}: ₹${gadiDueSum.toLocaleString()}`;
+  }
+
+  function renderTable() {
+    const isHi = state.lang === "hi";
+    const yrData = getCurYearData();
+    const q = (document.getElementById("qSearch").value || "").trim().toLowerCase();
+
+    const clsAll = yrData.students.filter(s => !s.hidden && s.cls === state.curClass);
+    const filtered = clsAll.filter(st => {
+      if (!q) return true;
+      return (
+        (st.name || "").toLowerCase().includes(q) ||
+        (st.father || "").toLowerCase().includes(q) ||
+        (st.mother || "").toLowerCase().includes(q) ||
+        (st.mobile || "").toLowerCase().includes(q)
+      );
+    });
+
+    let clsPaidSum = 0;
+    let clsMonthYearDueSum = 0;
+    let clsExamDueSum = 0;
+    clsAll.forEach(st => {
+      const f = calcStudentFee(st);
+      clsPaidSum += f.paidTotal;
+      clsMonthYearDueSum += f.monthAndYearDue;
+      clsExamDueSum += f.examDueTotal;
+    });
+
+    const clsDueDisplay = clsExamDueSum > 0
+      ? `₹${clsMonthYearDueSum.toLocaleString()} + ₹${clsExamDueSum.toLocaleString()} Ex`
+      : `₹${clsMonthYearDueSum.toLocaleString()}`;
+
+    document.getElementById("curClsTitle").textContent = state.curClass;
+    document.getElementById("clsCountInfo").textContent = `${filtered.length} ${isHi ? "विद्यार्थी" : "Students"}`;
+    document.getElementById("clsSummaryRight").textContent = `${isHi ? "जमा" : "Paid"}: ₹${clsPaidSum.toLocaleString()} | ${isHi ? "बकाया" : "Due"}: ${clsDueDisplay}`;
+
+    const tbody = document.getElementById("stuTbody");
+    if (!filtered.length) {
+      tbody.innerHTML = `<tr><td colspan="23" style="padding:14px;color:#64748b;">${isHi ? "इस कक्षा में कोई विद्यार्थी नहीं मिला।" : "No students found in this class."}</td></tr>`;
+      return;
+    }
+
+    const saveTxt = isHi ? "सहेजें" : "Save";
+    const editTxt = isHi ? "संपादन" : "Edit";
+
+    tbody.innerHTML = filtered.map((st, idx) => {
+      const f = calcStudentFee(st);
+      const rowBg = st.highlighted ? "background:#fef9c3;" : "";
+
+      const prevBadgeHtml = f.prevYearMonthsCount > 0
+        ? `<span class="prev-mo-red-badge">+${f.prevYearMonthsCount} ${isHi ? "माह" : "Mo"}</span>`
+        : "";
+
+      const monthCells = Array.from({ length: 12 }, (_, mIdx) => {
+        const mObj = st.months?.[mIdx] || { paid: 0, date: "" };
+        const pVal = Number(mObj.paid || 0);
+        const isDueM = (mIdx >= f.startMo) && (mIdx <= f.maxDueMo) && (f.perMonth > 0) && (pVal < f.perMonth);
+        const clsName = pVal > 0 ? "m-paid" : (isDueM ? "m-due" : "m-clean");
+        const dueHint = isDueM ? `<div class="due-tag-sm">+ Due ₹${(f.perMonth - pVal).toLocaleString()}</div>` : "";
+        const dtHint = pVal > 0 && mObj.date ? `<div class="dt-lbl">${mObj.date}</div>` : "";
+        return `<td class="${clsName}">
+          <input type="number" class="amt-inp" id="m_inp_${st.id}_${mIdx}" value="${pVal || ""}" placeholder="₹">
+          <br>
+          <button type="button" class="sm-btn sm-save" onclick="saveMonthFee('${st.id}', ${mIdx})">${saveTxt}</button>
+          <button type="button" class="sm-btn sm-clear" onclick="clearMonthFee('${st.id}', ${mIdx})">${editTxt}</button>
+          ${dueHint}${dtHint}
+        </td>`;
+      }).join("");
+
+      const examCells = examKeys.map((k, eIdx) => {
+        const setAmt = getExamSet(st, k);
+        const paidAmt = getExamPaid(st, k);
+        const dt = getExamDate(st, k);
+        const rem = Math.max(0, setAmt - paidAmt);
+        const cellCls = paidAmt > 0 ? "m-paid" : (rem > 0 ? "m-due" : "m-clean");
+        const dueTag = rem > 0 ? `<div class="due-tag-sm">+ ₹${rem.toLocaleString()} Ex</div>` : "";
+        const dtTag = paidAmt > 0 && dt ? `<div class="dt-lbl">${dt}</div>` : "";
+        return `<td class="${cellCls}">
+          <div style="font-size:10px;color:#475569;margin-bottom:2px;">Ex ${eIdx + 1}: ₹${setAmt.toLocaleString()}</div>
+          <input type="number" class="amt-inp" id="ex_inp_${st.id}_${k}" value="${paidAmt || ""}" placeholder="₹">
+          <br>
+          <button type="button" class="sm-btn sm-save" onclick="saveExamFee('${st.id}', '${k}')">${saveTxt}</button>
+          <button type="button" class="sm-btn sm-clear" onclick="clearExamFee('${st.id}', '${k}')">${editTxt}</button>
+          ${dueTag}${dtTag}
+        </td>`;
+      }).join("");
+
+      const prevDueCell = f.prevYearDue > 0
+        ? `<strong style="color:#dc2626;">₹${f.prevYearDue.toLocaleString()}</strong><div class="due-tag-sm">+${f.prevYearMonthsCount} ${isHi ? "माह" : "Mo"}</div>`
+        : `<span style="color:#64748b;">₹0</span>`;
+
+      const gadiBadge = st.hasTransport
+        ? `<span style="color:#15803d;font-weight:800;">${isHi ? "हाँ" : "Yes"}</span><br><span style="font-size:10px;">₹${f.tFee.toLocaleString()}</span>`
+        : `<span style="color:#64748b;">${isHi ? "नहीं" : "No"}</span>`;
+
+      const hasAnyDue = f.dueTotal > 0;
+      const dueMainStr = `₹${f.monthAndYearDue.toLocaleString()}${f.examDueTotal > 0 ? ` + ₹${f.examDueTotal.toLocaleString()} Ex` : ""}`;
+
+      return `<tr style="${rowBg}">
+        <td><strong>${st.roll || (idx + 1)}</strong></td>
+        <td class="left">
+          <div class="stu-top-row">
+            <div class="name-tag-group">
+              <strong>${st.name}</strong>
+              ${prevBadgeHtml}
+            </div>
+            <button type="button" class="edit-mini-btn" onclick="openEditStudent('${st.id}')">${editTxt}</button>
+          </div>
+          <div style="font-size:10px;color:#475569;margin-top:2px;">
+            F: ${st.father || "-"} | M: ${st.mother || "-"}<br>
+            DOB: ${st.dob || "-"} | Mob: ${st.mobile || "-"}<br>
+            Adm: ${st.admDate || "-"}
+          </div>
+        </td>
+        <td>${gadiBadge}</td>
+        <td><strong>₹${f.perMonth.toLocaleString()}</strong></td>
+        ${monthCells}
+        ${examCells}
+        <td>${prevDueCell}</td>
+        <td><strong style="color:#16a34a;">₹${f.paidTotal.toLocaleString()}</strong></td>
+        <td>
+          <strong style="color:${hasAnyDue ? "#dc2626" : "#15803d"};">${dueMainStr}</strong>
+          ${f.totalMonthsBadge > 0 ? `<div class="due-tag-sm">${f.totalMonthsBadge} ${isHi ? "माह" : "Mo"}</div>` : ""}
+        </td>
+        <td>
+          <div class="act-stack">
+            <button type="button" class="act-btn act-hi" onclick="toggleHighlight('${st.id}')">★</button>
+            <button type="button" class="act-btn act-del" onclick="deleteStudentRow('${st.id}')">✕</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join("");
+  }
+
+  function makeEmptySalMonths() {
+    return Array.from({ length: 12 }, () => ({ paid: 0, date: "" }));
+  }
+
+  function makeEmptyBonusRecords(b1, b2, b3) {
+    return {
+      b1: { setAmt: Number(b1 || 0), paidAmt: 0, date: "" },
+      b2: { setAmt: Number(b2 || 0), paidAmt: 0, date: "" },
+      b3: { setAmt: Number(b3 || 0), paidAmt: 0, date: "" }
+    };
+  }
+
+  function resetSalFormInputs() {
+    const isHi = state.lang === "hi";
+    editingSalId = null;
+    document.getElementById("salTeacher").value = "";
+    document.getElementById("salSubject").value = "";
+    document.getElementById("salMobile").value = "";
+    document.getElementById("salStartDate").value = "";
+    document.getElementById("salAmt").value = "";
+    document.getElementById("salBon1").value = "";
+    document.getElementById("salBon2").value = "";
+    document.getElementById("salBon3").value = "";
+    document.getElementById("btnAddSalSave").textContent = isHi ? "सहेजें" : "Save";
+    document.getElementById("btnCancelSal").textContent = isHi ? "संपादन" : "Edit";
+  }
+
+  function toggleAddSalForm() {
+    const panel = document.getElementById("addSalPanel");
+    const isHidden = panel.classList.contains("hide");
+    if (isHidden) {
+      resetSalFormInputs();
+      panel.classList.remove("hide");
+      document.getElementById("salTeacher").focus();
+    } else {
+      panel.classList.add("hide");
+      resetSalFormInputs();
+    }
+  }
+
+  function cancelSalForm() {
+    document.getElementById("addSalPanel").classList.add("hide");
+    resetSalFormInputs();
+  }
+
+  function openEditSal(salId) {
+    const isHi = state.lang === "hi";
+    const yrData = getCurYearData();
+    const sal = yrData.salaries.find(x => x.id === salId);
+    if (!sal) return;
+
+    editingSalId = salId;
+    document.getElementById("addSalPanel").classList.remove("hide");
+    document.getElementById("salTeacher").value = sal.teacher || "";
+    document.getElementById("salSubject").value = sal.subject || "";
+    document.getElementById("salMobile").value = sal.mobile || "";
+    document.getElementById("salStartDate").value = sal.startDate || "";
+    document.getElementById("salAmt").value = sal.monthlySal || "";
+    document.getElementById("salBon1").value = getBonusSet(sal, "b1") || "";
+    document.getElementById("salBon2").value = getBonusSet(sal, "b2") || "";
+    document.getElementById("salBon3").value = getBonusSet(sal, "b3") || "";
+    document.getElementById("btnAddSalSave").textContent = isHi ? "सहेजें" : "Save";
+    document.getElementById("addSalPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function getSalStartMonthIndexForYear(sal, yrNum) {
+    if (!sal.startDate) return 0;
+    const parts = String(sal.startDate).split("-");
+    if (parts.length >= 2) {
+      const sYr = Number(parts[0]);
+      const sMo = Number(parts[1]) - 1;
+      if (yrNum < sYr) return 12;
+      if (yrNum === sYr && sMo >= 0 && sMo <= 11) return sMo;
+    }
+    return 0;
+  }
+
+  function getBonusSet(sal, k) {
+    const rec = sal.bonusRecords && sal.bonusRecords[k];
+    if (rec && typeof rec === "object") return Number(rec.setAmt || 0);
+    return Number(sal.bonuses?.[k] || 0);
+  }
+
+  function getBonusPaid(sal, k) {
+    const rec = sal.bonusRecords && sal.bonusRecords[k];
+    if (rec && typeof rec === "object") return Number(rec.paidAmt || 0);
+    return 0;
+  }
+
+  function getBonusDate(sal, k) {
+    const rec = sal.bonusRecords && sal.bonusRecords[k];
+    if (rec && typeof rec === "object") return rec.date || "";
+    return "";
+  }
+
+  function findSalRecordAcrossYears(sal, yrKey) {
+    const list = state.yearStore?.[yrKey]?.salaries || [];
+    return list.find(x => x && (x.id === sal.id || (x.teacher && sal.teacher && x.teacher.trim().toLowerCase() === sal.teacher.trim().toLowerCase())));
+  }
+
+  function getSalPaidForYearMonth(sal, yrKey, mIdx) {
+    const yrRec = findSalRecordAcrossYears(sal, String(yrKey));
+    const source = yrRec || sal;
+    if (String(yrKey) === String(state.calYear)) {
+      return Number(sal.months?.[mIdx]?.paid ?? source.months?.[mIdx]?.paid ?? 0);
+    }
+    return Number(source.months?.[mIdx]?.paid ?? 0);
+  }
+
+  function calcTeacherSalary(sal) {
+    const mSal = Number(sal.monthlySal || 0);
+    const selYr = Number(state.calYear);
+    const startMo = getSalStartMonthIndexForYear(sal, selYr);
+    const maxDueMo = getMaxBillableMonthIndexForYear(selYr, Number(state.calMonth));
+
+    let monthPaid = 0;
+    let monthDue = 0;
+    let curDueMonthsCount = 0;
+
+    for (let i = 0; i < 12; i++) {
+      const p = Number(sal.months?.[i]?.paid || 0);
+      monthPaid += p;
+      const isDueM = (i >= startMo) && (i <= maxDueMo) && (mSal > 0) && (p < mSal);
+      if (isDueM) {
+        monthDue += (mSal - p);
+        curDueMonthsCount++;
+      }
+    }
+
+    let prevYearDue = 0;
+    let prevYearMonthsCount = 0;
+    const joinYM = parseYearMonthFromDateStr(sal.startDate);
+    if (joinYM && mSal > 0) {
+      const startTotalMo = joinYM.yr * 12 + joinYM.mo;
+      const endPrevTotalMo = selYr * 12 - 1;
+      for (let tMo = startTotalMo; tMo <= endPrevTotalMo; tMo++) {
+        const y = Math.floor(tMo / 12);
+        const m = tMo % 12;
+        const maxMInY = getMaxBillableMonthIndexForYear(y, 11);
+        if (m <= maxMInY) {
+          const paidAmt = getSalPaidForYearMonth(sal, String(y), m);
+          if (paidAmt < mSal) {
+            prevYearDue += (mSal - paidAmt);
+            prevYearMonthsCount++;
+          }
+        }
+      }
+    }
+
+    const b1Set = getBonusSet(sal, "b1"), b1Paid = getBonusPaid(sal, "b1");
+    const b2Set = getBonusSet(sal, "b2"), b2Paid = getBonusPaid(sal, "b2");
+    const b3Set = getBonusSet(sal, "b3"), b3Paid = getBonusPaid(sal, "b3");
+
+    const bonusPaidTotal = b1Paid + b2Paid + b3Paid;
+    const bonusDueTotal =
+      Math.max(0, b1Set - b1Paid) +
+      Math.max(0, b2Set - b2Paid) +
+      Math.max(0, b3Set - b3Paid);
+
+    const paidTotal = monthPaid + bonusPaidTotal;
+    const dueTotal = monthDue + bonusDueTotal + prevYearDue;
+    const totalDueMonthsCount = curDueMonthsCount + prevYearMonthsCount;
+
+    return {
+      mSal,
+      startMo,
+      maxDueMo,
+      paidTotal,
+      dueTotal,
+      prevYearDue,
+      prevYearMonthsCount,
+      curDueMonthsCount,
+      totalDueMonthsCount,
+      b1Set, b1Paid,
+      b2Set, b2Paid,
+      b3Set, b3Paid
+    };
+  }
+
+  async function addSal() {
+    const teacher = document.getElementById("salTeacher").value.trim();
+    if (!teacher) return;
+    if (!askConfirm(editingSalId ? "Confirm updating teacher record?" : "Confirm adding new teacher?")) return;
+
+    const subject = document.getElementById("salSubject").value.trim();
+    const mobile = document.getElementById("salMobile").value.trim();
+    const startDate = document.getElementById("salStartDate").value;
+    const monthlySal = Number(document.getElementById("salAmt").value || 0);
+    const b1 = Number(document.getElementById("salBon1").value || 0);
+    const b2 = Number(document.getElementById("salBon2").value || 0);
+    const b3 = Number(document.getElementById("salBon3").value || 0);
+
+    const yrData = getCurYearData();
+    let targetSal = null;
+
+    if (editingSalId) {
+      const idx = yrData.salaries.findIndex(x => x.id === editingSalId);
+      if (idx !== -1) {
+        const old = yrData.salaries[idx];
+        const prevB = old.bonusRecords || makeEmptyBonusRecords(0, 0, 0);
+        targetSal = {
+          ...old,
+          teacher,
+          subject,
+          mobile,
+          startDate,
+          monthlySal,
+          bonuses: { b1, b2, b3 },
+          bonusRecords: {
+            b1: { ...(prevB.b1 || {}), setAmt: b1, paidAmt: Number(prevB.b1?.paidAmt || 0), date: prevB.b1?.date || "" },
+            b2: { ...(prevB.b2 || {}), setAmt: b2, paidAmt: Number(prevB.b2?.paidAmt || 0), date: prevB.b2?.date || "" },
+            b3: { ...(prevB.b3 || {}), setAmt: b3, paidAmt: Number(prevB.b3?.paidAmt || 0), date: prevB.b3?.date || "" }
+          }
+        };
+        yrData.salaries[idx] = targetSal;
+      }
+    }
+
+    if (!targetSal) {
+      targetSal = {
+        id: "sal_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        teacher,
+        subject,
+        mobile,
+        startDate,
+        monthlySal,
+        bonuses: { b1, b2, b3 },
+        months: makeEmptySalMonths(),
+        bonusRecords: makeEmptyBonusRecords(b1, b2, b3),
+        highlighted: false
+      };
+      yrData.salaries.push(targetSal);
+    }
+
+    saveLocal();
+    cancelSalForm();
+    renderSalaries();
+    await upsertSalaryToSupabase(targetSal);
+  }
+
+  async function saveSalMonth(salId, mIdx) {
+    const yrData = getCurYearData();
+    const sal = yrData.salaries.find(x => x.id === salId);
+    if (!sal) return;
+    const inp = document.getElementById(`sal_inp_${salId}_${mIdx}`);
+    const val = Math.max(0, Number(inp ? inp.value : 0));
+    if (!val) return;
+    const mName = months[mIdx] || "";
+    if (!askConfirm(`Confirm salary payment of ₹${val.toLocaleString()} for ${sal.teacher} (${mName})?`)) return;
+
+    if (!Array.isArray(sal.months)) sal.months = makeEmptySalMonths();
+    sal.months[mIdx] = {
+      paid: val,
+      date: state.colDate || getTodayStr()
+    };
+    saveLocal();
+    renderSalaries();
+    await upsertSalaryToSupabase(sal);
+  }
+
+  async function clearSalMonth(salId, mIdx) {
+    const yrData = getCurYearData();
+    const sal = yrData.salaries.find(x => x.id === salId);
+    if (!sal) return;
+    if (!askConfirm(`Do you want to edit ${sal.teacher}'s salary for ${months[mIdx]}?`)) return;
+
+    if (!Array.isArray(sal.months)) sal.months = makeEmptySalMonths();
+    sal.months[mIdx] = { paid: 0, date: "" };
+    saveLocal();
+    renderSalaries();
+    await upsertSalaryToSupabase(sal);
+  }
+
+  async function saveSalBonus(salId, bKey) {
+    const yrData = getCurYearData();
+    const sal = yrData.salaries.find(x => x.id === salId);
+    if (!sal) return;
+    const inp = document.getElementById(`bon_inp_${salId}_${bKey}`);
+    const val = Math.max(0, Number(inp ? inp.value : 0));
+    if (!val) return;
+    if (!askConfirm(`Confirm bonus payment of ₹${val.toLocaleString()} for ${sal.teacher}?`)) return;
+
+    if (!sal.bonusRecords || typeof sal.bonusRecords !== "object") {
+      sal.bonusRecords = makeEmptyBonusRecords(sal.bonuses?.b1 || 0, sal.bonuses?.b2 || 0, sal.bonuses?.b3 || 0);
+    }
+    const curSet = getBonusSet(sal, bKey);
+    sal.bonusRecords[bKey] = {
+      setAmt: curSet,
+      paidAmt: val,
+      date: state.colDate || getTodayStr()
+    };
+    saveLocal();
+    renderSalaries();
+    await upsertSalaryToSupabase(sal);
+  }
+
+  async function clearSalBonus(salId, bKey) {
+    const yrData = getCurYearData();
+    const sal = yrData.salaries.find(x => x.id === salId);
+    if (!sal) return;
+    if (!askConfirm(`Do you want to edit ${sal.teacher}'s bonus entry?`)) return;
+
+    if (!sal.bonusRecords || typeof sal.bonusRecords !== "object") {
+      sal.bonusRecords = makeEmptyBonusRecords(sal.bonuses?.b1 || 0, sal.bonuses?.b2 || 0, sal.bonuses?.b3 || 0);
+    }
+    const curSet = getBonusSet(sal, bKey);
+    sal.bonusRecords[bKey] = { setAmt: curSet, paidAmt: 0, date: "" };
+    saveLocal();
+    renderSalaries();
+    await upsertSalaryToSupabase(sal);
+  }
+
+  async function toggleSalHighlight(salId) {
+    const yrData = getCurYearData();
+    const sal = yrData.salaries.find(x => x.id === salId);
+    if (!sal) return;
+    sal.highlighted = !sal.highlighted;
+    saveLocal();
+    renderSalaries();
+    await upsertSalaryToSupabase(sal);
+  }
+
+  async function deleteSalRow(salId) {
+    if (!askConfirm("Remove this teacher record? Their salary calculation will be removed from dashboard.")) return;
+    const yrData = getCurYearData();
+    yrData.salaries = yrData.salaries.filter(x => x.id !== salId);
+    if (editingSalId === salId) cancelSalForm();
+    saveLocal();
+    renderSalaries();
+    await deleteSalaryFromSupabase(salId);
+  }
+
+  function renderSalaries() {
+    const isHi = state.lang === "hi";
+    const yrData = getCurYearData();
+    const allList = yrData.salaries || [];
+    const selMo = Number(state.calMonth);
+    const q = (document.getElementById("qSalSearch")?.value || "").trim().toLowerCase();
+
+    let perMonthTotalAll = 0;
+    let paidTeachersCount = 0;
+    let paidAmtThisMo = 0;
+    let totalPendingAll = 0;
+    let dueTeachersCount = 0;
+
+    allList.forEach(sal => {
+      const c = calcTeacherSalary(sal);
+      const mSal = c.mSal;
+      const pThis = Number(sal.months?.[selMo]?.paid || 0);
+      if (selMo >= c.startMo && mSal > 0) {
+        perMonthTotalAll += mSal;
+        if (pThis >= mSal) {
+          paidTeachersCount++;
+          paidAmtThisMo += pThis;
+        } else {
+          if (pThis > 0) paidAmtThisMo += pThis;
+        }
+      }
+      if (c.dueTotal > 0) {
+        totalPendingAll += c.dueTotal;
+        dueTeachersCount++;
+      }
+    });
+
+    document.getElementById("kSalTeachers").textContent = isHi ? "कुल शिक्षक व मासिक वेतन" : "Total Teachers & Monthly Salary";
+    document.getElementById("vSalTeachers").textContent = `${allList.length} ${isHi ? "शिक्षक" : "Teachers"}`;
+    document.getElementById("sSalMonthlyTotal").textContent = `${isHi ? "प्रति माह कुल" : "Per Month Total"}: ₹${perMonthTotalAll.toLocaleString()}`;
+
+    document.getElementById("kSalPaidCount").textContent = isHi ? "वेतन भुगतान (चयनित माह)" : "Paid Teachers (Selected Month)";
+    document.getElementById("vSalPaidCount").textContent = `${paidTeachersCount} / ${allList.length}`;
+    document.getElementById("sSalPaidAmt").textContent = `${isHi ? "जमा वेतन" : "Salary Paid"}: ₹${paidAmtThisMo.toLocaleString()}`;
+
+    document.getElementById("kSalDueAmt").textContent = isHi ? "कुल बकाया वेतन (पिछला + वर्तमान)" : "Pending Salary (Total Carry-Forward)";
+    document.getElementById("vSalDueAmt").textContent = `₹${totalPendingAll.toLocaleString()}`;
+    document.getElementById("sSalDueCount").textContent = `${dueTeachersCount} ${isHi ? "शिक्षक बकाया सहित" : "Teachers Pending"}`;
+
+    const filtered = allList.filter(s => {
+      if (!q) return true;
+      return (
+        (s.teacher || "").toLowerCase().includes(q) ||
+        (s.subject || "").toLowerCase().includes(q) ||
+        (s.mobile || "").toLowerCase().includes(q)
+      );
+    });
+
+    document.getElementById("salRegTitle").textContent = isHi ? "शिक्षक वेतन एवं बोनस पंजी" : "Teachers Salary & Bonus Register";
+    document.getElementById("salCountInfo").textContent = `${filtered.length} ${isHi ? "शिक्षक" : "Teachers"}`;
+
+    const tbody = document.getElementById("salTbody");
+    if (!filtered.length) {
+      tbody.innerHTML = `<tr><td colspan="22" style="padding:14px;color:#64748b;">${isHi ? "कोई शिक्षक अभिलेख नहीं मिला।" : "No teacher salary records found."}</td></tr>`;
+      return;
+    }
+
+    const saveTxt = isHi ? "सहेजें" : "Save";
+    const editTxt = isHi ? "संपादन" : "Edit";
+
+    tbody.innerHTML = filtered.map((sal, idx) => {
+      const c = calcTeacherSalary(sal);
+      const rowBg = sal.highlighted ? "background:#fef9c3;" : "";
+
+      const prevBadgeHtml = c.prevYearMonthsCount > 0
+        ? `<span class="prev-mo-red-badge">+${c.prevYearMonthsCount} ${isHi ? "माह" : "Mo"}</span>`
+        : "";
+
+      const monthCells = Array.from({ length: 12 }, (_, mIdx) => {
+        const mObj = sal.months?.[mIdx] || { paid: 0, date: "" };
+        const pVal = Number(mObj.paid || 0);
+        const isDueM = (mIdx >= c.startMo) && (mIdx <= c.maxDueMo) && (c.mSal > 0) && (pVal < c.mSal);
+        const clsName = pVal > 0 ? "m-paid" : (isDueM ? "m-due" : "m-clean");
+        const dueHint = isDueM ? `<div class="due-tag-sm">+ Due ₹${(c.mSal - pVal).toLocaleString()}</div>` : "";
+        const dtHint = pVal > 0 && mObj.date ? `<div class="dt-lbl">${mObj.date}</div>` : "";
+        return `<td class="${clsName}">
+          <input type="number" class="amt-inp" id="sal_inp_${sal.id}_${mIdx}" value="${pVal || ""}" placeholder="₹">
+          <br>
+          <button type="button" class="sm-btn sm-save" onclick="saveSalMonth('${sal.id}', ${mIdx})">${saveTxt}</button>
+          <button type="button" class="sm-btn sm-clear" onclick="clearSalMonth('${sal.id}', ${mIdx})">${editTxt}</button>
+          ${dueHint}${dtHint}
+        </td>`;
+      }).join("");
+
+      const bonusCells = bonusKeys.map((k, bIdx) => {
+        const setAmt = getBonusSet(sal, k);
+        const paidAmt = getBonusPaid(sal, k);
+        const dt = getBonusDate(sal, k);
+        const rem = Math.max(0, setAmt - paidAmt);
+        const setLbl = setAmt > 0 ? `Bonus ${bIdx + 1}: ₹${setAmt.toLocaleString()}` : `Bonus ${bIdx + 1} (Opt)`;
+        const dueTag = (setAmt > 0 && rem > 0) ? `<div class="due-tag-sm">+ Due ₹${rem.toLocaleString()}</div>` : "";
+        const dtTag = paidAmt > 0 && dt ? `<div class="dt-lbl">${dt}</div>` : "";
+        return `<td class="${paidAmt > 0 ? "m-paid" : "m-clean"}">
+          <div style="font-size:10px;color:#475569;margin-bottom:2px;">${setLbl}</div>
+          <input type="number" class="amt-inp" id="bon_inp_${sal.id}_${k}" value="${paidAmt || ""}" placeholder="₹">
+          <br>
+          <button type="button" class="sm-btn sm-save" onclick="saveSalBonus('${sal.id}', '${k}')">${saveTxt}</button>
+          <button type="button" class="sm-btn sm-clear" onclick="clearSalBonus('${sal.id}', '${k}')">${editTxt}</button>
+          ${dueTag}${dtTag}
+        </td>`;
+      }).join("");
+
+      const prevDueCell = c.prevYearDue > 0
+        ? `<strong style="color:#dc2626;">₹${c.prevYearDue.toLocaleString()}</strong><div class="due-tag-sm">+${c.prevYearMonthsCount} ${isHi ? "माह" : "Mo"}</div>`
+        : `<span style="color:#64748b;">₹0</span>`;
+
+      return `<tr style="${rowBg}">
+        <td><strong>${idx + 1}</strong></td>
+        <td class="left">
+          <div class="stu-top-row">
+            <div class="name-tag-group">
+              <strong>${sal.teacher}</strong>
+              ${prevBadgeHtml}
+            </div>
+            <button type="button" class="edit-mini-btn" onclick="openEditSal('${sal.id}')">${editTxt}</button>
+          </div>
+          <div style="font-size:10px;color:#475569;margin-top:2px;">
+            Sub: ${sal.subject || "-"} | Mob: ${sal.mobile || "-"}<br>
+            Join: ${sal.startDate || "-"}
+          </div>
+        </td>
+        <td><strong>₹${c.mSal.toLocaleString()}</strong></td>
+        ${monthCells}
+        ${bonusCells}
+        <td>${prevDueCell}</td>
+        <td><strong style="color:#16a34a;">₹${c.paidTotal.toLocaleString()}</strong></td>
+        <td><strong style="color:${c.dueTotal > 0 ? "#dc2626" : "#15803d"};">₹${c.dueTotal.toLocaleString()}</strong></td>
+        <td>
+          <div class="act-stack">
+            <button type="button" class="act-btn act-hi" onclick="toggleSalHighlight('${sal.id}')">★</button>
+            <button type="button" class="act-btn act-del" onclick="deleteSalRow('${sal.id}')">✕</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join("");
+  }
+
+  function toggleAddOtherBoxForm() {
+    const panel = document.getElementById("addOtherBoxPanel");
+    const willOpen = panel.classList.contains("hide");
+    panel.classList.toggle("hide", !willOpen);
+    if (willOpen) {
+      document.getElementById("othNameInp").value = "";
+      document.getElementById("othWorkInp").value = "";
+      document.getElementById("othMonthlyInp").value = "";
+      document.getElementById("othNameInp").focus();
+    }
+  }
+
+  function cancelOtherBoxForm() {
+    document.getElementById("addOtherBoxPanel").classList.add("hide");
+    document.getElementById("othNameInp").value = "";
+    document.getElementById("othWorkInp").value = "";
+    document.getElementById("othMonthlyInp").value = "";
+  }
+
+  function addOtherStaffBox() {
+    const name = (document.getElementById("othNameInp").value || "").trim();
+    if (!name) return;
+    const work = (document.getElementById("othWorkInp").value || "").trim() || "Work";
+    const monthlyAmt = Math.max(0, Number(document.getElementById("othMonthlyInp").value || 0));
+
+    const yrData = getCurYearData();
+    const newBox = {
+      id: "oth_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+      name,
+      work,
+      monthlyAmt,
+      totalPaid: 0,
+      entries: []
+    };
+    yrData.otherStaff.push(newBox);
+    openOtherBoxId = newBox.id;
+    saveLocal();
+    cancelOtherBoxForm();
+    renderOtherStaff();
+  }
+
+  function toggleOpenOtherBox(boxId) {
+    openOtherBoxId = (openOtherBoxId === boxId) ? null : boxId;
+    renderOtherStaff();
+  }
+
+  function addOtherPayment(boxId) {
+    const yrData = getCurYearData();
+    const box = yrData.otherStaff.find(b => b.id === boxId);
+    if (!box) return;
+    const amtInp = document.getElementById(`oth_pay_inp_${boxId}`);
+    const noteInp = document.getElementById(`oth_note_inp_${boxId}`);
+    const addAmt = Math.max(0, Number(amtInp ? amtInp.value : 0));
+    if (!addAmt) return;
+    const note = (noteInp ? noteInp.value : "").trim();
+    const dt = state.colDate || getTodayStr();
+
+    box.totalPaid = Number(box.totalPaid || 0) + addAmt;
+    if (!Array.isArray(box.entries)) box.entries = [];
+    box.entries.unshift({
+      amt: addAmt,
+      note,
+      date: dt
+    });
+    saveLocal();
+    renderOtherStaff();
+  }
+
+  function clearOtherPayments(boxId) {
+    if (!askConfirm("Reset accumulated payments for this box?")) return;
+    const yrData = getCurYearData();
+    const box = yrData.otherStaff.find(b => b.id === boxId);
+    if (!box) return;
+    box.totalPaid = 0;
+    box.entries = [];
+    saveLocal();
+    renderOtherStaff();
+  }
+
+  function deleteOtherBox(boxId) {
+    if (!askConfirm("Delete this box?")) return;
+    const yrData = getCurYearData();
+    yrData.otherStaff = yrData.otherStaff.filter(b => b.id !== boxId);
+    if (openOtherBoxId === boxId) openOtherBoxId = null;
+    saveLocal();
+    renderOtherStaff();
+  }
+
+  function renderOtherStaff() {
+    const isHi = state.lang === "hi";
+    const yrData = getCurYearData();
+    const list = yrData.otherStaff || [];
+    document.getElementById("othCountInfo").textContent = `${list.length} ${isHi ? "बॉक्स" : "Boxes"}`;
+
+    const grid = document.getElementById("otherBoxesGrid");
+    if (!list.length) {
+      grid.innerHTML = `<div style="font-size:12px;color:#64748b;">${isHi ? "अभी कोई बॉक्स नहीं जोड़ा गया है।" : "No boxes added yet."}</div>`;
+      return;
+    }
+
+    grid.innerHTML = list.map(box => {
+      const isOpen = openOtherBoxId === box.id;
+      const paidVal = Number(box.totalPaid || 0);
+      const mAmt = Number(box.monthlyAmt || 0);
+      const logHtml = (box.entries || []).length
+        ? (box.entries || []).map(e => `<div>+ ₹${Number(e.amt || 0).toLocaleString()} (${e.date || ""})${e.note ? ` - ${e.note}` : ""}</div>`).join("")
+        : `<div style="color:#64748b;">${isHi ? "कोई भुगतान दर्ज नहीं" : "No payments added yet"}</div>`;
+
+      return `<div class="other-box">
+        <div class="other-head">
+          <div>
+            <strong style="font-size:14px;">${box.name}</strong>
+            <span class="badge" style="margin-left:6px;">${box.work || "Work"}</span>
+            <div style="font-size:11px;color:#475569;margin-top:4px;">
+              ${isHi ? "कुल दिया गया" : "Total Given"}: <strong style="color:#16a34a;">₹${paidVal.toLocaleString()}</strong>
+              ${mAmt > 0 ? ` | ${isHi ? "निर्धारित" : "Set"}: ₹${mAmt.toLocaleString()}` : ""}
+            </div>
+          </div>
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="btn b-blue" style="padding:4px 8px;font-size:11px;" onclick="toggleOpenOtherBox('${box.id}')">${isOpen ? (isHi ? "बंद" : "Close") : (isHi ? "खोलें" : "Open")}</button>
+            <button type="button" class="btn b-red" style="padding:4px 7px;font-size:11px;" onclick="deleteOtherBox('${box.id}')">✕</button>
+          </div>
+        </div>
+        <div class="other-detail ${isOpen ? "" : "hide"}">
+          <div class="row" style="margin-bottom:6px;">
+            <input type="number" id="oth_pay_inp_${box.id}" placeholder="Add ₹ (e.g. 600)" style="width:115px;">
+            <input type="text" id="oth_note_inp_${box.id}" placeholder="Note (opt)" style="flex:1;min-width:95px;">
+            <button type="button" class="tiny-act-btn tiny-save" onclick="addOtherPayment('${box.id}')">${isHi ? "सहेजें (+)" : "Save (+)"}</button>
+            <button type="button" class="tiny-act-btn tiny-edit" onclick="clearOtherPayments('${box.id}')">${isHi ? "रीसेट" : "Reset"}</button>
+          </div>
+          <div class="other-log">${logHtml}</div>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  async function addNot() {
+    const title = document.getElementById("notTitle").value.trim();
+    const target = document.getElementById("notTarget").value;
+    const msg = document.getElementById("notMsg").value.trim();
+    if (!title && !msg) return;
+
+    const yrData = getCurYearData();
+    const item = {
+      id: "not_" + Date.now(),
+      title: title || "Notice",
+      target,
+      msg,
+      date: state.colDate || getTodayStr()
+    };
+    yrData.notices.unshift(item);
+    document.getElementById("notTitle").value = "";
+    document.getElementById("notMsg").value = "";
+    saveLocal();
+    renderNotices();
+    await upsertNoticeToSupabase(item);
+  }
+
+  async function deleteNot(id) {
+    if (!askConfirm("Delete this notice?")) return;
+    const yrData = getCurYearData();
+    yrData.notices = yrData.notices.filter(n => n.id !== id);
+    saveLocal();
+    renderNotices();
+    await deleteNoticeFromSupabase(id);
+  }
+
+  function renderNotices() {
+    const isHi = state.lang === "hi";
+    const yrData = getCurYearData();
+    const list = yrData.notices || [];
+    const cont = document.getElementById("notList");
+    if (!list.length) {
+      cont.innerHTML = isHi ? "अभी कोई सूचना प्रकाशित नहीं की गई है।" : "No notices posted yet.";
+      return;
+    }
+    const logo = (state.school && state.school.logoUrl) || "";
+    const logoTag = logo ? `<img src="${logo}" alt="Logo" style="width:22px;height:22px;border-radius:4px;object-fit:cover;vertical-align:middle;margin-right:6px;border:1px solid #cbd5e1;">` : "";
+    cont.innerHTML = list.map(n => `
+      <div class="notice-box">
+        <div class="notice-head">
+          <div>
+            ${logoTag}<strong>${n.title}</strong>
+            <span class="badge" style="margin-left:6px;">${n.target || "All Students / Parents"}</span>
+            <span style="font-size:11px;color:#64748b;margin-left:8px;">${n.date || ""}</span>
+          </div>
+          <button type="button" class="btn b-red" style="padding:4px 8px;font-size:11px;" onclick="deleteNot('${n.id}')">✕</button>
+        </div>
+        <div class="notice-body">${n.msg || ""}</div>
+      </div>
+    `).join("");
+  }
+
+  function renderTopAndInputs() {
+    const isHi = state.lang === "hi";
+    const s = state.school || {};
+    const mName = isHi ? (monthsHi[Number(state.calMonth)] || "जन") : (months[Number(state.calMonth)] || "Jan");
+    document.getElementById("topSchoolName").textContent = s.name || (isHi ? "विद्यालय पोर्टल" : "School Portal");
+    document.getElementById("topCodeBadge").textContent = `CODE: ${s.code || "-"}`;
+    document.getElementById("calBadge").textContent = `${isHi ? "कैलेंडर" : "Calendar"}: ${mName} ${state.calYear}`;
+    document.getElementById("topLocLine").textContent =
+      `Gmail: ${s.email || "-"} | ${isHi ? "मोबाइल" : "Principal Mobile"}: ${s.principalMob || "-"} | ${isHi ? "पंजीकरण तिथि" : "Reg Date"}: ${s.regDate || "-"} | ${isHi ? "राज्य" : "State"}: ${s.state || "-"} | ${isHi ? "जनपद" : "District"}: ${s.dist || "-"} | PIN: ${s.pin || "-"}`;
+
+    const topCal = document.getElementById("topCalDateInp");
+    if (topCal) {
+      const mStr = String(Number(state.calMonth) + 1).padStart(2, "0");
+      const dayPart = (state.colDate && state.colDate.startsWith(`${state.calYear}-${mStr}-`))
+        ? state.colDate
+        : `${state.calYear}-${mStr}-01`;
+      topCal.value = dayPart;
+    }
+
+    document.getElementById("principalEmailInp").value = s.email || "";
+    document.getElementById("schoolNameInp").value = s.name || "";
+    document.getElementById("schoolCodeInp").value = s.code || "";
+    document.getElementById("principalMobInp").value = s.principalMob || "";
+    document.getElementById("regDateInp").value = s.regDate || "";
+    document.getElementById("schoolStateInp").value = s.state || "";
+    document.getElementById("schoolDistInp").value = s.dist || "";
+    document.getElementById("schoolAreaInp").value = s.area || "";
+    document.getElementById("schoolPinInp").value = s.pin || "";
+
+    renderLogoPreview();
+    document.getElementById("blockedBanner").classList.toggle("hide", !state.isBlocked);
+    document.getElementById("mainPortalContent").classList.toggle("hide", Boolean(state.isBlocked));
+  }
+
+  function renderAll() {
+    ensureYear(state.calYear);
+    applyLanguageTexts();
+    renderLockScreen();
+    renderTopAndInputs();
+    renderSetupCard();
+    renderTabs();
+    renderClassGrid();
+    renderStats();
+    renderDailyCollection();
+    renderTable();
+    renderSalaries();
+    renderNotices();
+    renderOtherStaff();
+  }
+
+  loadLocal();
+  renderAll();
+  syncFromSupabase();
+</script>
+</body>
+</html>
