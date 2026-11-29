@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,6 +13,9 @@
   .school-logo-img { width: 42px; height: 42px; border-radius: 8px; object-fit: cover; background: #fff; border: 2px solid rgba(255,255,255,0.75); flex-shrink: 0; }
   .title { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .badge { background: #fef08a; color: #0f172a; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 6px; }
+  .badge-days { background: #dcfce7; color: #166534; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 6px; }
+  .badge-remind { background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 6px; border: 1px solid #f59e0b; }
+  .badge-red { background: #dc2626; color: #fff; font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 6px; }
   .sub { font-size: 11px; opacity: 0.92; margin-top: 2px; }
   .top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .pill-btn { background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35); padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
@@ -20,14 +23,16 @@
   .wrap { max-width: 1280px; margin: 12px auto; padding: 0 10px; }
   .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
-  input, select.inp, textarea.inp, button.btn { padding: 8px 10px; border-radius: 6px; font-size: 12px; border: 1px solid #94a3b8; }
+  input, select.inp, textarea.inp, button.btn, a.btn-link { padding: 8px 10px; border-radius: 6px; font-size: 12px; border: 1px solid #94a3b8; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
   textarea.inp { width: 100%; min-height: 110px; resize: vertical; line-height: 1.5; }
-  button.btn { border: none; font-weight: 700; cursor: pointer; }
+  button.btn, a.btn-link { border: none; font-weight: 700; cursor: pointer; }
   .b-green { background: #22c55e; color: #fff; }
   .b-blue { background: #2563eb; color: #fff; }
   .b-red { background: #ef4444; color: #fff; }
   .b-gray { background: #e2e8f0; color: #0f172a; }
+  .b-amber { background: #d97706; color: #fff; }
   .code-alert-red { width: 100%; font-size: 12px; font-weight: 700; color: #b91c1c; background: #fef2f2; border: 1px solid #fca5a5; padding: 6px 10px; border-radius: 6px; margin-top: 6px; }
+  .remind-banner { background: #fffbeb; border: 1px solid #f59e0b; color: #92400e; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 12px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
   .logo-preview-wrap { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 700; }
   .logo-mini-thumb { width: 26px; height: 26px; border-radius: 5px; object-fit: cover; border: 1px solid #94a3b8; }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 12px; }
@@ -94,6 +99,12 @@
   .notice-body { margin-top: 8px; font-size: 13px; line-height: 1.55; color: #1e293b; white-space: pre-line; word-break: break-word; }
   .sync-bar { font-size: 11px; font-weight: 700; color: #1e3a8a; background: #eff6ff; border: 1px solid #bfdbfe; padding: 6px 10px; border-radius: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
   .blocked-box { background: #fef2f2; border: 2px solid #ef4444; color: #991b1b; border-radius: 10px; padding: 14px; margin-bottom: 12px; font-weight: 700; }
+
+  .zero-red-screen { position: fixed; inset: 0; z-index: 88; background: #991b1b; display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+  .zero-red-card { width: 100%; max-width: 460px; background: #fef2f2; color: #7f1d1d; border: 3px solid #dc2626; border-radius: 14px; padding: 20px; box-shadow: 0 18px 42px rgba(0,0,0,0.45); }
+  .zero-red-title { font-size: 20px; font-weight: 900; color: #b91c1c; margin-bottom: 8px; }
+  .zero-red-sub { font-size: 12px; line-height: 1.55; color: #450a0a; margin-bottom: 14px; font-weight: 700; }
+
   .lock-screen { position: fixed; inset: 0; z-index: 80; background: #0f172a; display: flex; align-items: center; justify-content: center; padding: 14px; overflow-y: auto; }
   .lock-card { width: 100%; max-width: 440px; background: #fff; border-radius: 12px; padding: 18px; border: 1px solid #cbd5e1; box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
   .lock-title { font-size: 17px; font-weight: 800; color: #0f172a; margin-bottom: 4px; }
@@ -101,13 +112,29 @@
   .lock-field { width: 100%; margin-bottom: 8px; }
   .lock-err { font-size: 12px; font-weight: 700; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; padding: 7px 9px; border-radius: 6px; margin-bottom: 8px; }
   .lock-ok { font-size: 12px; font-weight: 700; color: #166534; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 7px 9px; border-radius: 6px; margin-bottom: 8px; }
-  .help-fab { position: fixed; right: 16px; bottom: 16px; z-index: 90; background: #1d4ed8; color: #fff; border: none; border-radius: 999px; padding: 10px 14px; font-size: 12px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
-  .help-modal { position: fixed; right: 16px; bottom: 64px; z-index: 95; width: 290px; background: #fff; border: 1px solid #94a3b8; border-radius: 10px; padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+  .rec-call-box { margin-top: 8px; padding: 9px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; font-size: 11px; color: #1e3a8a; }
+  .help-fab { position: fixed; right: 16px; bottom: 16px; z-index: 95; background: #1d4ed8; color: #fff; border: none; border-radius: 999px; padding: 10px 14px; font-size: 12px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+  .help-modal { position: fixed; right: 16px; bottom: 64px; z-index: 96; width: 290px; background: #fff; border: 1px solid #94a3b8; border-radius: 10px; padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
   .help-link { display: block; margin-top: 6px; padding: 7px 9px; border-radius: 6px; text-decoration: none; font-size: 12px; font-weight: 700; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
   .hide { display: none; }
 </style>
 </head>
 <body>
+
+<div id="zeroDaysRedScreen" class="zero-red-screen hide">
+  <div class="zero-red-card">
+    <div class="zero-red-title">RED ALERT — 0 DAYS LEFT / SUBSCRIPTION DUE</div>
+    <div class="zero-red-sub" id="zeroDaysScreenMsg">
+      Active days have reached 0 or payment is pending. Portal access stays locked in red alert until Admin updates/extends days and syncs.
+    </div>
+    <div class="row" style="margin-bottom:8px;">
+      <button type="button" class="btn b-blue" onclick="syncFromSupabase()" id="btnZeroSync">Check Admin Update / Sync</button>
+      <a class="btn-link b-green" href="tel:9044506138">Call Support (9044506138)</a>
+      <a class="btn-link" style="background:#15803d;color:#fff;" href="https://wa.me/918726865163?text=Hello%20Admin%2C%20our%20portal%20days%20reached%200.%20Please%20update%20subscription." target="_blank" rel="noopener">WhatsApp Admin (8726865163)</a>
+    </div>
+    <div style="font-size:11px;font-weight:700;color:#7f1d1d;" id="zeroDaysStatusLine"></div>
+  </div>
+</div>
 
 <div id="portalLockScreen" class="lock-screen">
   <div class="lock-card">
@@ -127,7 +154,7 @@
     <div id="panelDailyUnlock">
       <div class="lock-sub" id="dailyAccountInfo" style="margin-bottom:8px;"></div>
       <input type="password" inputmode="numeric" maxlength="4" id="dailyPinInput" class="lock-field" placeholder="Enter 4-Digit Daily PIN">
-      <button type="button" class="btn b-green" style="width:100%;" onclick="unlockWithDailyPin()" id="btnUnlockDaily">Unlock Portal</button>
+      <button type="button" class="btn b-green" style="width:100%;justify-content:center;" onclick="unlockWithDailyPin()" id="btnUnlockDaily">Unlock Portal</button>
     </div>
 
     <!-- Mode 2: Register new school (1 Gmail = 1 School) or login existing school -->
@@ -141,18 +168,26 @@
       <input type="text" id="regMobileInp" class="lock-field" placeholder="Principal Mobile No.">
       <input type="password" inputmode="numeric" maxlength="4" id="regPin4Inp" class="lock-field" placeholder="Create 4-Digit Daily PIN *">
       <input type="password" inputmode="numeric" maxlength="6" id="regPin6Inp" class="lock-field" placeholder="Create 6-Digit Master PIN * (Write &amp; Save)">
-      <button type="button" class="btn b-blue" style="width:100%;" onclick="registerOrLoginSchool()" id="btnSubmitReg">Verify &amp; Save Security</button>
+      <button type="button" class="btn b-blue" style="width:100%;justify-content:center;" onclick="registerOrLoginSchool()" id="btnSubmitReg">Verify &amp; Save Security</button>
     </div>
 
-    <!-- Mode 3: Recovery using Registered Gmail + School Code + 6-Digit Master PIN -->
+    <!-- Mode 3: Recovery using Registered Gmail + School Code + 6-Digit Master PIN + Optional Gmail OTP -->
     <div id="panelRecoverPin" class="hide">
       <input type="email" id="recGmailInp" class="lock-field" placeholder="Registered Gmail *">
       <input type="text" id="recCodeInp" class="lock-field" placeholder="School Code * (e.g. SCH-1234)">
       <input type="password" inputmode="numeric" maxlength="6" id="recMaster6Inp" class="lock-field" placeholder="6-Digit Master PIN *">
+      <div class="row" style="margin-bottom:8px;">
+        <button type="button" class="btn b-blue" onclick="sendRecoveryOtpEmail()" id="btnSendRecOtp">Send Gmail OTP</button>
+        <input type="text" inputmode="numeric" id="recOtpCodeInp" placeholder="Gmail OTP (if sent)" style="flex:1;min-width:130px;">
+      </div>
       <input type="password" inputmode="numeric" maxlength="4" id="recNewPin4Inp" class="lock-field" placeholder="New 4-Digit Daily PIN *">
-      <button type="button" class="btn b-green" style="width:100%;" onclick="recoverAndResetPin()" id="btnSubmitRecover">Verify &amp; Reset 4-Digit PIN</button>
-      <div style="font-size:11px;color:#475569;margin-top:8px;line-height:1.4;" id="recAdminHint">
-        If you also forgot your 6-Digit Master PIN or School Code, contact Support with your Gmail &amp; Mobile.
+      <button type="button" class="btn b-green" style="width:100%;justify-content:center;" onclick="recoverAndResetPin()" id="btnSubmitRecover">Verify &amp; Reset 4-Digit PIN</button>
+      <div class="rec-call-box">
+        <div id="recAdminHint">Forgot 6-Digit Master PIN or School Code? Tap below for login or support help.</div>
+        <div class="row" style="margin-top:6px;margin-bottom:0;">
+          <a class="btn-link b-blue" href="tel:7080984425">Login Help (7080984425)</a>
+          <a class="btn-link b-green" href="https://wa.me/918726865163?text=Hello%20Admin%2C%20I%20need%20help%20with%20Principal%20Portal%20recovery." target="_blank" rel="noopener">WhatsApp Admin (8726865163)</a>
+        </div>
       </div>
     </div>
   </div>
@@ -165,6 +200,9 @@
       <div class="title">
         <span id="topSchoolName">School Portal</span>
         <span class="badge" id="topCodeBadge">CODE: -</span>
+        <span class="badge-days" id="daysLeftBadge">Days Left: 10</span>
+        <span class="badge-remind hide" id="daysRemindBadge">Reminder: &le;10 Days Left</span>
+        <span class="badge-red hide" id="daysZeroBadge">0 DAYS — RED ALERT</span>
         <span class="badge" id="calBadge">Calendar: -</span>
       </div>
       <div class="sub" id="topLocLine">Gmail: - | Principal Mobile: - | Reg Date: - | State: - | District: - | PIN: -</div>
@@ -179,13 +217,18 @@
 </div>
 
 <div class="wrap">
+  <div id="tenDayReminderBanner" class="remind-banner hide">
+    <span id="tenDayReminderTxt">Reminder: 10 days or fewer remaining. Please complete payment/renewal on time.</span>
+    <a class="btn-link b-amber" href="tel:9044506138">Call Support</a>
+  </div>
+
   <div class="sync-bar">
     <span id="syncStatusTxt">Supabase: Ready</span>
     <button type="button" class="pill-btn" style="color:#1e3a8a;background:#dbeafe;border-color:#93c5fd;" onclick="syncFromSupabase()" id="btnSyncNow">Sync Now</button>
   </div>
 
   <div id="blockedBanner" class="blocked-box hide">
-    This School Code is currently blocked. Please contact support.
+    This School Code is currently blocked or days expired. Please contact support.
   </div>
 
   <div id="schoolSetupCard" class="card">
@@ -458,11 +501,11 @@
 <button type="button" class="help-fab" onclick="toggleHelp()">Help</button>
 <div id="helpBox" class="help-modal hide">
   <div style="display:flex;justify-content:space-between;align-items:center;">
-    <strong style="font-size:13px;">Support</strong>
+    <strong style="font-size:13px;">Support &amp; Recovery</strong>
     <button type="button" onclick="toggleHelp()" style="border:none;background:none;font-weight:800;cursor:pointer;">✕</button>
   </div>
-  <a class="help-link" href="https://wa.me/919044506138" target="_blank" rel="noopener">WhatsApp: 9044506138</a>
-  <div class="help-link">Mobile: 9044506138</div>
+  <a class="help-link" href="tel:9044506138">Call Support: 9044506138</a>
+  <a class="help-link" href="https://wa.me/918726865163" target="_blank" rel="noopener">WhatsApp Admin: 8726865163</a>
   <a class="help-link" href="mailto:schoolportal.help.in@gmail.com">Gmail: schoolportal.help.in@gmail.com</a>
 </div>
 
@@ -474,6 +517,8 @@
     : null;
 
   const STORAGE_KEY = "principal_portal_final_v8";
+  const INITIAL_FREE_DAYS = 10;
+  const REMINDER_DAYS_THRESHOLD = 10;
   const classes = ["Nursery","LKG","UKG","Class 1","Class 2","Class 3","Class 4","Class 5","Class 6","Class 7","Class 8","Class 9","Class 10","Class 11","Class 12"];
   const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const monthsHi = ["जन","फर","मार्च","अप्रैल","मई","जून","जुलाई","अगस्त","सित","अक्टू","नवं","दिसं"];
@@ -498,6 +543,7 @@
     curTab: "reg",
     setupOpen: true,
     isBlocked: false,
+    bonusDays: 0,
     security: {
       dailyPin: "",
       masterPin: ""
@@ -520,6 +566,52 @@
 
   function getTodayStr() {
     return new Date().toISOString().slice(0, 10);
+  }
+
+  function getRemainingDaysCount() {
+    const regRaw = state.school?.regDate || getTodayStr();
+    const regDt = new Date(regRaw + "T00:00:00");
+    const safeReg = isNaN(regDt.getTime()) ? new Date() : regDt;
+    const elapsedDays = Math.max(0, Math.floor((Date.now() - safeReg.getTime()) / (24 * 60 * 60 * 1000)));
+    const totalDays = INITIAL_FREE_DAYS + Math.max(0, Number(state.bonusDays || 0));
+    return Math.max(0, totalDays - elapsedDays);
+  }
+
+  function renderDaysCountdownAndLock() {
+    const remDays = getRemainingDaysCount();
+    const isZeroOrBlocked = Boolean(state.isBlocked) || remDays <= 0;
+    const showRemind = !isZeroOrBlocked && remDays <= REMINDER_DAYS_THRESHOLD;
+
+    const daysBadge = document.getElementById("daysLeftBadge");
+    const remindBadge = document.getElementById("daysRemindBadge");
+    const zeroBadge = document.getElementById("daysZeroBadge");
+    const remindBanner = document.getElementById("tenDayReminderBanner");
+    const remindTxt = document.getElementById("tenDayReminderTxt");
+    const zeroScreen = document.getElementById("zeroDaysRedScreen");
+    const zeroMsg = document.getElementById("zeroDaysScreenMsg");
+    const zeroLine = document.getElementById("zeroDaysStatusLine");
+
+    if (daysBadge) daysBadge.textContent = `Days Left: ${remDays}`;
+    if (remindBadge) remindBadge.classList.toggle("hide", !showRemind);
+    if (remindBanner) remindBanner.classList.toggle("hide", !showRemind);
+    if (remindTxt && showRemind) {
+      remindTxt.textContent = `Reminder: ${remDays} day(s) remaining. Please complete payment/renewal before days reach 0.`;
+    }
+
+    if (zeroBadge) zeroBadge.classList.toggle("hide", !isZeroOrBlocked);
+    if (zeroScreen) {
+      zeroScreen.classList.toggle("hide", !isZeroOrBlocked);
+      if (isZeroOrBlocked) {
+        if (zeroMsg) {
+          zeroMsg.textContent = state.isBlocked
+            ? `School (${state.school?.code || "-"}) is blocked by Admin. Access stays locked in red alert until Admin unblocks and updates days.`
+            : `School (${state.school?.code || "-"}) has 0 days remaining. Portal is locked in red alert until Admin adds/confirms days and you sync.`;
+        }
+        if (zeroLine) {
+          zeroLine.textContent = `Code: ${state.school?.code || "-"} | Days Left: ${remDays} | Status: ${state.isBlocked ? "BLOCKED" : "EXPIRED (0 DAYS)"}`;
+        }
+      }
+    }
   }
 
   function formatDisplayDate(isoDateStr) {
@@ -555,6 +647,10 @@
   function setSyncText(msg) {
     const el = document.getElementById("syncStatusTxt");
     if (el) el.textContent = msg;
+    const zEl = document.getElementById("zeroDaysStatusLine");
+    if (zEl && !document.getElementById("zeroDaysRedScreen").classList.contains("hide")) {
+      zEl.textContent = msg;
+    }
   }
 
   function setCodeAlert(msg) {
@@ -616,7 +712,6 @@
   }
 
   function renderLockScreen() {
-    const isHi = state.lang === "hi";
     const lockEl = document.getElementById("portalLockScreen");
     if (!lockEl) return;
 
@@ -627,27 +722,20 @@
 
     lockEl.classList.toggle("hide", Boolean(state.isUnlocked));
 
-    document.getElementById("lockScreenTitle").textContent = isHi ? "प्रधानाचार्य पोर्टल लॉक" : "Principal Portal Lock";
-    document.getElementById("lockScreenSub").textContent = isHi
-      ? "1 जीमेल = 1 विद्यालय | 4-अंक दैनिक पिन + 6-अंक मास्टर पिन"
-      : "1 Gmail = 1 School | 4-Digit Daily PIN + 6-Digit Master PIN";
-
-    document.getElementById("modeBtnDaily").textContent = isHi ? "4-अंक पिन" : "4-Digit PIN";
-    document.getElementById("modeBtnReg").textContent = isHi ? "पंजीकरण / लॉगिन" : "New School / Login";
-    document.getElementById("modeBtnRec").textContent = isHi ? "रिकवरी" : "Recovery";
-    document.getElementById("btnUnlockDaily").textContent = isHi ? "पोर्टल खोलें" : "Unlock Portal";
-    document.getElementById("btnSubmitReg").textContent = isHi ? "सुरक्षा सहित सहेजें" : "Verify & Save Security";
-    document.getElementById("btnSubmitRecover").textContent = isHi ? "4-अंक पिन रीसेट करें" : "Verify & Reset 4-Digit PIN";
+    document.getElementById("lockScreenTitle").textContent = "Principal Portal Lock";
+    document.getElementById("lockScreenSub").textContent = "1 Gmail = 1 School | 4-Digit Daily PIN + 6-Digit Master PIN";
+    document.getElementById("modeBtnDaily").textContent = "4-Digit PIN";
+    document.getElementById("modeBtnReg").textContent = "New School / Login";
+    document.getElementById("modeBtnRec").textContent = "Recovery";
+    document.getElementById("btnUnlockDaily").textContent = "Unlock Portal";
+    document.getElementById("btnSubmitReg").textContent = "Verify & Save Security";
+    document.getElementById("btnSubmitRecover").textContent = "Verify & Reset 4-Digit PIN";
 
     const accInfo = document.getElementById("dailyAccountInfo");
     if (hasAccount) {
-      accInfo.textContent = isHi
-        ? `विद्यालय: ${state.school.name || "-"} | कोड: ${state.school.code} | जीमेल: ${state.school.email || "-"}`
-        : `School: ${state.school.name || "-"} | Code: ${state.school.code} | Gmail: ${state.school.email || "-"}`;
+      accInfo.textContent = `School: ${state.school.name || "-"} | Code: ${state.school.code} | Gmail: ${state.school.email || "-"}`;
     } else {
-      accInfo.textContent = isHi
-        ? "कोई खाता सेट नहीं है। कृपया 'पंजीकरण / लॉगिन' चुनें।"
-        : "No account set yet. Please use 'New School / Login'.";
+      accInfo.textContent = "No account set yet. Please use 'New School / Login'.";
     }
 
     document.getElementById("modeBtnDaily").classList.toggle("active", lockMode === "daily");
@@ -659,17 +747,16 @@
   }
 
   async function unlockWithDailyPin() {
-    const isHi = state.lang === "hi";
     const nowMs = Date.now();
     if (nowMs < pinLockUntil) {
       const remSec = Math.ceil((pinLockUntil - nowMs) / 1000);
-      setLockErr(isHi ? `बहुत अधिक गलत प्रयास। ${remSec} सेकंड बाद प्रयास करें।` : `Too many wrong attempts. Try again in ${remSec}s.`);
+      setLockErr(`Too many wrong attempts. Try again in ${remSec}s.`);
       return;
     }
 
     const entered4 = (document.getElementById("dailyPinInput").value || "").trim();
     if (!/^\d{4}$/.test(entered4)) {
-      setLockErr(isHi ? "कृपया सही 4-अंक का पिन डालें।" : "Please enter a valid 4-digit PIN.");
+      setLockErr("Please enter a valid 4-digit PIN.");
       return;
     }
 
@@ -693,9 +780,9 @@
       if (failedPinAttempts >= 5) {
         pinLockUntil = Date.now() + 5 * 60 * 1000;
         failedPinAttempts = 0;
-        setLockErr(isHi ? "5 गलत पिन प्रयास! 5 मिनट के लिए लॉक किया गया।" : "5 wrong PIN attempts! Locked for 5 minutes.");
+        setLockErr("5 wrong PIN attempts! Locked for 5 minutes.");
       } else {
-        setLockErr(isHi ? `गलत 4-अंक पिन (${failedPinAttempts}/5)।` : `Wrong 4-digit PIN (${failedPinAttempts}/5).`);
+        setLockErr(`Wrong 4-digit PIN (${failedPinAttempts}/5).`);
       }
       return;
     }
@@ -722,7 +809,6 @@
   }
 
   async function registerOrLoginSchool() {
-    const isHi = state.lang === "hi";
     const gmail = (document.getElementById("regGmailInp").value || "").trim().toLowerCase();
     const schoolName = (document.getElementById("regSchoolNameInp").value || "").trim();
     let code = (document.getElementById("regCodeInp").value || "").trim().toUpperCase();
@@ -731,19 +817,18 @@
     const pin6 = (document.getElementById("regPin6Inp").value || "").trim();
 
     if (!gmail || !gmail.includes("@")) {
-      setLockErr(isHi ? "कृपया मान्य जीमेल आईडी डालें।" : "Please enter a valid Gmail ID.");
+      setLockErr("Please enter a valid Gmail ID.");
       return;
     }
     if (!/^\d{4}$/.test(pin4)) {
-      setLockErr(isHi ? "4-अंक का दैनिक पिन केवल 4 अंकों का होना चाहिए।" : "4-Digit Daily PIN must be 4 digits.");
+      setLockErr("4-Digit Daily PIN must be 4 digits.");
       return;
     }
     if (!/^\d{6}$/.test(pin6)) {
-      setLockErr(isHi ? "6-अंक का मास्टर पिन केवल 6 अंकों का होना चाहिए।" : "6-Digit Master PIN must be 6 digits.");
+      setLockErr("6-Digit Master PIN must be 6 digits.");
       return;
     }
 
-    // Enforce 1 Gmail = 1 School in cloud if school record already exists for this Gmail
     if (sbClient) {
       try {
         const { data: existingRows } = await sbClient.from("schools").select("*");
@@ -756,16 +841,15 @@
           const existingCode = String(matchedByEmail.school_code || "").trim().toUpperCase();
           const savedSec = matchedByEmail.school_data?.security || {};
           if (code && code !== existingCode) {
-            setLockErr(isHi
-              ? `यह जीमेल (${gmail}) पहले से विद्यालय कोड ${existingCode} से जुड़ी है। एक जीमेल से दूसरा विद्यालय नहीं बन सकता।`
-              : `This Gmail (${gmail}) is already linked to School Code ${existingCode}. 1 Gmail = 1 School.`);
+            setLockErr(`This Gmail (${gmail}) is already linked to School Code ${existingCode}. 1 Gmail = 1 School.`);
             return;
           }
           code = existingCode;
           if (savedSec.dailyPin && savedSec.dailyPin !== pin4) {
-            setLockErr(isHi ? "इस खाते के लिए 4-अंक पिन सही नहीं है।" : "4-Digit PIN does not match this registered Gmail.");
+            setLockErr("4-Digit PIN does not match this registered Gmail.");
             return;
           }
+          state.bonusDays = Number(matchedByEmail.school_data?.bonusDays || 0);
           state.school = {
             ...(matchedByEmail.school_data || {}),
             email: gmail,
@@ -801,6 +885,7 @@
     }
 
     state.yearStore = {};
+    state.bonusDays = 0;
     state.school = {
       email: gmail,
       name: schoolName || "School Portal",
@@ -823,23 +908,43 @@
     saveLocal();
     await upsertSchoolToSupabase({
       ...state.school,
+      bonusDays: state.bonusDays,
       security: state.security
     });
-    setLockOk(isHi ? `खाता सुरक्षित हुआ! कोड: ${code} (6-अंक पिन डायरी में लिख लें)` : `Saved! Code: ${code} (Write down 6-digit PIN)`);
+    setLockOk(`Saved! Code: ${code} (10 Days Free Trial Active)`);
     renderAll();
   }
 
-  async function recoverAndResetPin() {
-    const isHi = state.lang === "hi";
+  async function sendRecoveryOtpEmail() {
     const gmail = (document.getElementById("recGmailInp").value || "").trim().toLowerCase();
     const code = (document.getElementById("recCodeInp").value || "").trim().toUpperCase();
     const master6 = (document.getElementById("recMaster6Inp").value || "").trim();
+
+    if (!gmail || !code || !/^\d{6}$/.test(master6)) {
+      setLockErr("Enter Registered Gmail, School Code, and 6-Digit Master PIN first.");
+      return;
+    }
+    if (!sbClient || !sbClient.auth) {
+      setLockErr("Supabase Auth is not configured.");
+      return;
+    }
+    const { error } = await sbClient.auth.signInWithOtp({ email: gmail });
+    if (error) {
+      setLockErr("OTP send error: " + error.message);
+      return;
+    }
+    setLockOk(`OTP sent to ${gmail}. Enter the code below.`);
+  }
+
+  async function recoverAndResetPin() {
+    const gmail = (document.getElementById("recGmailInp").value || "").trim().toLowerCase();
+    const code = (document.getElementById("recCodeInp").value || "").trim().toUpperCase();
+    const master6 = (document.getElementById("recMaster6Inp").value || "").trim();
+    const otpToken = (document.getElementById("recOtpCodeInp").value || "").trim();
     const new4 = (document.getElementById("recNewPin4Inp").value || "").trim();
 
     if (!gmail || !code || !/^\d{6}$/.test(master6) || !/^\d{4}$/.test(new4)) {
-      setLockErr(isHi
-        ? "कृपया जीमेल, स्कूल कोड, 6-अंक मास्टर पिन और नया 4-अंक पिन सही भरें।"
-        : "Please enter Gmail, School Code, 6-digit Master PIN, and new 4-digit PIN.");
+      setLockErr("Please enter Gmail, School Code, 6-digit Master PIN, and new 4-digit PIN.");
       return;
     }
 
@@ -857,10 +962,16 @@
     const savedMaster6 = String(sd.security?.masterPin || state.security?.masterPin || "").trim();
 
     if (!savedCode || savedCode !== code || savedGmail !== gmail || !savedMaster6 || savedMaster6 !== master6) {
-      setLockErr(isHi
-        ? "जीमेल, स्कूल कोड या 6-अंक मास्टर पिन मेल नहीं खाया।"
-        : "Gmail, School Code, or 6-Digit Master PIN did not match.");
+      setLockErr("Gmail, School Code, or 6-Digit Master PIN did not match.");
       return;
+    }
+
+    if (otpToken && sbClient && sbClient.auth) {
+      const { error: otpErr } = await sbClient.auth.verifyOtp({ email: gmail, token: otpToken, type: "email" });
+      if (otpErr) {
+        setLockErr("Gmail OTP verification failed: " + otpErr.message);
+        return;
+      }
     }
 
     state.school = {
@@ -878,9 +989,10 @@
     saveLocal();
     await upsertSchoolToSupabase({
       ...state.school,
+      bonusDays: state.bonusDays,
       security: state.security
     });
-    setLockOk(isHi ? "नया 4-अंक पिन सेट हो गया है!" : "New 4-digit PIN set successfully!");
+    setLockOk("New 4-digit PIN set successfully!");
     renderAll();
     syncFromSupabase();
   }
@@ -933,6 +1045,7 @@
           ...p,
           isUnlocked: false,
           colDate: p.colDate || getTodayStr(),
+          bonusDays: Number(p.bonusDays || 0),
           security: { ...state.security, ...(p.security || {}) },
           school: { ...state.school, ...(p.school || {}) },
           yearStore: p.yearStore || {}
@@ -1228,7 +1341,12 @@
       school_code: code,
       school_name: (schObj.name || "School").trim(),
       status: schObj.status || "active",
-      school_data: { ...schObj, code, security: mergedSecurity },
+      school_data: {
+        ...schObj,
+        code,
+        bonusDays: Number(schObj.bonusDays ?? state.bonusDays ?? 0),
+        security: mergedSecurity
+      },
       updated_at: new Date().toISOString()
     };
     const { error } = await sbClient.from("schools").upsert(payload, { onConflict: "school_code" });
@@ -1365,6 +1483,7 @@
     const isFreshSchoolSwitch = Boolean(code && code !== prevCode && !cloudSchoolExists);
     if (isFreshSchoolSwitch) {
       state.yearStore = {};
+      state.bonusDays = 0;
       editingStudentId = null;
       editingSalId = null;
       openOtherBoxId = null;
@@ -1445,15 +1564,30 @@
     }
   }
 
+  function computeBonusDaysFromSchoolData(sd) {
+    let paidMonthsCount = 0;
+    const ownerBilling = sd?.ownerBilling || {};
+    Object.keys(ownerBilling).forEach(yrKey => {
+      const yrObj = ownerBilling[yrKey] || {};
+      Object.keys(yrObj).forEach(mKey => {
+        if (yrObj[mKey] && yrObj[mKey].paid) paidMonthsCount++;
+      });
+    });
+    const explicitDays = Number(sd?.bonusDays || 0);
+    return Math.max(explicitDays, paidMonthsCount * 30);
+  }
+
   async function syncFromSupabase() {
     const code = (state.school.code || document.getElementById("schoolCodeInp").value || "").trim().toUpperCase();
     if (!code) {
       setSyncText("Enter School Code to sync");
+      renderDaysCountdownAndLock();
       return;
     }
     state.school.code = code;
     if (!sbClient) {
       setSyncText("Supabase client not ready");
+      renderDaysCountdownAndLock();
       return;
     }
 
@@ -1467,12 +1601,17 @@
 
       if (schErr) {
         setSyncText("Supabase Read Error: " + schErr.message);
+        renderDaysCountdownAndLock();
         return;
       }
 
       if (sch && sch.status === "blocked") {
         state.isBlocked = true;
         state.school.status = "blocked";
+        if (sch.school_data) {
+          state.bonusDays = computeBonusDaysFromSchoolData(sch.school_data);
+          if (sch.school_data.regDate) state.school.regDate = sch.school_data.regDate;
+        }
         saveLocal();
         renderAll();
         setSyncText("School Code Blocked: " + code);
@@ -1482,6 +1621,7 @@
       state.isBlocked = false;
       if (sch) {
         const sd = sch.school_data || {};
+        state.bonusDays = computeBonusDaysFromSchoolData(sd);
         if (sd.security && (sd.security.dailyPin || sd.security.masterPin)) {
           state.security = {
             dailyPin: String(sd.security.dailyPin || state.security.dailyPin || ""),
@@ -1528,9 +1668,11 @@
 
       saveLocal();
       renderAll();
-      setSyncText(sch ? ("Synced: " + code) : ("Ready in cloud: " + code));
+      const remAfterSync = getRemainingDaysCount();
+      setSyncText(`Synced: ${code} | Days Left: ${remAfterSync}`);
     } catch (e) {
       setSyncText("Sync error: " + (e.message || e));
+      renderDaysCountdownAndLock();
     }
   }
 
@@ -2873,6 +3015,7 @@
     applyLanguageTexts();
     renderLockScreen();
     renderTopAndInputs();
+    renderDaysCountdownAndLock();
     renderSetupCard();
     renderTabs();
     renderClassGrid();
