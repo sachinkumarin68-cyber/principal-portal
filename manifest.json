@@ -1,0 +1,12 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Principal Portal",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "School App",
+  "start_url": "/",
+  "theme_color": "#ffffff",
+  "description": "School management &amp; fees records"
+}
