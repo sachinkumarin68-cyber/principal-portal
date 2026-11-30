@@ -93,6 +93,8 @@
   .date-switcher-bar { display: inline-flex; align-items: center; gap: 6px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 4px 8px; flex-wrap: wrap; }
   .step-btn { background: #2563eb; color: #fff; border: none; border-radius: 6px; width: 28px; height: 28px; font-size: 14px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
   .step-btn:hover { background: #1d4ed8; }
+  .today-circle-btn { background: #16a34a; color: #fff; border: none; border-radius: 999px; width: 28px; height: 28px; font-size: 14px; font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .today-circle-btn:hover { background: #15803d; }
   .date-center-pill { background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 800; }
   .notice-box { background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #2563eb; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
   .notice-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
@@ -150,14 +152,12 @@
     <div id="lockMsgErr" class="lock-err hide"></div>
     <div id="lockMsgOk" class="lock-ok hide"></div>
 
-    <!-- Mode 1: Daily 4-digit PIN unlock -->
     <div id="panelDailyUnlock">
       <div class="lock-sub" id="dailyAccountInfo" style="margin-bottom:8px;"></div>
       <input type="password" inputmode="numeric" maxlength="4" id="dailyPinInput" class="lock-field" placeholder="Enter 4-Digit Daily PIN">
       <button type="button" class="btn b-green" style="width:100%;justify-content:center;" onclick="unlockWithDailyPin()" id="btnUnlockDaily">Unlock Portal</button>
     </div>
 
-    <!-- Mode 2: Register new school (1 Gmail = 1 School) or login existing school -->
     <div id="panelRegisterSchool" class="hide">
       <input type="email" id="regGmailInp" class="lock-field" placeholder="Principal Gmail * (1 Gmail = 1 School)">
       <input type="text" id="regSchoolNameInp" class="lock-field" placeholder="School Name * (for new registration)">
@@ -171,7 +171,6 @@
       <button type="button" class="btn b-blue" style="width:100%;justify-content:center;" onclick="registerOrLoginSchool()" id="btnSubmitReg">Verify &amp; Save Security</button>
     </div>
 
-    <!-- Mode 3: Recovery using Registered Gmail + School Code + 6-Digit Master PIN + Optional Gmail OTP -->
     <div id="panelRecoverPin" class="hide">
       <input type="email" id="recGmailInp" class="lock-field" placeholder="Registered Gmail *">
       <input type="text" id="recCodeInp" class="lock-field" placeholder="School Code * (e.g. SCH-1234)">
@@ -213,6 +212,7 @@
     <button type="button" class="pill-btn" onclick="toggleSchoolSetupCard()" id="btnSetupToggle">School Setup</button>
     <button type="button" class="pill-btn" onclick="toggleLang()" id="langToggleBtn">हिन्दी / English</button>
     <input type="date" id="topCalDateInp" class="top-date-inp" onchange="onPickTopCalendarDate()" title="Select Calendar Date">
+    <button type="button" class="today-circle-btn" onclick="resetDateToToday()" title="Reset to Today's Date">↻</button>
   </div>
 </div>
 
@@ -299,8 +299,9 @@
       <div class="day-cal-row">
         <div class="date-switcher-bar">
           <button type="button" class="step-btn" onclick="stepCollectionDate(-1)" title="Previous Day">&lt;</button>
-          <span class="date-center-pill" id="dateCenterPill">28 Nov 2026</span>
+          <span class="date-center-pill" id="dateCenterPill">30 Nov 2026</span>
           <button type="button" class="step-btn" onclick="stepCollectionDate(1)" title="Next Day">&gt;</button>
+          <button type="button" class="today-circle-btn" onclick="resetDateToToday()" id="btnTodayCircle" title="Go to Today's Date">↻</button>
         </div>
         <input type="date" id="colDateInp" onchange="onPickCollectionDate()" style="padding:4px 8px;font-size:12px;">
         <span style="font-size:11px;color:#475569;" id="daySelInfo"></span>
@@ -533,39 +534,72 @@
   let failedPinAttempts = 0;
   let pinLockUntil = 0;
 
-  let state = {
-    lang: "en",
-    isUnlocked: false,
-    calYear: nowInit.getFullYear(),
-    calMonth: nowInit.getMonth(),
-    colDate: nowInit.toISOString().slice(0, 10),
-    curClass: "Nursery",
-    curTab: "reg",
-    setupOpen: true,
-    isBlocked: false,
-    bonusDays: 0,
-    security: {
-      dailyPin: "",
-      masterPin: ""
-    },
-    school: {
-      email: "",
-      name: "",
-      code: "",
-      logoUrl: "",
-      principalMob: "",
-      regDate: nowInit.toISOString().slice(0, 10),
-      state: "",
-      dist: "",
-      area: "",
-      pin: "",
-      status: "active"
-    },
-    yearStore: {}
-  };
-
   function getTodayStr() {
-    return new Date().toISOString().slice(0, 10);
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function createFreshState() {
+    const tStr = getTodayStr();
+    const parts = tStr.split("-");
+    return {
+      lang: "en",
+      isUnlocked: false,
+      calYear: Number(parts[0]),
+      calMonth: Math.max(0, Math.min(11, Number(parts[1]) - 1)),
+      colDate: tStr,
+      curClass: "Nursery",
+      curTab: "reg",
+      setupOpen: true,
+      isBlocked: false,
+      bonusDays: 0,
+      security: {
+        dailyPin: "",
+        masterPin: ""
+      },
+      school: {
+        email: "",
+        name: "",
+        code: "",
+        logoUrl: "",
+        principalMob: "",
+        regDate: tStr,
+        state: "",
+        dist: "",
+        area: "",
+        pin: "",
+        status: "active"
+      },
+      yearStore: {}
+    };
+  }
+
+  let state = createFreshState();
+
+  function clearDeletedSchoolSession(noticeText) {
+    state = createFreshState();
+    editingStudentId = null;
+    editingSalId = null;
+    openOtherBoxId = null;
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    saveLocal();
+    lockMode = "register";
+    renderAll();
+    setLockErr(noticeText || "This school record was deleted. Please register/login as a new school.");
+  }
+
+  function resetDateToToday() {
+    const todayIso = getTodayStr();
+    const parts = todayIso.split("-");
+    state.colDate = todayIso;
+    state.calYear = Number(parts[0]);
+    state.calMonth = Math.max(0, Math.min(11, Number(parts[1]) - 1));
+    ensureYear(state.calYear);
+    saveLocal();
+    renderAll();
   }
 
   function getRemainingDaysCount() {
@@ -579,8 +613,9 @@
 
   function renderDaysCountdownAndLock() {
     const remDays = getRemainingDaysCount();
-    const isZeroOrBlocked = Boolean(state.isBlocked) || remDays <= 0;
-    const showRemind = !isZeroOrBlocked && remDays <= REMINDER_DAYS_THRESHOLD;
+    const hasActiveSchool = Boolean((state.school?.code || "").trim());
+    const isZeroOrBlocked = hasActiveSchool && (Boolean(state.isBlocked) || remDays <= 0);
+    const showRemind = hasActiveSchool && !isZeroOrBlocked && remDays <= REMINDER_DAYS_THRESHOLD;
 
     const daysBadge = document.getElementById("daysLeftBadge");
     const remindBadge = document.getElementById("daysRemindBadge");
@@ -735,7 +770,7 @@
     if (hasAccount) {
       accInfo.textContent = `School: ${state.school.name || "-"} | Code: ${state.school.code} | Gmail: ${state.school.email || "-"}`;
     } else {
-      accInfo.textContent = "No account set yet. Please use 'New School / Login'.";
+      accInfo.textContent = "No active school account found. Please register or login as a new school.";
     }
 
     document.getElementById("modeBtnDaily").classList.toggle("active", lockMode === "daily");
@@ -760,21 +795,29 @@
       return;
     }
 
-    let saved4 = (state.security?.dailyPin || "").trim();
     const code = (state.school?.code || "").trim().toUpperCase();
+    if (!code) {
+      clearDeletedSchoolSession("No active school found. Please register/login first.");
+      return;
+    }
 
-    if (!saved4 && code && sbClient) {
+    if (sbClient) {
       try {
-        const { data } = await sbClient.from("schools").select("school_data").eq("school_code", code).maybeSingle();
-        const sec = data?.school_data?.security || {};
-        if (sec.dailyPin) {
-          saved4 = String(sec.dailyPin).trim();
-          state.security = { dailyPin: saved4, masterPin: String(sec.masterPin || "") };
-          saveLocal();
+        const { data, error } = await sbClient.from("schools").select("*").eq("school_code", code).maybeSingle();
+        if (!error && !data) {
+          clearDeletedSchoolSession(`School code ${code} no longer exists in database. Please register again.`);
+          return;
+        }
+        if (data?.school_data?.security?.dailyPin) {
+          state.security = {
+            dailyPin: String(data.school_data.security.dailyPin).trim(),
+            masterPin: String(data.school_data.security.masterPin || state.security?.masterPin || "").trim()
+          };
         }
       } catch (e) {}
     }
 
+    const saved4 = (state.security?.dailyPin || "").trim();
     if (!saved4 || entered4 !== saved4) {
       failedPinAttempts++;
       if (failedPinAttempts >= 5) {
@@ -884,15 +927,14 @@
       code = fresh;
     }
 
-    state.yearStore = {};
-    state.bonusDays = 0;
+    state = createFreshState();
     state.school = {
       email: gmail,
       name: schoolName || "School Portal",
       code,
       logoUrl: "",
       principalMob: mob,
-      regDate: nowInit.toISOString().slice(0, 10),
+      regDate: getTodayStr(),
       state: "",
       dist: "",
       area: "",
@@ -956,10 +998,15 @@
       } catch (e) {}
     }
 
-    const sd = cloudSchool?.school_data || state.school || {};
+    if (!cloudSchool) {
+      setLockErr("School record not found in database.");
+      return;
+    }
+
+    const sd = cloudSchool?.school_data || {};
     const savedGmail = String(sd.email || "").trim().toLowerCase();
-    const savedCode = String(cloudSchool?.school_code || state.school?.code || "").trim().toUpperCase();
-    const savedMaster6 = String(sd.security?.masterPin || state.security?.masterPin || "").trim();
+    const savedCode = String(cloudSchool?.school_code || "").trim().toUpperCase();
+    const savedMaster6 = String(sd.security?.masterPin || "").trim();
 
     if (!savedCode || savedCode !== code || savedGmail !== gmail || !savedMaster6 || savedMaster6 !== master6) {
       setLockErr("Gmail, School Code, or 6-Digit Master PIN did not match.");
@@ -1041,13 +1088,13 @@
       const p = JSON.parse(raw);
       if (p && typeof p === "object") {
         state = {
-          ...state,
+          ...createFreshState(),
           ...p,
           isUnlocked: false,
           colDate: p.colDate || getTodayStr(),
           bonusDays: Number(p.bonusDays || 0),
-          security: { ...state.security, ...(p.security || {}) },
-          school: { ...state.school, ...(p.school || {}) },
+          security: { dailyPin: "", masterPin: "", ...(p.security || {}) },
+          school: { ...createFreshState().school, ...(p.school || {}) },
           yearStore: p.yearStore || {}
         };
       }
@@ -1361,7 +1408,6 @@
   async function upsertStudentToSupabase(st) {
     const code = (state.school.code || "").trim().toUpperCase();
     if (!sbClient || !code) return;
-    await upsertSchoolToSupabase(state.school);
     const payload = {
       id: st.id,
       school_code: code,
@@ -1387,7 +1433,6 @@
   async function upsertSalaryToSupabase(sal) {
     const code = (state.school.code || "").trim().toUpperCase();
     if (!sbClient || !code) return;
-    await upsertSchoolToSupabase(state.school);
     const payload = {
       id: sal.id,
       school_code: code,
@@ -1412,7 +1457,6 @@
   async function upsertNoticeToSupabase(notObj) {
     const code = (state.school.code || "").trim().toUpperCase();
     if (!sbClient || !code) return;
-    await upsertSchoolToSupabase(state.school);
     const payload = {
       id: notObj.id,
       school_code: code,
@@ -1495,7 +1539,7 @@
       code,
       logoUrl: isFreshSchoolSwitch ? "" : (state.school.logoUrl || ""),
       principalMob: document.getElementById("principalMobInp").value.trim(),
-      regDate: document.getElementById("regDateInp").value || nowInit.toISOString().slice(0, 10),
+      regDate: document.getElementById("regDateInp").value || getTodayStr(),
       state: document.getElementById("schoolStateInp").value.trim(),
       dist: document.getElementById("schoolDistInp").value.trim(),
       area: document.getElementById("schoolAreaInp").value.trim(),
@@ -1507,7 +1551,11 @@
     ensureYear(state.calYear);
     saveLocal();
     renderAll();
-    await upsertSchoolToSupabase(state.school);
+    await upsertSchoolToSupabase({
+      ...state.school,
+      bonusDays: state.bonusDays,
+      security: state.security
+    });
   }
 
   function mergeYearStoreFromRows(rows, kind, yrTarget) {
@@ -1580,7 +1628,7 @@
   async function syncFromSupabase() {
     const code = (state.school.code || document.getElementById("schoolCodeInp").value || "").trim().toUpperCase();
     if (!code) {
-      setSyncText("Enter School Code to sync");
+      setSyncText("No active school code");
       renderDaysCountdownAndLock();
       return;
     }
@@ -1605,7 +1653,13 @@
         return;
       }
 
-      if (sch && sch.status === "blocked") {
+      if (!sch) {
+        clearDeletedSchoolSession(`School code ${code} was deleted from database. Please register/login again.`);
+        setSyncText("Deleted school cleared (" + code + ")");
+        return;
+      }
+
+      if (sch.status === "blocked") {
         state.isBlocked = true;
         state.school.status = "blocked";
         if (sch.school_data) {
@@ -1619,29 +1673,27 @@
       }
 
       state.isBlocked = false;
-      if (sch) {
-        const sd = sch.school_data || {};
-        state.bonusDays = computeBonusDaysFromSchoolData(sd);
-        if (sd.security && (sd.security.dailyPin || sd.security.masterPin)) {
-          state.security = {
-            dailyPin: String(sd.security.dailyPin || state.security.dailyPin || ""),
-            masterPin: String(sd.security.masterPin || state.security.masterPin || "")
-          };
-        }
-        state.school = {
-          email: sd.email || "",
-          name: sch.school_name || sd.name || "",
-          code,
-          logoUrl: sd.logoUrl || "",
-          principalMob: sd.principalMob || "",
-          regDate: sd.regDate || nowInit.toISOString().slice(0, 10),
-          state: sd.state || "",
-          dist: sd.dist || "",
-          area: sd.area || "",
-          pin: sd.pin || "",
-          status: sch.status || "active"
+      const sd = sch.school_data || {};
+      state.bonusDays = computeBonusDaysFromSchoolData(sd);
+      if (sd.security && (sd.security.dailyPin || sd.security.masterPin)) {
+        state.security = {
+          dailyPin: String(sd.security.dailyPin || ""),
+          masterPin: String(sd.security.masterPin || "")
         };
       }
+      state.school = {
+        email: sd.email || "",
+        name: sch.school_name || sd.name || "",
+        code,
+        logoUrl: sd.logoUrl || "",
+        principalMob: sd.principalMob || "",
+        regDate: sd.regDate || getTodayStr(),
+        state: sd.state || "",
+        dist: sd.dist || "",
+        area: sd.area || "",
+        pin: sd.pin || "",
+        status: sch.status || "active"
+      };
 
       const [{ data: stuRows }, { data: salRows }, { data: notRows }] = await Promise.all([
         sbClient.from("students").select("*").eq("school_code", code),
@@ -1649,10 +1701,7 @@
         sbClient.from("notices").select("*").eq("school_code", code)
       ]);
 
-      if (!sch && (!stuRows || !stuRows.length) && (!salRows || !salRows.length) && (!notRows || !notRows.length)) {
-        state.yearStore = {};
-      }
-
+      state.yearStore = {};
       mergeYearStoreFromRows(stuRows, "stu", state.calYear);
       mergeYearStoreFromRows(salRows, "sal", state.calYear);
 
