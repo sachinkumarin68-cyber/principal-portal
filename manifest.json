@@ -4,23 +4,24 @@
   "display": "standalone",
   "name": "Principal Portal",
   "orientation": "any",
-  "scope": "/",
-  "short_name": "Principal",
-  "start_url": "/",
+  "scope": "/principal-portal/",
+  "short_name": "Principal Portal",
+  "start_url": "/principal-portal/",
   "theme_color": "#ffffff",
   "description": "School management &amp;amp;amp; fees records",
   "id": "Principal-Portal",
-    "icons": [
+  "icons": [
     {
       "src": "launchericon-192x192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "launchericon-512x512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
-
 }
