@@ -1,0 +1,13 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Principal Portal",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Principal",
+  "start_url": "/",
+  "theme_color": "#ffffff",
+  "description": "School management &amp;amp;amp; fees records",
+  "id": "Principal-Portal"
+}
