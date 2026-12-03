@@ -76,11 +76,11 @@
   .name-tag-group { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
   .edit-mini-btn { background: #2563eb; color: #fff; border: none; border-radius: 4px; padding: 2px 7px; font-size: 10px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
   .m-paid { background: #f0fdf4; border-color: #bbf7d0; }
-  .m-pending { background: #fffbeb; border-color: #f59e0b; }
+  .m-pending { background: #fef2f2; border-color: #ef4444; }
   .m-due { background: #fef2f2; border-color: #fecaca; }
   .m-clean { background: #ffffff; }
   .dt-lbl { font-size: 9px; color: #15803d; font-weight: 700; margin-top: 2px; }
-  .pend-tag-sm { display: inline-block; background: #fef3c7; color: #b45309; border: 1px solid #f59e0b; font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 4px; margin-top: 2px; }
+  .pend-tag-sm { display: inline-block; background: #fef2f2; color: #b91c1c; border: 1px solid #ef4444; font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 4px; margin-top: 2px; }
   .pend-sync-pill { display: inline-block; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
   .due-tag-sm { display: inline-block; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; margin-top: 2px; }
   .amt-inp { width: 62px; padding: 3px 4px; font-size: 11px; text-align: center; border-radius: 4px; border: 1px solid #cbd5e1; }
@@ -88,6 +88,8 @@
   .sm-save { background: #22c55e; color: #fff; }
   .sm-clear { background: #ef4444; color: #fff; margin-left: 2px; }
   .act-stack { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+  .rate-history-btn { display:inline-block; border:1px solid #93c5fd; background:#eff6ff; color:#1d4ed8; border-radius:5px; padding:3px 6px; font-size:9px; line-height:1.2; font-weight:800; cursor:pointer; white-space:nowrap; margin-top:3px; }
+  .rate-history-btn:hover { background:#dbeafe; }
   .act-btn { border: none; border-radius: 4px; padding: 3px 6px; font-size: 10px; font-weight: 800; cursor: pointer; color: #fff; width: 40px; }
   .act-hi { background: #eab308; }
   .act-del { background: #475569; }
@@ -134,9 +136,49 @@
   .help-modal { position: fixed; right: 16px; bottom: 64px; z-index: 96; width: 290px; background: #fff; border: 1px solid #94a3b8; border-radius: 10px; padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
   .help-link { display: block; margin-top: 6px; padding: 7px 9px; border-radius: 6px; text-decoration: none; font-size: 12px; font-weight: 700; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
   .hide { display: none; }
+
+  .collection-log-btn{background:#e0ecff;color:#1e40af;border:1px solid #93c5fd;border-radius:6px;padding:5px 9px;font-size:11px;font-weight:800;cursor:pointer;margin-left:auto}
+  .collection-log-backdrop{position:fixed;inset:0;z-index:120;background:rgba(15,23,42,.58);display:flex;align-items:center;justify-content:center;padding:12px}
+  .collection-log-card{width:100%;max-width:620px;max-height:88vh;overflow:auto;background:#fff;border-radius:12px;padding:16px;box-shadow:0 14px 36px rgba(0,0,0,.28)}
+  .collection-log-card table{min-width:0;font-size:12px}.collection-log-card th,.collection-log-card td{padding:8px}
+  @media print{body *{visibility:hidden!important}.collection-log-card,.collection-log-card *{visibility:visible!important}.collection-log-card{position:absolute;inset:0;max-width:none;max-height:none;box-shadow:none}}
+
+  .due-plus-ex { font-size:10.5px; font-weight:800; color:#2563eb; margin-top:2px; }
+  .due-total-red-pill { background:#fef2f2; color:#dc2626; border:1px solid #fca5a5; border-radius:7px; padding:3px 8px; font-size:12px; font-weight:900; display:inline-block; margin-top:3px; }
+  .due-divider-line { border-top:1px solid #cbd5e1; margin-top:3px; padding-top:3px; width:100%; text-align:center; }
+  .class-total-due-box { margin-top:9px; padding:7px 11px; min-height:35px; display:flex; justify-content:space-between; align-items:center; gap:8px; background:#fff7f7; border:1px solid #f3b4b4; border-radius:8px; }
+  .class-total-due-label { color:#b42323; font-size:12px; font-weight:800; line-height:1.2; }
+  .class-total-due-amount { color:#c62828; font-size:15px; font-weight:900; white-space:nowrap; }
 </style>
 </head>
 <body>
+<div id="changeAmountModal" class="due-modal-backdrop hide" onclick="if(event.target===this) closeChangeAmountModal()">
+  <div class="due-modal-card" style="max-width:430px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+      <strong id="changeAmountTitle" style="font-size:16px;color:#0f172a;">Change Amount</strong>
+      <button type="button" class="btn b-gray" style="padding:4px 9px;font-size:12px;" onclick="closeChangeAmountModal()">✕</button>
+    </div>
+    <div class="form-group" style="margin-bottom:10px;">
+      <label for="changeAmountType" style="display:block;font-size:12px;font-weight:700;margin-bottom:5px;">Select amount type</label>
+      <select id="changeAmountType" class="form-control" onchange="updateChangeAmountFields()" style="width:100%;">
+      </select>
+    </div>
+    <div class="form-group" style="margin-bottom:10px;">
+      <label id="changeAmountDateLabel" for="changeAmountEffective" style="display:block;font-size:12px;font-weight:700;margin-bottom:5px;">Effective from</label>
+      <input id="changeAmountEffective" type="month" class="form-control" style="width:100%;">
+    </div>
+    <div class="form-group" style="margin-bottom:14px;">
+      <label for="changeAmountValue" style="display:block;font-size:12px;font-weight:700;margin-bottom:5px;">New amount (₹)</label>
+      <input id="changeAmountValue" type="number" min="0" step="1" class="form-control" placeholder="Enter new amount" style="width:100%;">
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button type="button" class="btn b-gray" onclick="closeChangeAmountModal()">Cancel</button>
+      <button type="button" class="btn b-blue" onclick="saveChangedAmount()">Save Amount</button>
+    </div>
+    <div id="changeAmountHint" style="font-size:11px;color:#64748b;margin-top:9px;line-height:1.4;">The new amount will apply from the selected period. Earlier periods will retain their existing amount.</div>
+  </div>
+</div>
+
 
 <div id="dueBreakdownModal" class="due-modal-backdrop hide" onclick="if(event.target===this) closeDueBreakdownModal()">
   <div class="due-modal-card">
@@ -194,7 +236,11 @@
       <input type="text" id="regMobileInp" class="lock-field" placeholder="Principal Mobile No.">
       <input type="password" inputmode="numeric" maxlength="4" id="regPin4Inp" class="lock-field" placeholder="Create 4-Digit Daily PIN *">
       <input type="password" inputmode="numeric" maxlength="6" id="regPin6Inp" class="lock-field" placeholder="Create 6-Digit Master PIN * (Write &amp; Save)">
-      <button type="button" class="btn b-blue" style="width:100%;justify-content:center;" onclick="registerOrLoginSchool()" id="btnSubmitReg">Verify &amp; Save Security</button>
+      <div class="row" style="margin-bottom:8px;">
+        <button type="button" class="btn b-blue" onclick="sendRegistrationOtpEmail()" id="btnSendRegOtp">Send Gmail OTP</button>
+        <input type="text" inputmode="numeric" maxlength="8" id="regOtpCodeInp" placeholder="Enter Gmail OTP *" style="flex:1;min-width:130px;">
+      </div>
+      <button type="button" class="btn b-blue" style="width:100%;justify-content:center;" onclick="registerOrLoginSchool()" id="btnSubmitReg">Verify OTP &amp; Save Security</button>
     </div>
 
     <div id="panelRecoverPin" class="hide">
@@ -203,7 +249,7 @@
       <input type="password" inputmode="numeric" maxlength="6" id="recMaster6Inp" class="lock-field" placeholder="6-Digit Master PIN *">
       <div class="row" style="margin-bottom:8px;">
         <button type="button" class="btn b-blue" onclick="sendRecoveryOtpEmail()" id="btnSendRecOtp">Send Gmail OTP</button>
-        <input type="text" inputmode="numeric" id="recOtpCodeInp" placeholder="Gmail OTP (if sent)" style="flex:1;min-width:130px;">
+        <input type="text" inputmode="numeric" id="recOtpCodeInp" placeholder="Gmail OTP *" style="flex:1;min-width:130px;">
       </div>
       <input type="password" inputmode="numeric" maxlength="4" id="recNewPin4Inp" class="lock-field" placeholder="New 4-Digit Daily PIN *">
       <button type="button" class="btn b-green" style="width:100%;justify-content:center;" onclick="recoverAndResetPin()" id="btnSubmitRecover">Verify &amp; Reset 4-Digit PIN</button>
@@ -326,6 +372,7 @@
     <div class="day-box">
       <div class="day-top-line">
         <strong style="font-size:14px;" id="dayBoxTitle">Per-Day Fees Collection</strong>
+        <button type="button" class="collection-log-btn" onclick="openCollectionLog()">Collection Log</button>
         <div class="day-amt-pill" id="dayTotalBadge">₹0</div>
       </div>
       <div class="day-cal-row">
@@ -345,6 +392,7 @@
       <button type="button" class="tab" id="tSal" onclick="switchTab('sal')">Teachers Salary</button>
       <button type="button" class="tab" id="tNot" onclick="switchTab('not')">Parent Notice Board</button>
       <button type="button" class="tab" id="tOth" onclick="switchTab('oth')">Other Staff &amp; Work</button>
+      <button type="button" class="tab" id="tRep" onclick="switchTab('rep')">Reports &amp; Backup</button>
     </div>
 
     <div id="pReg" class="card">
@@ -409,6 +457,7 @@
           </tbody>
         </table>
       </div>
+      <div id="classTotalDueBox" class="class-total-due-box"></div>
     </div>
 
     <div id="pSal" class="card hide">
@@ -527,6 +576,29 @@
         <div style="font-size:12px;color:#64748b;">No boxes added yet.</div>
       </div>
     </div>
+
+    <div id="pRep" class="card hide">
+      <h3 style="font-size:17px;color:#1e3a8a;margin-bottom:6px;">Reports &amp; Data Backup</h3>
+      <p style="font-size:12px;color:#475569;line-height:1.5;margin-bottom:12px;">महीने, तिमाही या पूरे साल का हिसाब देखें। रिपोर्ट को Print करके PDF में सेव करें और पूरी जानकारी JSON बैकअप के रूप में डाउनलोड करके Google Drive में सुरक्षित रखें।</p>
+      <div class="row">
+        <label style="font-size:12px;font-weight:700;">Report Type <select class="inp" id="repPeriod" onchange="updateReportPeriodControls()"><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select></label>
+        <label style="font-size:12px;font-weight:700;">Year <input class="inp" type="number" id="repYear" min="2000" max="2100" style="width:100px;"></label>
+        <label id="repMonthWrap" style="font-size:12px;font-weight:700;">Month <select class="inp" id="repMonth"></select></label>
+        <label id="repQuarterWrap" class="hide" style="font-size:12px;font-weight:700;">Quarter <select class="inp" id="repQuarter"><option value="1">Q1 (Jan–Mar)</option><option value="2">Q2 (Apr–Jun)</option><option value="3">Q3 (Jul–Sep)</option><option value="4">Q4 (Oct–Dec)</option></select></label>
+        <button type="button" class="btn b-blue" onclick="generateAccountsReport()">Show Report</button>
+        <button type="button" class="btn b-green" onclick="printAccountsReport()">Print / Save PDF</button>
+      </div>
+      <div id="accountsReportOutput" class="form-panel" style="min-height:90px;overflow-x:auto;">रिपोर्ट देखने के लिए ऊपर विकल्प चुनकर “Show Report” दबाएँ।</div>
+      <hr style="border:0;border-top:1px solid #cbd5e1;margin:16px 0;">
+      <h3 style="font-size:15px;margin-bottom:6px;">Complete Data Backup &amp; Restore</h3>
+      <p style="font-size:12px;color:#475569;line-height:1.5;margin-bottom:10px;">यह बैकअप विद्यार्थियों, फीस, शिक्षक वेतन, अन्य स्टाफ और सभी उपलब्ध वर्षों का डेटा JSON फाइल में डाउनलोड करेगा। Daily PIN और Master PIN इसमें शामिल नहीं होंगे। इसे Google Drive में खुद अपलोड करके रखें। जरूरत पड़ने पर इसी फाइल से Restore कर सकते हैं।</p>
+      <div class="row">
+        <button type="button" class="btn b-green" onclick="downloadFullBackup()">⬇ Download Complete Backup (JSON)</button>
+        <label class="btn b-blue" for="restoreBackupFile" style="cursor:pointer;">Restore Backup File</label>
+        <input type="file" id="restoreBackupFile" accept=".json,application/json" style="display:none" onchange="restoreFullBackup(event)">
+      </div>
+      <div style="font-size:11px;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;padding:9px;border-radius:7px;">महत्वपूर्ण: PDF पढ़ने/प्रिंट करने के लिए है। पूरा डेटा वापस लाने के लिए JSON Backup सुरक्षित रखें। Backup में Daily PIN और Master PIN नहीं होंगे। Google Drive में अपने आप सेव करने की सुविधा इस HTML में मौजूद नहीं है; डाउनलोड की गई फाइल Drive में मैन्युअल अपलोड करें। Restore करने पर इस डिवाइस के मौजूदा PIN नहीं बदलेंगे।</div>
+    </div>
   </div>
 </div>
 
@@ -564,6 +636,8 @@
   let lockMode = "daily";
   let failedPinAttempts = 0;
   let pinLockUntil = 0;
+  let syncInFlight = null;
+  let flushInFlight = null;
 
   function getTodayStr() {
     const d = new Date();
@@ -624,14 +698,20 @@
   }
 
   function resetDateToToday() {
+    const previousYear = Number(state.calYear);
     const todayIso = getTodayStr();
     const parts = todayIso.split("-");
     state.colDate = todayIso;
     state.calYear = Number(parts[0]);
     state.calMonth = Math.max(0, Math.min(11, Number(parts[1]) - 1));
     ensureYear(state.calYear);
+    const activeCode = String(state.school?.code || "").trim().toUpperCase();
+    if (ensurePendingQueue().some(op => op.school_code && op.school_code !== activeCode)) {
+      setSyncText("Pending changes belong to another school. Switch back to that school to sync them.");
+    }
     saveLocal();
     renderAll();
+    if (previousYear !== Number(state.calYear)) syncFromSupabase();
   }
 
   function getRemainingDaysCount() {
@@ -693,6 +773,7 @@
   }
 
   function stepCollectionDate(deltaDays) {
+    const previousYear = Number(state.calYear);
     const baseStr = state.colDate || getTodayStr();
     const parts = baseStr.split("-");
     const dt = parts.length === 3
@@ -709,6 +790,7 @@
     ensureYear(state.calYear);
     saveLocal();
     renderAll();
+    if (previousYear !== Number(state.calYear)) syncFromSupabase();
   }
 
   function setSyncText(msg) {
@@ -873,14 +955,40 @@
   }
 
   async function fillNewUniqueCodeForReg() {
-    let candidate = buildShortCodeCandidate();
-    if (sbClient) {
+    try {
+      let candidate = buildShortCodeCandidate();
       for (let i = 0; i < 15; i++) {
-        if (!(await isSchoolCodeTakenInCloud(candidate))) break;
+        if (!(await isSchoolCodeTakenInCloud(candidate))) {
+          document.getElementById("regCodeInp").value = candidate;
+          return;
+        }
         candidate = buildShortCodeCandidate();
       }
+      setLockErr("Could not generate a unique School Code. Please try again.");
+    } catch (e) {
+      setLockErr(e.message || "Unable to verify School Code. Check internet and try again.");
     }
-    document.getElementById("regCodeInp").value = candidate;
+  }
+
+  let registrationOtpSentTo = "";
+
+  async function sendRegistrationOtpEmail() {
+    const gmail = (document.getElementById("regGmailInp").value || "").trim().toLowerCase();
+    if (!gmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(gmail)) {
+      setLockErr("Please enter a valid Gmail ID first.");
+      return;
+    }
+    if (!sbClient || !sbClient.auth) {
+      setLockErr("Supabase Auth is not configured. Registration OTP cannot be sent.");
+      return;
+    }
+    const { error } = await sbClient.auth.signInWithOtp({ email: gmail, options: { shouldCreateUser: true } });
+    if (error) {
+      setLockErr("OTP send error: " + error.message);
+      return;
+    }
+    registrationOtpSentTo = gmail;
+    setLockOk(`OTP sent to ${gmail}. Enter the code to complete registration.`);
   }
 
   async function registerOrLoginSchool() {
@@ -903,10 +1011,30 @@
       setLockErr("6-Digit Master PIN must be 6 digits.");
       return;
     }
+    const regOtp = (document.getElementById("regOtpCodeInp").value || "").trim();
+    if (!sbClient || !sbClient.auth) {
+      setLockErr("Supabase Auth is required to verify Gmail OTP.");
+      return;
+    }
+    if (!regOtp || registrationOtpSentTo !== gmail) {
+      setLockErr("Send Gmail OTP to this address and enter the OTP before continuing.");
+      return;
+    }
+    const { error: regOtpErr } = await sbClient.auth.verifyOtp({ email: gmail, token: regOtp, type: "email" });
+    if (regOtpErr) {
+      setLockErr("Gmail OTP verification failed: " + regOtpErr.message);
+      return;
+    }
+    registrationOtpSentTo = "";
 
     if (sbClient) {
       try {
-        const { data: existingRows } = await sbClient.from("schools").select("*");
+        const { data: existingRows, error: existingRowsErr } = await sbClient
+          .from("schools")
+          .select("*")
+          .filter("school_data->>email", "ilike", gmail)
+          .limit(5);
+        if (existingRowsErr) throw new Error(existingRowsErr.message);
         const matchedByEmail = (existingRows || []).find(r => {
           const em = String(r.school_data?.email || "").trim().toLowerCase();
           return em && em === gmail;
@@ -943,20 +1071,33 @@
           await syncFromSupabase();
           return;
         }
-      } catch (e) {}
+      } catch (e) {
+        setLockErr("Could not check existing school registration in Supabase: " + (e.message || e));
+        return;
+      }
     }
 
     if (!code) {
       code = buildShortCodeCandidate();
     }
 
-    if (sbClient && await isSchoolCodeTakenInCloud(code)) {
-      let fresh = buildShortCodeCandidate();
-      for (let i = 0; i < 15; i++) {
-        if (!(await isSchoolCodeTakenInCloud(fresh))) break;
-        fresh = buildShortCodeCandidate();
+    try {
+      if (await isSchoolCodeTakenInCloud(code)) {
+        let fresh = buildShortCodeCandidate();
+        let foundFreeCode = false;
+        for (let i = 0; i < 15; i++) {
+          if (!(await isSchoolCodeTakenInCloud(fresh))) { foundFreeCode = true; break; }
+          fresh = buildShortCodeCandidate();
+        }
+        if (!foundFreeCode) {
+          setLockErr("Could not find an unused School Code. Please try again.");
+          return;
+        }
+        code = fresh;
       }
-      code = fresh;
+    } catch (e) {
+      setLockErr(e.message || "Unable to verify School Code. Check internet and try again.");
+      return;
     }
 
     state = createFreshState();
@@ -1045,7 +1186,15 @@
       return;
     }
 
-    if (otpToken && sbClient && sbClient.auth) {
+    if (!otpToken) {
+      setLockErr("Gmail OTP is required. Send OTP and enter it before resetting the PIN.");
+      return;
+    }
+    if (!sbClient || !sbClient.auth) {
+      setLockErr("Supabase Auth is not configured. OTP verification is required.");
+      return;
+    }
+    {
       const { error: otpErr } = await sbClient.auth.verifyOtp({ email: gmail, token: otpToken, type: "email" });
       if (otpErr) {
         setLockErr("Gmail OTP verification failed: " + otpErr.message);
@@ -1238,6 +1387,7 @@
   }
 
   function onPickCollectionDate() {
+    const previousYear = Number(state.calYear);
     const val = document.getElementById("colDateInp").value;
     if (!val) return;
     state.colDate = val;
@@ -1249,13 +1399,14 @@
     }
     saveLocal();
     renderAll();
+    if (previousYear !== Number(state.calYear)) syncFromSupabase();
   }
 
   function computeDailyCollectionMap() {
     const dateTotals = {};
     const allYears = Object.keys(state.yearStore || {});
     allYears.forEach(yrKey => {
-      const list = (state.yearStore[yrKey]?.students || []).filter(s => !s.hidden);
+      const list = (state.yearStore[yrKey]?.students || []);
       list.forEach(st => {
         (st.months || []).forEach(mObj => {
           const p = Number(mObj?.paid || 0);
@@ -1275,6 +1426,32 @@
       });
     });
     return dateTotals;
+  }
+
+  function getCollectionEntriesForDate(dateStr) {
+    const entries = [];
+    Object.keys(state.yearStore || {}).forEach(yearKey => {
+      const yd = state.yearStore[yearKey] || {};
+      (yd.students || []).forEach(st => {
+        (st.months || []).forEach((m, idx) => {
+          if (Number(m?.paid || 0) > 0 && m?.date === dateStr) entries.push({name:st.name || "-", cls:st.cls || "-", detail:months[idx] || "Monthly Fee", amount:Number(m.paid)});
+        });
+        examKeys.forEach((ek, idx) => {
+          const r = st.examRecords?.[ek];
+          if (Number(r?.paidAmt || 0) > 0 && r?.date === dateStr) entries.push({name:st.name || "-", cls:st.cls || "-", detail:`Exam ${idx+1}`, amount:Number(r.paidAmt)});
+        });
+      });
+    });
+    return entries;
+  }
+  function openCollectionLog() {
+    const dt = state.colDate || getTodayStr();
+    const entries = getCollectionEntriesForDate(dt);
+    const total = entries.reduce((a,e)=>a+Number(e.amount||0),0);
+    const old = document.getElementById("collectionLogModal"); if (old) old.remove();
+    const modal = document.createElement("div"); modal.id="collectionLogModal"; modal.className="collection-log-backdrop";
+    modal.innerHTML = `<div class="collection-log-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap"><div><h3 style="font-size:18px;color:#1e3a8a">Collection Log</h3><div style="font-size:12px;color:#64748b;margin-top:3px">${formatDisplayDate(dt)}</div></div><div style="display:flex;gap:6px"><button class="btn b-blue" onclick="window.print()">Print</button><button class="btn b-gray" onclick="document.getElementById('collectionLogModal').remove()">Close</button></div></div>${entries.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Student Name</th><th>Class</th><th>Fee Details</th><th>Paid</th></tr></thead><tbody>${entries.map(e=>`<tr><td>${e.name}</td><td>${e.cls}</td><td>${e.detail || "Fee"}</td><td style="font-weight:800;color:#15803d">₹${Number(e.amount||0).toLocaleString()}</td></tr>`).join("")}</tbody><tfoot><tr><th colspan="3" style="text-align:right">Total Collection</th><th style="color:#15803d">₹${total.toLocaleString()}</th></tr></tfoot></table></div>`:`<div style="padding:22px;text-align:center;color:#64748b">No fee collection recorded for this date.</div>`}</div>`;
+    modal.addEventListener("click",e=>{if(e.target===modal)modal.remove()}); document.body.appendChild(modal);
   }
 
   function renderDailyCollection() {
@@ -1306,33 +1483,37 @@
     document.getElementById("tSal").classList.toggle("active", state.curTab === "sal");
     document.getElementById("tNot").classList.toggle("active", state.curTab === "not");
     document.getElementById("tOth").classList.toggle("active", state.curTab === "oth");
+    document.getElementById("tRep").classList.toggle("active", state.curTab === "rep");
+    document.getElementById("pRep").classList.toggle("hide", state.curTab !== "rep");
     document.getElementById("pReg").classList.toggle("hide", state.curTab !== "reg");
     document.getElementById("pSal").classList.toggle("hide", state.curTab !== "sal");
     document.getElementById("pNot").classList.toggle("hide", state.curTab !== "not");
     document.getElementById("pOth").classList.toggle("hide", state.curTab !== "oth");
+    if (state.curTab === "rep") {
+      const y=document.getElementById("repYear"); if (y && !y.value) y.value=state.calYear;
+      const m=document.getElementById("repMonth"); if (m && !m.options.length) m.innerHTML=months.map((name,i)=>`<option value="${i}">${name}</option>`).join("");
+      updateReportPeriodControls();
+    }
   }
 
   function buildShortCodeCandidate() {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     let part = "";
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 8; i++) {
       part += chars.charAt(Math.floor(Math.random() * chars.length));
     }
     return "SCH-" + part;
   }
 
   async function isSchoolCodeTakenInCloud(code) {
-    if (!sbClient || !code) return false;
-    try {
-      const { data } = await sbClient
-        .from("schools")
-        .select("school_code")
-        .eq("school_code", code)
-        .maybeSingle();
-      return Boolean(data && data.school_code);
-    } catch (e) {
-      return false;
-    }
+    if (!sbClient || !code) throw new Error("Supabase is not ready; cannot verify whether the School Code is unique.");
+    const { data, error } = await sbClient
+      .from("schools")
+      .select("school_code")
+      .eq("school_code", code)
+      .maybeSingle();
+    if (error) throw new Error("School Code check failed: " + error.message);
+    return Boolean(data && data.school_code);
   }
 
   async function generateAndAssignUniqueCode() {
@@ -1341,11 +1522,18 @@
     let hadCollision = false;
 
     if (sbClient) {
-      for (let attempt = 0; attempt < 15; attempt++) {
-        const exists = await isSchoolCodeTakenInCloud(candidate);
-        if (!exists) break;
-        hadCollision = true;
-        candidate = buildShortCodeCandidate();
+      try {
+        let foundFreeCode = false;
+        for (let attempt = 0; attempt < 15; attempt++) {
+          const exists = await isSchoolCodeTakenInCloud(candidate);
+          if (!exists) { foundFreeCode = true; break; }
+          hadCollision = true;
+          candidate = buildShortCodeCandidate();
+        }
+        if (!foundFreeCode) { setCodeAlert("Could not find an unused School Code. Please try again."); return; }
+      } catch (e) {
+        setCodeAlert(e.message || "Unable to verify School Code. Check internet and try again.");
+        return;
       }
     }
 
@@ -1417,6 +1605,11 @@
       return false;
     }
     const mergedSecurity = schObj.security || state.security || { dailyPin: "", masterPin: "" };
+    let preservedOtherStaff = getOtherStaffCloudSnapshot();
+    try {
+      const { data: existingSchoolRow } = await sbClient.from("schools").select("school_data").eq("school_code", code).maybeSingle();
+      if (existingSchoolRow?.school_data?.otherStaffByYear) preservedOtherStaff = existingSchoolRow.school_data.otherStaffByYear;
+    } catch (e) {}
     const payload = {
       school_code: code,
       school_name: (schObj.name || "School").trim(),
@@ -1425,7 +1618,8 @@
         ...schObj,
         code,
         bonusDays: Number(schObj.bonusDays ?? state.bonusDays ?? 0),
-        security: mergedSecurity
+        security: mergedSecurity,
+        otherStaffByYear: preservedOtherStaff
       },
       updated_at: new Date().toISOString()
     };
@@ -1447,16 +1641,19 @@
     const q = ensurePendingQueue();
     const key = `${op.type}:${op.id}`;
     const idx = q.findIndex(x => `${x.type}:${x.id}` === key);
-    const entry = { ...op, queuedAt: new Date().toISOString() };
+    const entry = { ...op, school_code: String(op.school_code || state.school.code || "").trim().toUpperCase(), queuedAt: new Date().toISOString() + ":" + Math.random().toString(36).slice(2) };
     if (idx !== -1) q[idx] = entry;
     else q.push(entry);
     saveLocal();
     renderPendingBadge();
   }
 
-  function removePendingOp(type, id) {
+  function removePendingOp(type, id, queuedAt) {
     const q = ensurePendingQueue();
-    state.pendingQueue = q.filter(x => !(x.type === type && x.id === id));
+    state.pendingQueue = q.filter(x => {
+      if (x.type !== type || x.id !== id) return true;
+      return queuedAt ? x.queuedAt !== queuedAt : false;
+    });
     saveLocal();
     renderPendingBadge();
   }
@@ -1476,7 +1673,7 @@
     }
   }
 
-  async function flushPendingQueue() {
+  async function flushPendingQueueWorker() {
     const q = ensurePendingQueue();
     if (!q.length) {
       renderPendingBadge();
@@ -1488,27 +1685,33 @@
     }
     const copy = [...q];
     let allOk = true;
+    const activeSchoolCode = String(state.school.code || "").trim().toUpperCase();
     for (const op of copy) {
+      // Leave another school's queued work untouched; it must never be sent
+      // using the currently active school's identity.
+      if (!op.school_code || op.school_code !== activeSchoolCode) continue;
       let ok = false;
       try {
         if (op.type === "stu_upsert") {
-          ok = await pushStudentDirect(op.data);
+          ok = op.school_code === String(state.school.code || "").trim().toUpperCase() && await pushStudentDirect(op.data, op.school_code);
         } else if (op.type === "stu_delete") {
-          ok = await pushDeleteStudentDirect(op.id);
+          ok = op.school_code === String(state.school.code || "").trim().toUpperCase() && await pushDeleteStudentDirect(op.id, op.school_code);
         } else if (op.type === "sal_upsert") {
-          ok = await pushSalaryDirect(op.data);
+          ok = op.school_code === String(state.school.code || "").trim().toUpperCase() && await pushSalaryDirect(op.data, op.school_code);
         } else if (op.type === "sal_delete") {
-          ok = await pushDeleteSalaryDirect(op.id);
+          ok = op.school_code === String(state.school.code || "").trim().toUpperCase() && await pushDeleteSalaryDirect(op.id, op.school_code);
         } else if (op.type === "not_upsert") {
-          ok = await pushNoticeDirect(op.data);
+          ok = op.school_code === String(state.school.code || "").trim().toUpperCase() && await pushNoticeDirect(op.data, op.school_code);
         } else if (op.type === "not_delete") {
-          ok = await pushDeleteNoticeDirect(op.id);
+          ok = op.school_code === String(state.school.code || "").trim().toUpperCase() && await pushDeleteNoticeDirect(op.id, op.school_code);
+        } else if (op.type === "other_upsert") {
+          ok = op.school_code === String(state.school.code || "").trim().toUpperCase() && await pushOtherStaffDirect(op.data, op.school_code);
         }
       } catch (e) {
         ok = false;
       }
       if (ok) {
-        removePendingOp(op.type, op.id);
+        removePendingOp(op.type, op.id, op.queuedAt);
       } else {
         allOk = false;
       }
@@ -1516,6 +1719,12 @@
     renderPendingBadge();
     renderAll();
     return allOk;
+  }
+
+  function flushPendingQueue() {
+    if (flushInFlight) return flushInFlight;
+    flushInFlight = flushPendingQueueWorker().finally(() => { flushInFlight = null; });
+    return flushInFlight;
   }
 
   function clearStudentPendingFlags(st) {
@@ -1544,8 +1753,22 @@
     delete sal._pending;
   }
 
-  async function pushStudentDirect(st) {
-    const code = (state.school.code || "").trim().toUpperCase();
+  function makeStudentYearStoreSyncSnapshot(studentId) {
+    // Store only this student's year history in this row. Never copy every
+    // student's full school register into each student's Supabase row.
+    const snapshot = {};
+    Object.keys(state.yearStore || {}).forEach(yKey => {
+      const record = (state.yearStore[yKey]?.students || []).find(x => x && x.id === studentId);
+      if (!record) return;
+      const clean = JSON.parse(JSON.stringify(record));
+      clearStudentPendingFlags(clean);
+      snapshot[yKey] = { students: [clean] };
+    });
+    return snapshot;
+  }
+
+  async function pushStudentDirect(st, schoolCode = state.school.code) {
+    const code = String(schoolCode || "").trim().toUpperCase();
     if (!sbClient || !code || !st) return false;
     if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
     const cleanSt = JSON.parse(JSON.stringify(st));
@@ -1556,7 +1779,9 @@
       student_name: cleanSt.name,
       class_name: cleanSt.cls || "Nursery",
       roll_no: cleanSt.roll || "",
-      year_store: state.yearStore,
+      // Store this student's confirmed snapshot without transient Pending markers.
+      // Keep other students' local Pending markers untouched until their own save succeeds.
+      year_store: makeStudentYearStoreSyncSnapshot(cleanSt.id),
       student_data: cleanSt,
       updated_at: new Date().toISOString()
     };
@@ -1568,7 +1793,11 @@
       }
       Object.keys(state.yearStore || {}).forEach(yKey => {
         const live = (state.yearStore[yKey]?.students || []).find(x => x && x.id === st.id);
-        if (live) clearStudentPendingFlags(live);
+        if (live) {
+          const liveCopy = JSON.parse(JSON.stringify(live));
+          clearStudentPendingFlags(liveCopy);
+          if (JSON.stringify(liveCopy) === JSON.stringify(cleanSt)) clearStudentPendingFlags(live);
+        }
       });
       saveLocal();
       setSyncText("Synced to Supabase (" + code + ")");
@@ -1579,11 +1808,13 @@
     }
   }
 
-  async function pushDeleteStudentDirect(id) {
+  async function pushDeleteStudentDirect(id, schoolCode = state.school.code) {
     if (!sbClient) return false;
     if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
     try {
-      const { error } = await sbClient.from("students").delete().eq("id", id);
+      const code = String(schoolCode || "").trim().toUpperCase();
+      if (!code) return false;
+      const { error } = await sbClient.from("students").delete().eq("id", id).eq("school_code", code);
       if (error) return false;
       setSyncText("Deleted from Supabase");
       return true;
@@ -1593,10 +1824,12 @@
   }
 
   async function upsertStudentToSupabase(st) {
-    enqueuePendingOp({ type: "stu_upsert", id: st.id, data: JSON.parse(JSON.stringify(st)) });
+    const op = { type: "stu_upsert", id: st.id, data: JSON.parse(JSON.stringify(st)) };
+    enqueuePendingOp(op);
+    const queuedAt = ensurePendingQueue().find(x => x.type === op.type && x.id === op.id)?.queuedAt;
     const ok = await pushStudentDirect(st);
     if (ok) {
-      removePendingOp("stu_upsert", st.id);
+      removePendingOp("stu_upsert", st.id, queuedAt);
       renderAll();
     } else {
       setSyncText("Pending: Waiting for Supabase connection...");
@@ -1612,8 +1845,20 @@
     else setSyncText("Pending Delete: Waiting for Supabase...");
   }
 
-  async function pushSalaryDirect(sal) {
-    const code = (state.school.code || "").trim().toUpperCase();
+  function makeSalaryYearStoreSyncSnapshot(salaryId) {
+    const snapshot = {};
+    Object.keys(state.yearStore || {}).forEach(yKey => {
+      const record = (state.yearStore[yKey]?.salaries || []).find(x => x && x.id === salaryId);
+      if (!record) return;
+      const clean = JSON.parse(JSON.stringify(record));
+      clearSalaryPendingFlags(clean);
+      snapshot[yKey] = { salaries: [clean] };
+    });
+    return snapshot;
+  }
+
+  async function pushSalaryDirect(sal, schoolCode = state.school.code) {
+    const code = String(schoolCode || "").trim().toUpperCase();
     if (!sbClient || !code || !sal) return false;
     if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
     const cleanSal = JSON.parse(JSON.stringify(sal));
@@ -1622,8 +1867,8 @@
       id: cleanSal.id,
       school_code: code,
       staff_name: cleanSal.teacher,
-      year_key: String(state.calYear),
-      year_store: state.yearStore,
+      year_key: String(Object.keys(state.yearStore || {}).find(y => (state.yearStore[y]?.salaries || []).some(x => x && x.id === sal.id)) || state.calYear),
+      year_store: makeSalaryYearStoreSyncSnapshot(cleanSal.id),
       salary_data: cleanSal,
       updated_at: new Date().toISOString()
     };
@@ -1635,7 +1880,11 @@
       }
       Object.keys(state.yearStore || {}).forEach(yKey => {
         const live = (state.yearStore[yKey]?.salaries || []).find(x => x && x.id === sal.id);
-        if (live) clearSalaryPendingFlags(live);
+        if (live) {
+          const liveCopy = JSON.parse(JSON.stringify(live));
+          clearSalaryPendingFlags(liveCopy);
+          if (JSON.stringify(liveCopy) === JSON.stringify(cleanSal)) clearSalaryPendingFlags(live);
+        }
       });
       saveLocal();
       setSyncText("Synced Salary to Supabase (" + code + ")");
@@ -1646,11 +1895,13 @@
     }
   }
 
-  async function pushDeleteSalaryDirect(id) {
+  async function pushDeleteSalaryDirect(id, schoolCode = state.school.code) {
     if (!sbClient) return false;
     if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
     try {
-      const { error } = await sbClient.from("salaries").delete().eq("id", id);
+      const code = String(schoolCode || "").trim().toUpperCase();
+      if (!code) return false;
+      const { error } = await sbClient.from("salaries").delete().eq("id", id).eq("school_code", code);
       if (error) return false;
       setSyncText("Teacher Deleted from Supabase");
       return true;
@@ -1660,10 +1911,12 @@
   }
 
   async function upsertSalaryToSupabase(sal) {
-    enqueuePendingOp({ type: "sal_upsert", id: sal.id, data: JSON.parse(JSON.stringify(sal)) });
+    const op = { type: "sal_upsert", id: sal.id, data: JSON.parse(JSON.stringify(sal)) };
+    enqueuePendingOp(op);
+    const queuedAt = ensurePendingQueue().find(x => x.type === op.type && x.id === op.id)?.queuedAt;
     const ok = await pushSalaryDirect(sal);
     if (ok) {
-      removePendingOp("sal_upsert", sal.id);
+      removePendingOp("sal_upsert", sal.id, queuedAt);
       renderSalaries();
     } else {
       setSyncText("Pending Salary: Waiting for Supabase...");
@@ -1679,8 +1932,8 @@
     else setSyncText("Pending Salary Delete: Waiting for Supabase...");
   }
 
-  async function pushNoticeDirect(notObj) {
-    const code = (state.school.code || "").trim().toUpperCase();
+  async function pushNoticeDirect(notObj, schoolCode = state.school.code) {
+    const code = String(schoolCode || "").trim().toUpperCase();
     if (!sbClient || !code || !notObj) return false;
     if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
     const cleanNot = { ...notObj };
@@ -1698,7 +1951,11 @@
       if (error) return false;
       Object.keys(state.yearStore || {}).forEach(yKey => {
         const live = (state.yearStore[yKey]?.notices || []).find(x => x && x.id === notObj.id);
-        if (live) delete live._pending;
+        if (live) {
+          const liveCopy = { ...live };
+          delete liveCopy._pending;
+          if (JSON.stringify(liveCopy) === JSON.stringify(cleanNot)) delete live._pending;
+        }
       });
       saveLocal();
       setSyncText("Synced Notice to Supabase (" + code + ")");
@@ -1708,11 +1965,13 @@
     }
   }
 
-  async function pushDeleteNoticeDirect(id) {
+  async function pushDeleteNoticeDirect(id, schoolCode = state.school.code) {
     if (!sbClient) return false;
     if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
     try {
-      const { error } = await sbClient.from("notices").delete().eq("id", id);
+      const code = String(schoolCode || "").trim().toUpperCase();
+      if (!code) return false;
+      const { error } = await sbClient.from("notices").delete().eq("id", id).eq("school_code", code);
       if (error) return false;
       setSyncText("Notice Deleted from Supabase");
       return true;
@@ -1722,10 +1981,12 @@
   }
 
   async function upsertNoticeToSupabase(notObj) {
-    enqueuePendingOp({ type: "not_upsert", id: notObj.id, data: { ...notObj } });
+    const op = { type: "not_upsert", id: notObj.id, data: { ...notObj } };
+    enqueuePendingOp(op);
+    const queuedAt = ensurePendingQueue().find(x => x.type === op.type && x.id === op.id)?.queuedAt;
     const ok = await pushNoticeDirect(notObj);
     if (ok) {
-      removePendingOp("not_upsert", notObj.id);
+      removePendingOp("not_upsert", notObj.id, queuedAt);
       renderNotices();
     } else {
       setSyncText("Pending Notice: Waiting for Supabase...");
@@ -1753,7 +2014,11 @@
 
     if (sbClient && enteredEmail) {
       try {
-        const { data: allSch } = await sbClient.from("schools").select("*");
+        const { data: allSch } = await sbClient
+          .from("schools")
+          .select("school_code, school_data")
+          .filter("school_data->>email", "ilike", enteredEmail)
+          .limit(5);
         const conflictRow = (allSch || []).find(r => {
           const em = String(r.school_data?.email || "").trim().toLowerCase();
           const rc = String(r.school_code || "").trim().toUpperCase();
@@ -1790,6 +2055,8 @@
 
     const isFreshSchoolSwitch = Boolean(code && code !== prevCode && !cloudSchoolExists);
     if (isFreshSchoolSwitch) {
+      // Pending writes belong to the previous school. Keep them queued, but
+      // never replay them under the newly selected school identity.
       state.yearStore = {};
       state.bonusDays = 0;
       editingStudentId = null;
@@ -1829,23 +2096,31 @@
     const groupedByYear = {};
     rows.forEach(r => {
       const ys = (kind === "stu") ? r.year_store : (r.year_store || {});
+      let foundOwnRecord = false;
       if (ys && typeof ys === "object") {
         Object.keys(ys).forEach(yKey => {
           if (!groupedByYear[yKey]) groupedByYear[yKey] = [];
           const arr = (kind === "stu") ? (ys[yKey]?.students || []) : (ys[yKey]?.salaries || []);
           const matchItem = arr.find(it => it && it.id === r.id);
           if (matchItem) {
-            groupedByYear[yKey].push(matchItem);
+            const confirmedItem = JSON.parse(JSON.stringify(matchItem));
+            // A returned Supabase row is already confirmed in Cloud. Older versions
+            // accidentally persisted transient Pending flags inside year_store.
+            clearStudentPendingFlags(confirmedItem);
+            groupedByYear[yKey].push(confirmedItem);
+            foundOwnRecord = true;
           }
         });
       }
       const fallbackObj = (kind === "stu")
         ? { ...(r.student_data || {}), id: r.id, name: r.student_name, cls: r.class_name || "Nursery", roll: r.roll_no || "" }
         : { ...(r.salary_data || {}), id: r.id, teacher: r.staff_name };
-      const yFallback = String((kind === "stu") ? yrTarget : (r.year_key || yrTarget));
-      if (!groupedByYear[yFallback]) groupedByYear[yFallback] = [];
-      if (!groupedByYear[yFallback].some(x => x.id === fallbackObj.id)) {
-        groupedByYear[yFallback].push(fallbackObj);
+      const admYear = kind === "stu" && fallbackObj.admDate ? String(fallbackObj.admDate).slice(0, 4) : "";
+      const yFallback = String((kind === "stu") ? (admYear || yrTarget) : (r.year_key || yrTarget));
+      if (kind === "stu") clearStudentPendingFlags(fallbackObj);
+      if (!foundOwnRecord) {
+        if (!groupedByYear[yFallback]) groupedByYear[yFallback] = [];
+        if (!groupedByYear[yFallback].some(x => x.id === fallbackObj.id)) groupedByYear[yFallback].push(fallbackObj);
       }
     });
 
@@ -1889,7 +2164,23 @@
     return Math.max(explicitDays, paidMonthsCount * 30);
   }
 
-  async function syncFromSupabase() {
+  async function fetchAllSchoolRows(tableName, schoolCode, pageSize = 1000) {
+    const all = [];
+    let from = 0;
+    while (true) {
+      const to = from + pageSize - 1;
+      const { data, error } = await sbClient.from(tableName).select("*")
+        .eq("school_code", schoolCode).order("id", { ascending: true }).range(from, to);
+      if (error) throw error;
+      const page = data || [];
+      all.push(...page);
+      if (page.length < pageSize) break;
+      from += pageSize;
+    }
+    return all;
+  }
+
+  async function syncFromSupabaseWorker() {
     const code = (state.school.code || document.getElementById("schoolCodeInp").value || "").trim().toUpperCase();
     if (!code) {
       setSyncText("No active school code");
@@ -1967,25 +2258,45 @@
         return;
       }
 
-      const [{ data: stuRows }, { data: salRows }, { data: notRows }] = await Promise.all([
-        sbClient.from("students").select("*").eq("school_code", code),
-        sbClient.from("salaries").select("*").eq("school_code", code),
-        sbClient.from("notices").select("*").eq("school_code", code)
+      const [stuRows, salRows, notRows] = await Promise.all([
+        fetchAllSchoolRows("students", code),
+        fetchAllSchoolRows("salaries", code),
+        fetchAllSchoolRows("notices", code)
       ]);
+      if (ensurePendingQueue().length > 0) {
+        saveLocal();
+        renderAll();
+        setSyncText(`Pending (${ensurePendingQueue().length}) — newer local changes kept safe`);
+        return;
+      }
 
+      const localYearStore = state.yearStore || {};
+      const { data: latestSchoolRow } = await sbClient.from("schools").select("school_data").eq("school_code", code).maybeSingle();
+      const latestSchoolData = latestSchoolRow?.school_data || sd;
+      const cloudOtherStaff = latestSchoolData.otherStaffByYear && typeof latestSchoolData.otherStaffByYear === "object" ? latestSchoolData.otherStaffByYear : null;
       state.yearStore = {};
       mergeYearStoreFromRows(stuRows, "stu", state.calYear);
       mergeYearStoreFromRows(salRows, "sal", state.calYear);
 
-      const yrData = getCurYearData();
-      if (notRows && notRows.length) {
-        yrData.notices = notRows.map(r => ({
-          ...(r.notice_data || {}),
-          id: r.id,
-          title: r.title,
-          date: r.notice_date || ""
-        }));
+      // Other Staff is stored in the existing schools.school_data JSON field.
+      Object.keys(localYearStore).forEach(y => {
+        const yd = ensureYear(y);
+        yd.otherStaff = Array.isArray(localYearStore[y]?.otherStaff) ? localYearStore[y].otherStaff : [];
+      });
+      if (cloudOtherStaff) {
+        Object.keys(cloudOtherStaff).forEach(y => {
+          ensureYear(y).otherStaff = Array.isArray(cloudOtherStaff[y]) ? cloudOtherStaff[y] : [];
+        });
+      } else if (Object.keys(localYearStore).some(y => (localYearStore[y]?.otherStaff || []).length)) {
+        queueOtherStaffCloudSync();
       }
+
+      // Notices are separated by the year recorded inside notice_data.
+      (notRows || []).forEach(r => {
+        const n = { ...(r.notice_data || {}), id: r.id, title: r.title, date: r.notice_date || "" };
+        const nYear = String(n.yearKey || (n.date && n.date.slice(0, 4)) || state.calYear);
+        if (!ensureYear(nYear).notices.some(x => x && x.id === n.id)) ensureYear(nYear).notices.push(n);
+      });
 
       saveLocal();
       renderAll();
@@ -1995,6 +2306,12 @@
       setSyncText("Sync error: " + (e.message || e));
       renderDaysCountdownAndLock();
     }
+  }
+
+  function syncFromSupabase() {
+    if (syncInFlight) return syncInFlight;
+    syncInFlight = syncFromSupabaseWorker().finally(() => { syncInFlight = null; });
+    return syncInFlight;
   }
 
   function resetStudentFormInputs() {
@@ -2049,7 +2366,8 @@
     document.getElementById("newMobile").value = st.mobile || "";
     document.getElementById("newAdmDate").value = st.admDate || "";
     document.getElementById("newMonthlyFee").value = st.monthlyFee || "";
-    document.getElementById("newGadi").checked = Boolean(st.hasTransport);
+    const transportToday = new Date();
+    document.getElementById("newGadi").checked = isTransportActiveForMonth(st, transportToday.getFullYear(), transportToday.getMonth());
     document.getElementById("newGadiFee").value = st.transportFee || "";
     document.getElementById("newEx1").value = st.exams?.ex1 || "";
     document.getElementById("newEx2").value = st.exams?.ex2 || "";
@@ -2094,9 +2412,44 @@
       const idx = yrData.students.findIndex(s => s.id === editingStudentId);
       if (idx !== -1) {
         const old = yrData.students[idx];
+        const transportToday = new Date();
+        const oldTransportActive = isTransportActiveForMonth(old, transportToday.getFullYear(), transportToday.getMonth());
+        if (hasTransport !== oldTransportActive) {
+          alert(state.lang === "hi"
+            ? "वाहन सुविधा शुरू या बंद करने के लिए Student Register में Transport History बटन का उपयोग करें। इससे पुराना वाहन बकाया सुरक्षित रहेगा।"
+            : "To start or stop transport, use the Transport History button in the Student Register. This keeps previous transport dues safe.");
+          return;
+        }
         const prevRecs = old.examRecords || makeEmptyExamRecords(0, 0, 0);
+        const oldMonthlyFee = Number(old.monthlyFee || 0);
+        const admYM = String(old.admDate || admDate || "").slice(0, 7);
+        const rateStartYM = /^\d{4}-(0[1-9]|1[0-2])$/.test(admYM) ? admYM : `${state.calYear}-01`;
+        const currentRateYM = getTodayStr().slice(0, 7);
+        const monthlyFeePeriods = old.monthlyFeePeriods
+          ? normalizeRatePeriods(old.monthlyFeePeriods, oldMonthlyFee, rateStartYM)
+          : normalizeRatePeriods([], oldMonthlyFee, rateStartYM);
+        const updatedMonthlyFeePeriods = monthlyFee !== oldMonthlyFee
+          ? applyEffectiveRateChange(monthlyFeePeriods, currentRateYM, monthlyFee, oldMonthlyFee, rateStartYM)
+          : monthlyFeePeriods;
+        const oldTransportFee = Number(old.transportFee || 0);
+        const transportFeePeriods = normalizeRatePeriods(old.transportFeePeriods, oldTransportFee, rateStartYM);
+        const updatedTransportFeePeriods = transportFee !== oldTransportFee
+          ? applyEffectiveRateChange(transportFeePeriods, currentRateYM, transportFee, oldTransportFee, rateStartYM)
+          : transportFeePeriods;
+        const examRatePeriods = { ...(old.examRatePeriods || {}) };
+        const requestedExamRates = { ex1, ex2, ex3 };
+        ["ex1", "ex2", "ex3"].forEach(k => {
+          const oldAmt = Number(old.examRecords?.[k]?.setAmt ?? old.exams?.[k] ?? 0);
+          const history = normalizeYearRatePeriods(examRatePeriods[k], oldAmt, String(state.calYear));
+          examRatePeriods[k] = requestedExamRates[k] !== oldAmt
+            ? applyEffectiveYearRateChange(history, Number(state.calYear), requestedExamRates[k])
+            : history;
+        });
         targetStudent = {
           ...old,
+          monthlyFeePeriods: updatedMonthlyFeePeriods,
+          transportFeePeriods: updatedTransportFeePeriods,
+          examRatePeriods,
           name,
           father,
           mother,
@@ -2108,9 +2461,9 @@
           transportFee,
           exams: { ex1, ex2, ex3 },
           examRecords: {
-            ex1: { ...(prevRecs.ex1 || {}), setAmt: ex1, paidAmt: Number(prevRecs.ex1?.paidAmt || 0), date: prevRecs.ex1?.date || "" },
-            ex2: { ...(prevRecs.ex2 || {}), setAmt: ex2, paidAmt: Number(prevRecs.ex2?.paidAmt || 0), date: prevRecs.ex2?.date || "" },
-            ex3: { ...(prevRecs.ex3 || {}), setAmt: ex3, paidAmt: Number(prevRecs.ex3?.paidAmt || 0), date: prevRecs.ex3?.date || "" }
+            ex1: { ...(prevRecs.ex1 || {}), setAmt: resolveRateForYear(examRatePeriods.ex1, Number(state.calYear), ex1), paidAmt: Number(prevRecs.ex1?.paidAmt || 0), date: prevRecs.ex1?.date || "" },
+            ex2: { ...(prevRecs.ex2 || {}), setAmt: resolveRateForYear(examRatePeriods.ex2, Number(state.calYear), ex2), paidAmt: Number(prevRecs.ex2?.paidAmt || 0), date: prevRecs.ex2?.date || "" },
+            ex3: { ...(prevRecs.ex3 || {}), setAmt: resolveRateForYear(examRatePeriods.ex3, Number(state.calYear), ex3), paidAmt: Number(prevRecs.ex3?.paidAmt || 0), date: prevRecs.ex3?.date || "" }
           }
         };
         yrData.students[idx] = targetStudent;
@@ -2118,11 +2471,20 @@
     }
 
     if (!targetStudent) {
-      const clsCount = yrData.students.filter(s => s.cls === state.curClass).length + 1;
+      // Reuse the lowest free roll number among ACTIVE students in this class.
+      // Removed/hidden students keep their records but do not occupy an active roll number.
+      const usedRolls = new Set(
+        yrData.students
+          .filter(s => !s.hidden && s.cls === state.curClass)
+          .map(s => Number.parseInt(String(s.roll || ""), 10))
+          .filter(n => Number.isInteger(n) && n > 0)
+      );
+      let nextRoll = 1;
+      while (usedRolls.has(nextRoll)) nextRoll++;
       targetStudent = {
         id: "stu_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
         cls: state.curClass,
-        roll: String(clsCount),
+        roll: String(nextRoll),
         name,
         father,
         mother,
@@ -2130,6 +2492,13 @@
         mobile,
         admDate,
         monthlyFee,
+        monthlyFeePeriods: normalizeRatePeriods([], monthlyFee, (String(admDate || "").slice(0, 7) || `${state.calYear}-01`)),
+        transportFeePeriods: normalizeRatePeriods([], transportFee, (String(admDate || "").slice(0, 7) || `${state.calYear}-01`)),
+        examRatePeriods: {
+          ex1: normalizeYearRatePeriods([], ex1, String(state.calYear)),
+          ex2: normalizeYearRatePeriods([], ex2, String(state.calYear)),
+          ex3: normalizeYearRatePeriods([], ex3, String(state.calYear))
+        },
         hasTransport,
         transportFee,
         exams: { ex1, ex2, ex3 },
@@ -2164,7 +2533,7 @@
     const now = new Date();
     const realYr = now.getFullYear();
     const realMo = now.getMonth();
-    if (yrNum < realYr) return 11;
+    if (yrNum < realYr) return Math.min(Number(moNum), 11);
     if (yrNum > realYr) return -1;
     return Math.min(moNum, realMo);
   }
@@ -2175,10 +2544,10 @@
     return 0;
   }
 
-  function getExamSet(st, k) {
+  function getExamSet(st, k, yearNum = Number(state.calYear)) {
     const rec = st.examRecords && st.examRecords[k];
-    if (rec && typeof rec === "object") return Number(rec.setAmt || 0);
-    return Number(st.exams?.[k] || 0);
+    const fallback = rec && typeof rec === "object" ? Number(rec.setAmt || 0) : Number(st.exams?.[k] || 0);
+    return resolveRateForYear(st.examRatePeriods?.[k], Number(yearNum), fallback);
   }
 
   function getExamDate(st, k) {
@@ -2190,6 +2559,239 @@
   function findStudentRecordAcrossYears(st, yrKey) {
     const list = state.yearStore?.[yrKey]?.students || [];
     return list.find(x => x && x.id === st.id);
+  }
+
+
+  function formatYearMonth(yrNum, mIdx) {
+    return `${Number(yrNum)}-${String(Number(mIdx) + 1).padStart(2, "0")}`;
+  }
+
+  function normalizeRatePeriods(periods, fallbackAmount, fallbackStartYM) {
+    if (Array.isArray(periods) && periods.length) {
+      return periods
+        .filter(p => p && /^\d{4}-(0[1-9]|1[0-2])$/.test(String(p.from || "")))
+        .map(p => ({ from: String(p.from), to: p.to ? String(p.to) : null, amount: Math.max(0, Number(p.amount || 0)) }))
+        .sort((a, b) => a.from.localeCompare(b.from));
+    }
+    const amt = Math.max(0, Number(fallbackAmount || 0));
+    if (!amt) return [];
+    const start = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(fallbackStartYM || ""))
+      ? String(fallbackStartYM)
+      : `${state.calYear}-01`;
+    return [{ from: start, to: null, amount: amt }];
+  }
+
+  function resolveRateForMonth(periods, yrNum, mIdx, fallbackAmount, fallbackStartYM) {
+    const list = normalizeRatePeriods(periods, fallbackAmount, fallbackStartYM);
+    if (!list.length) return Math.max(0, Number(fallbackAmount || 0));
+    const ym = formatYearMonth(yrNum, mIdx);
+    const matched = list.find(p => p.from <= ym && (!p.to || p.to >= ym));
+    if (matched) return Number(matched.amount || 0);
+    const prior = list.filter(p => p.from <= ym);
+    // Before the first effective period there is no configured charge.
+    // Falling back to today's amount here would create false historical dues.
+    return prior.length ? Number(prior[prior.length - 1].amount || 0) : 0;
+  }
+
+  function applyEffectiveRateChange(periods, effectiveYM, newAmount, fallbackAmount, fallbackStartYM) {
+    const list = normalizeRatePeriods(periods, fallbackAmount, fallbackStartYM);
+    const amt = Math.max(0, Number(newAmount || 0));
+    const [yStr, mStr] = effectiveYM.split("-");
+    const prevDate = new Date(Number(yStr), Number(mStr) - 2, 1);
+    const prevYM = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, "0")}`;
+    const updated = [];
+    for (const p of list) {
+      if (p.from >= effectiveYM) continue;
+      if (!p.to || p.to >= effectiveYM) {
+        if (prevYM >= p.from) updated.push({ from: p.from, to: prevYM, amount: p.amount });
+      } else {
+        updated.push({ ...p });
+      }
+    }
+    updated.push({ from: effectiveYM, to: null, amount: amt });
+    return updated.sort((a, b) => a.from.localeCompare(b.from));
+  }
+
+  function normalizeYearRatePeriods(periods, fallbackAmount, fallbackStartYear) {
+    if (Array.isArray(periods) && periods.length) return periods
+      .filter(p => p && /^\d{4}$/.test(String(p.from || "")))
+      .map(p => ({ from: Number(p.from), to: p.to ? Number(p.to) : null, amount: Math.max(0, Number(p.amount || 0)) }))
+      .sort((a,b) => a.from - b.from);
+    const amount = Math.max(0, Number(fallbackAmount || 0));
+    return amount > 0 ? [{ from: Number(fallbackStartYear || state.calYear), to: null, amount }] : [];
+  }
+  function resolveRateForYear(periods, yearNum, fallbackAmount) {
+    const list = normalizeYearRatePeriods(periods, fallbackAmount, String(yearNum));
+    const match = list.find(p => p.from <= yearNum && (p.to == null || p.to >= yearNum));
+    if (match) return Number(match.amount || 0);
+    const prior = list.filter(p => p.from <= yearNum);
+    return prior.length ? Number(prior[prior.length - 1].amount || 0) : Number(fallbackAmount || 0);
+  }
+  function applyEffectiveYearRateChange(periods, effectiveYear, newAmount) {
+    const list = normalizeYearRatePeriods(periods, 0, String(effectiveYear));
+    const updated = [];
+    list.forEach(p => {
+      if (p.from >= effectiveYear) return;
+      if (p.to == null || p.to >= effectiveYear) {
+        if (p.from <= effectiveYear - 1) updated.push({ from:p.from, to:effectiveYear - 1, amount:p.amount });
+      } else updated.push({ ...p });
+    });
+    updated.push({ from:effectiveYear, to:null, amount:Math.max(0, Number(newAmount || 0)) });
+    return updated.sort((a,b)=>a.from-b.from);
+  }
+  function promptRateChange(title, currentAmount, defaultStart) {
+    const from = prompt(`${title}\nEnter effective month (YYYY-MM):`, defaultStart || getTodayStr().slice(0,7));
+    if (!from) return null;
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(from)) { alert("Enter month in YYYY-MM format."); return null; }
+    const amountText = prompt("Enter new amount (₹):", String(currentAmount || 0));
+    if (amountText === null) return null;
+    const amount = Number(amountText);
+    if (!Number.isFinite(amount) || amount < 0) { alert("Enter a valid non-negative amount."); return null; }
+    return { from, amount };
+  }
+  function manageStudentRateHistory(studentId, kind) {
+    if (!studentId) { alert("Save the student first, then manage rate history."); return; }
+    const st = getCurYearData().students.find(x => x.id === studentId); if (!st) return;
+    const startYM = String(st.admDate || "").slice(0,7) || `${state.calYear}-01`;
+    if (kind === "monthly" || kind === "transport") {
+      const isMonthly = kind === "monthly";
+      const field = isMonthly ? "monthlyFee" : "transportFee";
+      const periodsField = isMonthly ? "monthlyFeePeriods" : "transportFeePeriods";
+      const current = Number(st[field] || 0);
+      const res = promptRateChange(isMonthly ? `Monthly Fee Rate History - ${st.name}` : `Transport Fee Rate History - ${st.name}`, current, getTodayStr().slice(0,7));
+      if (!res) return;
+      st[periodsField] = applyEffectiveRateChange(normalizeRatePeriods(st[periodsField], current, startYM), res.from, res.amount, current, startYM);
+      st[field] = res.amount;
+    } else if (kind === "exam1" || kind === "exam2" || kind === "exam3") {
+      const k = kind.replace("exam", "ex");
+      const current = getExamSet(st, k);
+      const yearText = prompt(`Exam ${k.slice(2)} Fee Rate History - ${st.name}\nEnter academic year from which this exam fee applies (YYYY):`, String(state.calYear));
+      if (yearText === null) return;
+      if (!/^\d{4}$/.test(yearText)) { alert("Enter a valid year (YYYY)."); return; }
+      const amountText = prompt("Enter new exam fee (₹):", String(current));
+      if (amountText === null) return;
+      const amount = Number(amountText);
+      if (!Number.isFinite(amount) || amount < 0) { alert("Enter a valid non-negative amount."); return; }
+      if (!st.examRatePeriods) st.examRatePeriods = {};
+      st.examRatePeriods[k] = applyEffectiveYearRateChange(normalizeYearRatePeriods(st.examRatePeriods[k], current, String(st.admDate || "").slice(0,4) || String(state.calYear)), Number(yearText), amount);
+      st.exams = { ...(st.exams || {}), [k]: amount };
+      if (!st.examRecords) st.examRecords = makeEmptyExamRecords(0,0,0);
+      st.examRecords[k] = { ...(st.examRecords[k] || {}), setAmt: getExamSet(st, k, Number(state.calYear)), paidAmt: Number(st.examRecords[k]?.paidAmt || 0), date: st.examRecords[k]?.date || "" };
+    } else {
+      alert("Choose a rate history button in the relevant fee column.");
+      return;
+    }
+    saveLocal(); renderAll(); upsertStudentToSupabase(st);
+  }
+  function manageSalaryRateHistory(salId) {
+    const sal = getCurYearData().salaries.find(x => x.id === salId); if (!sal) return;
+    const startYM = String(sal.startDate || "").slice(0,7) || `${state.calYear}-01`;
+    const current = Number(sal.monthlySal || 0);
+    const res = promptRateChange(`Salary Rate History - ${sal.teacher}`, current, getTodayStr().slice(0,7));
+    if (!res) return;
+    sal.monthlySalPeriods = applyEffectiveRateChange(normalizeRatePeriods(sal.monthlySalPeriods, current, startYM), res.from, res.amount, current, startYM);
+    sal.monthlySal = res.amount;
+    saveLocal(); renderSalaries(); upsertSalaryToSupabase(sal);
+  }
+  function manageOtherStaffRateHistory(boxId) {
+    const box = getCurYearData().otherStaff.find(x => x.id === boxId); if (!box) return;
+    const current = Number(box.monthlyAmt || 0);
+    const res = promptRateChange(`Monthly / Target Rate History - ${box.name}`, current, getTodayStr().slice(0,7));
+    if (!res) return;
+    box.monthlyAmtPeriods = applyEffectiveRateChange(normalizeRatePeriods(box.monthlyAmtPeriods, current, `${state.calYear}-01`), res.from, res.amount, current, `${state.calYear}-01`);
+    box.monthlyAmt = res.amount;
+    saveLocal(); renderOtherStaff(); queueOtherStaffCloudSync();
+  }
+
+  let changeAmountTarget = null;
+  function openChangeAmountModal(entityType, recordId) {
+    changeAmountTarget = { entityType, recordId };
+    const select = document.getElementById("changeAmountType");
+    const title = document.getElementById("changeAmountTitle");
+    const opts = entityType === "student"
+      ? [["monthly", "Monthly Fee"], ["transport", "Transport Fee"], ["exam1", "Examination Fee 1"], ["exam2", "Examination Fee 2"], ["exam3", "Examination Fee 3"]]
+      : entityType === "teacher" ? [["salary", "Monthly Salary"]] : [["other", "Monthly / Target Amount"]];
+    select.innerHTML = opts.map(o => `<option value="${o[0]}">${o[1]}</option>`).join("");
+    title.textContent = "Change Amount";
+    updateChangeAmountFields();
+    document.getElementById("changeAmountModal").classList.remove("hide");
+  }
+  function closeChangeAmountModal() {
+    document.getElementById("changeAmountModal").classList.add("hide");
+    changeAmountTarget = null;
+  }
+  function getChangeAmountCurrent() {
+    if (!changeAmountTarget) return 0;
+    const { entityType, recordId } = changeAmountTarget;
+    if (entityType === "student") {
+      const st = getCurYearData().students.find(x => x.id === recordId); if (!st) return 0;
+      const k = document.getElementById("changeAmountType").value;
+      if (k === "monthly") return Number(st.monthlyFee || 0);
+      if (k === "transport") return Number(st.transportFee || 0);
+      return getExamSet(st, k.replace("exam", "ex"));
+    }
+    if (entityType === "teacher") { const x = getCurYearData().salaries.find(x => x.id === recordId); return Number(x?.monthlySal || 0); }
+    const x = getCurYearData().otherStaff.find(x => x.id === recordId); return Number(x?.monthlyAmt || 0);
+  }
+  function updateChangeAmountFields() {
+    if (!changeAmountTarget) return;
+    const kind = document.getElementById("changeAmountType").value;
+    const isExam = kind.startsWith("exam");
+    const dateInput = document.getElementById("changeAmountEffective");
+    const dateLabel = document.getElementById("changeAmountDateLabel");
+    dateInput.type = isExam ? "number" : "month";
+    dateInput.min = isExam ? "2000" : "2000-01";
+    dateInput.max = isExam ? "2100" : "2100-12";
+    dateInput.step = isExam ? "1" : "1";
+    dateInput.placeholder = isExam ? "YYYY" : "YYYY-MM";
+    dateLabel.textContent = isExam ? "Academic year from which it applies" : "Effective from month";
+    dateInput.value = isExam ? String(state.calYear) : getTodayStr().slice(0,7);
+    document.getElementById("changeAmountValue").value = String(getChangeAmountCurrent());
+  }
+  function saveChangedAmount() {
+    if (!changeAmountTarget) return;
+    const { entityType, recordId } = changeAmountTarget;
+    const kind = document.getElementById("changeAmountType").value;
+    const effective = String(document.getElementById("changeAmountEffective").value || "");
+    const amountText = document.getElementById("changeAmountValue").value;
+    const amount = Number(amountText);
+    const isExam = kind.startsWith("exam");
+    if (!(isExam ? /^\d{4}$/.test(effective) : /^\d{4}-(0[1-9]|1[0-2])$/.test(effective))) {
+      alert(isExam ? "Please enter a valid academic year." : "Please select a valid effective month."); return;
+    }
+    if (amountText === "" || !Number.isFinite(amount) || amount < 0) { alert("Please enter a valid amount (zero or greater)."); return; }
+    if (entityType === "student") {
+      const st = getCurYearData().students.find(x => x.id === recordId); if (!st) return;
+      if (kind === "monthly" || kind === "transport") {
+        const field = kind === "monthly" ? "monthlyFee" : "transportFee";
+        const periodsField = kind === "monthly" ? "monthlyFeePeriods" : "transportFeePeriods";
+        const startYM = String(st.admDate || "").slice(0,7) || `${state.calYear}-01`;
+        st[periodsField] = applyEffectiveRateChange(normalizeRatePeriods(st[periodsField], Number(st[field] || 0), startYM), effective, amount, Number(st[field] || 0), startYM);
+        st[field] = amount;
+      } else {
+        const k = kind.replace("exam", "ex");
+        if (!st.examRatePeriods) st.examRatePeriods = {};
+        const current = getExamSet(st, k);
+        st.examRatePeriods[k] = applyEffectiveYearRateChange(normalizeYearRatePeriods(st.examRatePeriods[k], current, String(st.admDate || "").slice(0,4) || String(state.calYear)), Number(effective), amount);
+        st.exams = { ...(st.exams || {}), [k]: amount };
+        if (!st.examRecords) st.examRecords = makeEmptyExamRecords(0,0,0);
+        st.examRecords[k] = { ...(st.examRecords[k] || {}), setAmt: getExamSet(st, k, Number(state.calYear)), paidAmt: Number(st.examRecords[k]?.paidAmt || 0), date: st.examRecords[k]?.date || "" };
+      }
+      saveLocal(); renderAll(); upsertStudentToSupabase(st);
+    } else if (entityType === "teacher") {
+      const sal = getCurYearData().salaries.find(x => x.id === recordId); if (!sal) return;
+      const startYM = String(sal.startDate || "").slice(0,7) || `${state.calYear}-01`;
+      sal.monthlySalPeriods = applyEffectiveRateChange(normalizeRatePeriods(sal.monthlySalPeriods, Number(sal.monthlySal || 0), startYM), effective, amount, Number(sal.monthlySal || 0), startYM);
+      sal.monthlySal = amount;
+      saveLocal(); renderSalaries(); upsertSalaryToSupabase(sal);
+    } else {
+      const box = getCurYearData().otherStaff.find(x => x.id === recordId); if (!box) return;
+      const fallback = `${state.calYear}-01`;
+      box.monthlyAmtPeriods = applyEffectiveRateChange(normalizeRatePeriods(box.monthlyAmtPeriods, Number(box.monthlyAmt || 0), fallback), effective, amount, Number(box.monthlyAmt || 0), fallback);
+      box.monthlyAmt = amount;
+      saveLocal(); renderOtherStaff(); queueOtherStaffCloudSync();
+    }
+    closeChangeAmountModal();
   }
 
   function parseYearMonthFromDateStr(dStr) {
@@ -2206,12 +2808,9 @@
   }
 
   function getPaidAmountForYearMonth(st, yrKey, mIdx) {
+    if (String(yrKey) === String(state.calYear)) return Number(st.months?.[mIdx]?.paid || 0);
     const yrRec = findStudentRecordAcrossYears(st, String(yrKey));
-    const source = yrRec || st;
-    if (String(yrKey) === String(state.calYear)) {
-      return Number(st.months?.[mIdx]?.paid ?? source.months?.[mIdx]?.paid ?? 0);
-    }
-    return Number(source.months?.[mIdx]?.paid ?? 0);
+    return yrRec ? Number(yrRec.months?.[mIdx]?.paid || 0) : 0;
   }
 
   function isTransportActiveForMonth(st, yrNum, mIdx) {
@@ -2221,26 +2820,109 @@
     return st.transportPeriods.some(p => p && String(p.start || "") <= key && (!p.end || String(p.end) >= key));
   }
   function getMonthlyChargeForMonth(st, yrNum, mIdx) {
-    return Number(st.monthlyFee || 0) + (isTransportActiveForMonth(st, yrNum, mIdx) ? Number(st.transportFee || 0) : 0);
+    const admYM = String(st.admDate || "").slice(0, 7);
+    const monthlyStartYM = /^\d{4}-(0[1-9]|1[0-2])$/.test(admYM) ? admYM : `${Number(yrNum)}-01`;
+    const monthlyRate = resolveRateForMonth(
+      st.monthlyFeePeriods, yrNum, mIdx, st.monthlyFee, monthlyStartYM
+    );
+    const transportRate = resolveRateForMonth(
+      st.transportFeePeriods, yrNum, mIdx, st.transportFee, monthlyStartYM
+    );
+    return monthlyRate + (isTransportActiveForMonth(st, yrNum, mIdx) ? transportRate : 0);
   }
+  function isValidTransportMonth(value) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(value || ""))) return false;
+    return true;
+  }
+
   function manageTransportHistory(id) {
     const st = getCurYearData().students.find(x => x.id === id);
     if (!st) return;
-    const periods = Array.isArray(st.transportPeriods) ? st.transportPeriods : [];
-    const hint = periods.map((p,i)=>`${i+1}. ${p.start || "?"} → ${p.end || "Active"}`).join("\n") || "No history saved";
-    const start = prompt(`Transport active periods (YYYY-MM). Current:\n${hint}\n\nEnter a new start month (YYYY-MM):`, "");
-    if (!start) return;
-    if (!/^\d{4}-\d{2}$/.test(start)) { alert("Use YYYY-MM format."); return; }
-    const end = prompt("End month YYYY-MM (blank means currently active):", "");
-    if (end && !/^\d{4}-\d{2}$/.test(end)) { alert("Use YYYY-MM format."); return; }
-    if (end && end < start) { alert("End month cannot be before start month."); return; }
-    st.transportPeriods = periods.concat([{start, end: end || null}]); st.hasTransport = true;
-    saveLocal(); renderAll(); upsertStudentToSupabase(st);
+
+    const periods = Array.isArray(st.transportPeriods)
+      ? st.transportPeriods.map(p => ({ start: p.start || "", end: p.end || null }))
+      : [];
+    const hint = periods.map((p, i) => `${i + 1}. ${p.start || "?"} → ${p.end || "Active"}`).join("\n")
+      || (st.hasTransport ? "Transport is active (older record; no period history saved)." : "No history saved");
+
+    const action = prompt(
+      `TRANSPORT HISTORY\n${hint}\n\n1 = Add a transport period\n2 = Stop an active transport period\n0 = Cancel`,
+      "2"
+    );
+    if (action === null || action === "0" || action.trim() === "") return;
+
+    if (action.trim() === "2") {
+      let activeIndex = -1;
+      for (let i = periods.length - 1; i >= 0; i--) {
+        if (!periods[i].end) { activeIndex = i; break; }
+      }
+
+      if (activeIndex === -1 && !periods.length && st.hasTransport) {
+        let legacyStart = "";
+        if (st.admDate && /^\d{4}-\d{2}/.test(st.admDate)) {
+          legacyStart = st.admDate.slice(0, 7);
+        } else {
+          legacyStart = prompt("This older record has no saved transport start month. Enter the month transport originally started (YYYY-MM):", "");
+          if (!legacyStart) return;
+          if (!isValidTransportMonth(legacyStart)) { alert("Enter a valid month in YYYY-MM format."); return; }
+        }
+        periods.push({ start: legacyStart, end: null });
+        activeIndex = periods.length - 1;
+      }
+
+      if (activeIndex === -1) {
+        alert("There is no active transport period to stop. Add a period first if transport has started again.");
+        return;
+      }
+
+      const active = periods[activeIndex];
+      const end = prompt(
+        `Enter the LAST month the student used transport (YYYY-MM).\nTransport will not be charged after this month.\nActive period starts: ${active.start}`,
+        getTodayStr().slice(0, 7)
+      );
+      if (!end) return;
+      if (!isValidTransportMonth(end)) { alert("Enter a valid month in YYYY-MM format."); return; }
+      if (active.start && end < active.start) { alert("End month cannot be before the transport start month."); return; }
+
+      periods[activeIndex].end = end;
+      st.transportPeriods = periods;
+      const today = new Date();
+      const thisMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+      st.hasTransport = periods.some(p => p.start <= thisMonth && (!p.end || p.end >= thisMonth));
+    } else if (action.trim() === "1") {
+      const start = prompt(
+        "Enter the month from which transport is starting again (YYYY-MM).\nThe gap after the previous stop month will remain transport-free automatically.",
+        getTodayStr().slice(0, 7)
+      );
+      if (!start) return;
+      if (!isValidTransportMonth(start)) { alert("Enter a valid month in YYYY-MM format."); return; }
+      // A restarted period is open-ended. The previous period's saved end month
+      // already defines the gap, so do not ask the user for another end month.
+      const overlaps = periods.some(p => {
+        const pStart = p.start || "0000-01";
+        const pEnd = p.end || "9999-12";
+        return start <= pEnd && "9999-12" >= pStart;
+      });
+      if (overlaps) { alert("This start month overlaps an existing transport period. Check the saved history first."); return; }
+      periods.push({ start, end: null });
+      periods.sort((a, b) => a.start.localeCompare(b.start));
+      st.transportPeriods = periods;
+      const today = new Date();
+      const thisMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+      st.hasTransport = periods.some(p => p.start <= thisMonth && (!p.end || p.end >= thisMonth));
+    } else {
+      alert("Choose 1, 2, or 0.");
+      return;
+    }
+
+    saveLocal();
+    renderAll();
+    upsertStudentToSupabase(st);
   }
   function calcStudentFee(st) {
     const mFee = Number(st.monthlyFee || 0);
     const tFee = Number(st.transportFee || 0);
-    const perMonth = mFee + (st.hasTransport ? tFee : 0);
+    const perMonth = getMonthlyChargeForMonth(st, Number(state.calYear), Number(state.calMonth));
     const selYr = Number(state.calYear);
     const selMo = Number(state.calMonth);
     const startMo = getAdmissionMonthIndexForYear(st, selYr);
@@ -2262,11 +2944,13 @@
     }
 
     let prevYearDue = 0;
+    let prevYearMonthlyDue = 0;
+    let prevYearExamDue = 0;
     let prevYearMonthsCount = 0;
     let prevYearPaid = 0;
 
     const admYM = parseYearMonthFromDateStr(st.admDate);
-    if (admYM && perMonth > 0) {
+    if (admYM) {
       const startTotalMo = admYM.yr * 12 + admYM.mo;
       const endPrevTotalMo = selYr * 12 - 1;
       for (let tMo = startTotalMo; tMo <= endPrevTotalMo; tMo++) {
@@ -2278,11 +2962,42 @@
           const charge = getMonthlyChargeForMonth(st, y, m);
           prevYearPaid += paidAmt;
           if (charge > 0 && paidAmt < charge) {
-            prevYearDue += (charge - paidAmt);
+            const monthArrear = charge - paidAmt;
+            prevYearMonthlyDue += monthArrear;
+            prevYearDue += monthArrear;
             prevYearMonthsCount++;
           }
         }
       }
+    }
+
+    // Earlier-year exam arrears: use saved year records where available.
+    let foundPriorYearStoreExam = false;
+    Object.keys(state.yearStore || {}).forEach(yKey => {
+      if (Number(yKey) >= selYr) return;
+      const oldStudent = (state.yearStore[yKey]?.students || []).find(x => x && x.id === st.id);
+      if (!oldStudent) return;
+      // Presence of a saved year record is authoritative, including when all
+      // exams were paid. Do not estimate and add the same annual fee again.
+      foundPriorYearStoreExam = true;
+      examKeys.forEach(ek => {
+        const examArrear = Math.max(0, getExamSet(oldStudent, ek, Number(yKey)) - getExamPaid(oldStudent, ek));
+        if (examArrear > 0) foundPriorYearStoreExam = true;
+        prevYearExamDue += examArrear;
+        prevYearDue += examArrear;
+      });
+    });
+
+    // If no earlier-year snapshot exists, estimate those years from this
+    // student's configured annual exam fees, starting only after admission.
+    const priorYearsCount = admYM && admYM.yr < selYr ? (selYr - admYM.yr) : 0;
+    if (!foundPriorYearStoreExam && priorYearsCount > 0) {
+      const currentExamSet = examKeys.reduce((sum, ek) => sum + getExamSet(st, ek), 0);
+      const currentExamPaid = examKeys.reduce((sum, ek) => sum + getExamPaid(st, ek), 0);
+      const perYearExamDue = Math.max(0, currentExamSet - currentExamPaid);
+      const estimatedPriorExamDue = perYearExamDue * priorYearsCount;
+      prevYearExamDue += estimatedPriorExamDue;
+      prevYearDue += estimatedPriorExamDue;
     }
 
     const ex1Set = getExamSet(st, "ex1"), ex1Paid = getExamPaid(st, "ex1");
@@ -2297,8 +3012,9 @@
       Math.max(0, ex3Set - ex3Paid);
 
     const paidTotal = monthPaid + examPaidTotal;
+    const currentDue = monthDue + examDueTotal;
     const monthAndYearDue = monthDue + prevYearDue;
-    const dueTotal = monthAndYearDue + examDueTotal;
+    const dueTotal = prevYearDue + currentDue;
     const totalMonthsBadge = dueMonthsCount + prevYearMonthsCount;
     const annualExpected = Array.from({length:12}, (_,m)=> (m >= startMo ? getMonthlyChargeForMonth(st, selYr, m) : 0)).reduce((a,b)=>a+b,0) + examSetTotal;
     const annualWithArrears = annualExpected + prevYearDue;
@@ -2310,6 +3026,8 @@
       monthDue,
       dueMonthsCount,
       prevYearDue,
+      prevYearMonthlyDue,
+      prevYearExamDue,
       prevYearMonthsCount,
       prevYearPaid,
       totalMonthsBadge,
@@ -2317,6 +3035,7 @@
       examPaidTotal,
       examDueTotal,
       paidTotal,
+      currentDue,
       monthAndYearDue,
       dueTotal,
       annualExpected,
@@ -2335,20 +3054,27 @@
     const st = yrData.students.find(s => s.id === stuId);
     if (!st) return;
     const inp = document.getElementById(`m_inp_${stuId}_${mIdx}`);
-    const val = Number(inp ? inp.value : 0);
-    const expectedAmt = getMonthlyChargeForMonth(st, Number(state.calYear), mIdx);
-    if (expectedAmt > 0 && val !== expectedAmt) {
-      alert(isHi
-        ? `अस्वीकृत! इस माह की निर्धारित फीस ₹${expectedAmt.toLocaleString()} है। ठीक ₹${expectedAmt.toLocaleString()} डालने पर ही जमा होगा (कम या ज्यादा नहीं)।`
-        : `Rejected! Exact monthly fee for ${months[mIdx]} is ₹${expectedAmt.toLocaleString()}. You must enter exactly ₹${expectedAmt.toLocaleString()} (no less, no more).`);
+    const rawVal = inp ? String(inp.value || "").trim() : "";
+    const val = rawVal === "" ? NaN : Number(rawVal);
+    if (!Number.isFinite(val) || val < 0 || !Number.isSafeInteger(val)) {
+      alert(isHi ? "कृपया शून्य या उससे अधिक की सही पूर्ण राशि दर्ज करें।" : "Enter a valid non-negative whole-rupee amount.");
       if (inp) inp.focus();
       return;
     }
-    if (expectedAmt <= 0 && val <= 0) return;
+    const expectedAmt = getMonthlyChargeForMonth(st, Number(state.calYear), mIdx);
+    if (expectedAmt <= 0 || val !== expectedAmt) {
+      alert(expectedAmt <= 0
+        ? (isHi ? "इस माह की फीस निर्धारित नहीं है। पहले फीस सेट करें।" : "No fee is configured for this month. Set the fee first.")
+        : (isHi
+          ? `अस्वीकृत! इस माह की निर्धारित फीस ₹${expectedAmt.toLocaleString()} है। ठीक ₹${expectedAmt.toLocaleString()} डालने पर ही जमा होगा (कम या ज्यादा नहीं)।`
+          : `Rejected! Exact monthly fee for ${months[mIdx]} is ₹${expectedAmt.toLocaleString()}. You must enter exactly ₹${expectedAmt.toLocaleString()} (no less, no more).`));
+      if (inp) inp.focus();
+      return;
+    }
     if (!askConfirm(`Confirm saving ₹${val.toLocaleString()} for ${st.name} (${months[mIdx]})?`)) return;
 
     if (!Array.isArray(st.months)) st.months = makeEmptyMonths();
-    const recordDate = state.colDate || getTodayStr();
+    const recordDate = getTodayStr();
     st.months[mIdx] = {
       paid: val,
       date: val > 0 ? recordDate : "",
@@ -2378,23 +3104,30 @@
     const st = yrData.students.find(s => s.id === stuId);
     if (!st) return;
     const inp = document.getElementById(`ex_inp_${stuId}_${exKey}`);
-    const val = Number(inp ? inp.value : 0);
-    const curSet = getExamSet(st, exKey);
-    if (curSet > 0 && val !== curSet) {
-      alert(isHi
-        ? `अस्वीकृत! इस परीक्षा की निर्धारित फीस ₹${curSet.toLocaleString()} है। ठीक ₹${curSet.toLocaleString()} डालने पर ही जमा होगा (कम या ज्यादा नहीं)।`
-        : `Rejected! Exact exam fee is ₹${curSet.toLocaleString()}. You must enter exactly ₹${curSet.toLocaleString()} (no less, no more).`);
+    const rawVal = inp ? String(inp.value || "").trim() : "";
+    const val = rawVal === "" ? NaN : Number(rawVal);
+    if (!Number.isFinite(val) || val < 0 || !Number.isSafeInteger(val)) {
+      alert(isHi ? "कृपया शून्य या उससे अधिक की सही पूर्ण राशि दर्ज करें।" : "Enter a valid non-negative whole-rupee amount.");
       if (inp) inp.focus();
       return;
     }
-    if (curSet <= 0 && val <= 0) return;
+    const curSet = getExamSet(st, exKey);
+    if (curSet <= 0 || val !== curSet) {
+      alert(curSet <= 0
+        ? (isHi ? "इस परीक्षा की फीस निर्धारित नहीं है। पहले फीस सेट करें।" : "No fee is configured for this exam. Set the fee first.")
+        : (isHi
+          ? `अस्वीकृत! इस परीक्षा की निर्धारित फीस ₹${curSet.toLocaleString()} है। ठीक ₹${curSet.toLocaleString()} डालने पर ही जमा होगा (कम या ज्यादा नहीं)।`
+          : `Rejected! Exact exam fee is ₹${curSet.toLocaleString()}. You must enter exactly ₹${curSet.toLocaleString()} (no less, no more).`));
+      if (inp) inp.focus();
+      return;
+    }
     if (!askConfirm(`Confirm saving exam fee ₹${val.toLocaleString()} for ${st.name}?`)) return;
 
     if (!st.examRecords || typeof st.examRecords !== "object") {
       st.examRecords = makeEmptyExamRecords(st.exams?.ex1 || 0, st.exams?.ex2 || 0, st.exams?.ex3 || 0);
     }
     const curSet2 = getExamSet(st, exKey);
-    const recordDate = state.colDate || getTodayStr();
+    const recordDate = getTodayStr();
     st.examRecords[exKey] = {
       setAmt: curSet2,
       paidAmt: val,
@@ -2435,11 +3168,13 @@
   async function deleteStudentRow(stuId) {
     if (!askConfirm("Delete this student record?")) return;
     const yrData = getCurYearData();
-    yrData.students = yrData.students.filter(s => s.id !== stuId);
+    const st = yrData.students.find(s => s.id === stuId);
+    if (!st) return;
+    // Keep the original student/payment record in storage for historical receipts;
+    // hidden removes the student from active lists and due calculations.
+    st.hidden = true; st.archived = true; st._pending = true;
     if (editingStudentId === stuId) cancelStudentForm();
-    saveLocal();
-    renderAll();
-    await deleteStudentFromSupabase(stuId);
+    saveLocal(); renderAll(); await upsertStudentToSupabase(st);
   }
 
   function renderClassGrid() {
@@ -2496,7 +3231,7 @@
       totDueMoAll += f.totalMonthsBadge;
 
       const mPaidThis = Number(st.months?.[selMo]?.paid || 0);
-      if (selMo >= f.startMo && f.perMonth > 0) monthlyExpectedAll += getMonthlyChargeForMonth(st, Number(state.calYear), selMo);
+      if (selMo >= f.startMo && selMo <= f.maxDueMo && f.perMonth > 0) monthlyExpectedAll += getMonthlyChargeForMonth(st, Number(state.calYear), selMo);
       if (mPaidThis > 0) monthlyPaidSum += mPaidThis;
 
       let stPrevMonthsDue = f.prevYearDue;
@@ -2509,18 +3244,26 @@
       }
       prevMonthsDueSum += stPrevMonthsDue;
 
-      if (st.hasTransport) {
-        gadiStuCount++;
-        let stGadiPaid = 0;
-        for (let m = 0; m < 12; m++) {
-          const mp = Number(st.months?.[m]?.paid || 0);
-          if (mp > 0 && f.perMonth > 0) {
-            stGadiPaid += Math.round((mp * f.tFee) / f.perMonth);
-          }
+      let hasTransportInHistory = false;
+      let stGadiPaid = 0;
+      let stGadiDue = 0;
+      const admissionYM = parseYearMonthFromDateStr(st.admDate);
+      const firstTransportYear = admissionYM ? admissionYM.yr : Number(state.calYear);
+      for (let y = firstTransportYear; y <= Number(state.calYear); y++) {
+        const firstM = y === firstTransportYear && admissionYM ? admissionYM.mo : 0;
+        const lastM = y === Number(state.calYear) ? f.maxDueMo : 11;
+        for (let m = firstM; m <= lastM; m++) {
+          if (!isTransportActiveForMonth(st, y, m)) continue;
+          hasTransportInHistory = true;
+          const charge = getMonthlyChargeForMonth(st, y, m);
+          const paid = getPaidAmountForYearMonth(st, String(y), m);
+          if (paid >= charge && charge > 0) stGadiPaid += f.tFee;
+          else stGadiDue += f.tFee;
         }
-        gadiPaidSum += stGadiPaid;
-        gadiDueSum += Math.max(0, (f.tFee * Math.max(0, f.dueMonthsCount)) - stGadiPaid);
       }
+      if (hasTransportInHistory || st.hasTransport) gadiStuCount++;
+      gadiPaidSum += stGadiPaid;
+      gadiDueSum += stGadiDue;
     });
 
     let curYearOnlyDueSum = 0;
@@ -2571,13 +3314,11 @@
     });
 
     let clsPaidSum = 0;
-    let clsMonthYearDueSum = 0;
-    let clsExamDueSum = 0;
+    let clsGrandDueSum = 0;
     clsAll.forEach(st => {
       const f = calcStudentFee(st);
       clsPaidSum += f.paidTotal;
-      clsMonthYearDueSum += f.monthAndYearDue;
-      clsExamDueSum += f.examDueTotal;
+      clsGrandDueSum += f.dueTotal;
     });
 
     document.getElementById("curClsTitle").textContent = isHi
@@ -2586,9 +3327,11 @@
     document.getElementById("clsSummaryRight").innerHTML =
       `<span class="c-green">${isHi ? "जमा" : "Paid"}: ₹${clsPaidSum.toLocaleString()}</span>` +
       ` <span style="color:#94a3b8;">|</span> ` +
-      `<span class="c-red">${isHi ? "बकाया" : "Due"}: ₹${clsMonthYearDueSum.toLocaleString()}</span>` +
-      ` <span style="color:#94a3b8;">|</span> ` +
-      `<span class="c-amber">${isHi ? "परीक्षा बकाया" : "Exam Due"}: ₹${clsExamDueSum.toLocaleString()}</span>`;
+      `<span class="c-red">${isHi ? "Due" : "Due"}: ₹${clsGrandDueSum.toLocaleString()}</span>`;
+    const totalBox = document.getElementById("classTotalDueBox");
+    if (totalBox) totalBox.innerHTML =
+      `<span class="class-total-due-label">${isHi ? "कुल बकाया (परीक्षा शुल्क सहित)" : "Total Due (Including Exam Fees)"}</span>` +
+      `<strong class="class-total-due-amount">₹${clsGrandDueSum.toLocaleString()}</strong>`;
 
     const tbody = document.getElementById("stuTbody");
     if (!filtered.length) {
@@ -2650,7 +3393,10 @@
       }).join("");
 
       const prevDueCell = f.prevYearDue > 0
-        ? `<strong style="color:#dc2626;">₹${f.prevYearDue.toLocaleString()}</strong><div class="due-tag-sm">+${f.prevYearMonthsCount} ${isHi ? "माह" : "Mo"}</div>`
+        ? `<div style="font-size:12px;line-height:1.4;color:#0f172a;font-weight:800;">${f.prevYearMonthlyDue > 0 ? `₹${f.prevYearMonthlyDue.toLocaleString()} ${isHi ? "माह" : "Mo"}` : ""}</div>` +
+          `${f.prevYearExamDue > 0 ? `<div class="due-plus-ex">+ ₹${f.prevYearExamDue.toLocaleString()} Ex</div>` : ""}` +
+          `<div class="due-total-red-pill">₹${f.prevYearDue.toLocaleString()}</div>` +
+          `<div class="due-tag-sm">+${f.prevYearMonthsCount} ${isHi ? "माह" : "Mo"}</div>`
         : `<span style="color:#64748b;">₹0</span>`;
 
       const gadiBadge = st.hasTransport
@@ -2658,7 +3404,9 @@
         : `<span style="color:#64748b;">${isHi ? "नहीं" : "No"}</span>`;
 
       const hasAnyDue = f.dueTotal > 0;
-      const dueMainStr = `₹${f.monthAndYearDue.toLocaleString()}${f.examDueTotal > 0 ? ` + ₹${f.examDueTotal.toLocaleString()} Ex` : ""}`;
+      const dueMainStr = `<div style="font-size:12px;color:#0f172a;font-weight:800;">₹${f.monthDue.toLocaleString()} ${isHi ? "माह" : "Mo"}</div>` +
+        `${f.examDueTotal > 0 ? `<div class="due-plus-ex">+ ₹${f.examDueTotal.toLocaleString()} Ex</div>` : ""}` +
+        `<div class="due-total-red-pill">₹${f.currentDue.toLocaleString()}</div>`;
 
       return `<tr style="${rowBg}">
         <td><strong>${st.roll || (idx + 1)}</strong></td>
@@ -2669,7 +3417,7 @@
               ${prevBadgeHtml}
               ${(st._pending || (st.months || []).some(m => m && m.pending) || examKeys.some(k => st.examRecords?.[k]?.pending)) ? `<span class="pend-tag-sm">⏳ Pending</span>` : ""}
             </div>
-            <button type="button" class="edit-mini-btn" onclick="openEditStudent('${st.id}')">${editTxt}</button>
+            <div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end;"><button type="button" class="edit-mini-btn" onclick="openEditStudent('${st.id}')">${editTxt}</button><button type="button" class="rate-history-btn" style="margin-top:0;" onclick="openChangeAmountModal('student', '${st.id}')">Change Amount</button></div>
           </div>
           <div style="font-size:10px;color:#475569;margin-top:2px;">
             F: ${st.father || "-"} | M: ${st.mother || "-"}<br>
@@ -2677,7 +3425,7 @@
             Adm: ${st.admDate || "-"}
           </div>
         </td>
-        <td>${gadiBadge}<br><button type="button" class="sm-btn" onclick="manageTransportHistory('${st.id}')">${isHi ? "परिवहन इतिहास" : "Transport history"}</button></td>
+        <td>${gadiBadge}<br><button type="button" class="sm-btn" onclick="manageTransportHistory('${st.id}')">${isHi ? "परिवहन अवधि" : "Transport Periods"}</button></td>
         <td><strong>₹${f.perMonth.toLocaleString()}</strong></td>
         ${monthCells}
         ${examCells}
@@ -2685,7 +3433,7 @@
         <td style="background:#f8fafc;"><span class="paid-val-light">₹${f.paidTotal.toLocaleString()}</span></td>
         <td>
           <div class="due-tap-trigger" onclick="openStudentDueBreakdown('${st.id}')" title="${isHi ? "साल-वार बकाया देखने के लिए क्लिक करें" : "Tap to view year-wise due details"}">
-            <strong style="color:${hasAnyDue ? "#dc2626" : "#15803d"};">${dueMainStr}</strong>
+            <div style="color:${hasAnyDue ? "#dc2626" : "#15803d"};display:flex;flex-direction:column;align-items:center;">${dueMainStr}</div>
             ${f.totalMonthsBadge > 0 ? `<div class="due-tag-sm">${f.totalMonthsBadge} ${isHi ? "माह" : "Mo"}</div>` : ""}
           </div>
         </td>
@@ -2800,16 +3548,18 @@
   }
 
   function getSalPaidForYearMonth(sal, yrKey, mIdx) {
+    if (String(yrKey) === String(state.calYear)) return Number(sal.months?.[mIdx]?.paid || 0);
     const yrRec = findSalRecordAcrossYears(sal, String(yrKey));
-    const source = yrRec || sal;
-    if (String(yrKey) === String(state.calYear)) {
-      return Number(sal.months?.[mIdx]?.paid ?? source.months?.[mIdx]?.paid ?? 0);
-    }
-    return Number(source.months?.[mIdx]?.paid ?? 0);
+    return yrRec ? Number(yrRec.months?.[mIdx]?.paid || 0) : 0;
+  }
+
+  function getSalaryRateForMonth(sal, yrNum, mIdx) {
+    const startYM = String(sal.startDate || "").slice(0, 7) || `${yrNum}-01`;
+    return resolveRateForMonth(sal.monthlySalPeriods, yrNum, mIdx, sal.monthlySal, startYM);
   }
 
   function calcTeacherSalary(sal) {
-    const mSal = Number(sal.monthlySal || 0);
+    const mSal = getSalaryRateForMonth(sal, Number(state.calYear), Number(state.calMonth));
     const selYr = Number(state.calYear);
     const startMo = getSalStartMonthIndexForYear(sal, selYr);
     const maxDueMo = getMaxBillableMonthIndexForYear(selYr, Number(state.calMonth));
@@ -2820,10 +3570,11 @@
 
     for (let i = 0; i < 12; i++) {
       const p = Number(sal.months?.[i]?.paid || 0);
+      const monthRate = getSalaryRateForMonth(sal, selYr, i);
       monthPaid += p;
-      const isDueM = (i >= startMo) && (i <= maxDueMo) && (mSal > 0) && (p < mSal);
+      const isDueM = (i >= startMo) && (i <= maxDueMo) && (monthRate > 0) && (p < monthRate);
       if (isDueM) {
-        monthDue += (mSal - p);
+        monthDue += (monthRate - p);
         curDueMonthsCount++;
       }
     }
@@ -2831,7 +3582,7 @@
     let prevYearDue = 0;
     let prevYearMonthsCount = 0;
     const joinYM = parseYearMonthFromDateStr(sal.startDate);
-    if (joinYM && mSal > 0) {
+    if (joinYM) {
       const startTotalMo = joinYM.yr * 12 + joinYM.mo;
       const endPrevTotalMo = selYr * 12 - 1;
       for (let tMo = startTotalMo; tMo <= endPrevTotalMo; tMo++) {
@@ -2840,8 +3591,9 @@
         const maxMInY = getMaxBillableMonthIndexForYear(y, 11);
         if (m <= maxMInY) {
           const paidAmt = getSalPaidForYearMonth(sal, String(y), m);
-          if (paidAmt < mSal) {
-            prevYearDue += (mSal - paidAmt);
+          const historicalRate = getSalaryRateForMonth(sal, y, m);
+          if (paidAmt < historicalRate) {
+            prevYearDue += (historicalRate - paidAmt);
             prevYearMonthsCount++;
           }
         }
@@ -2899,8 +3651,15 @@
       if (idx !== -1) {
         const old = yrData.salaries[idx];
         const prevB = old.bonusRecords || makeEmptyBonusRecords(0, 0, 0);
+        const salStartYM = String(old.startDate || startDate || `${state.calYear}-01`).slice(0, 7);
+        const salPeriods = normalizeRatePeriods(old.monthlySalPeriods, Number(old.monthlySal || 0), salStartYM);
+        const effectiveSalYM = getTodayStr().slice(0, 7);
+        const updatedSalPeriods = monthlySal !== Number(old.monthlySal || 0)
+          ? applyEffectiveRateChange(salPeriods, effectiveSalYM, monthlySal, Number(old.monthlySal || 0), salStartYM)
+          : salPeriods;
         targetSal = {
           ...old,
+          monthlySalPeriods: updatedSalPeriods,
           teacher,
           subject,
           mobile,
@@ -2925,6 +3684,7 @@
         mobile,
         startDate,
         monthlySal,
+        monthlySalPeriods: normalizeRatePeriods([], monthlySal, (String(startDate || "").slice(0, 7) || `${state.calYear}-01`)),
         bonuses: { b1, b2, b3 },
         months: makeEmptySalMonths(),
         bonusRecords: makeEmptyBonusRecords(b1, b2, b3),
@@ -2947,12 +3707,26 @@
     const val = Math.max(0, Number(inp ? inp.value : 0));
     if (!val) return;
     const mName = months[mIdx] || "";
+    const alreadyPaid = Number(sal.months?.[mIdx]?.paid || 0);
+    const monthRate = getSalaryRateForMonth(sal, Number(state.calYear), mIdx);
+    const remaining = Math.max(0, monthRate - alreadyPaid);
+    if (monthRate > 0 && val > remaining) {
+      alert(`Only ₹${remaining.toLocaleString()} salary remains for ${sal.teacher} (${mName}).`);
+      if (inp) inp.focus();
+      return;
+    }
     if (!askConfirm(`Confirm salary payment of ₹${val.toLocaleString()} for ${sal.teacher} (${mName})?`)) return;
 
     if (!Array.isArray(sal.months)) sal.months = makeEmptySalMonths();
+    const prevMonth = sal.months[mIdx] || { paid: 0, date: "" };
+    const payDate = getTodayStr();
+    const entries = Array.isArray(prevMonth.entries) ? prevMonth.entries.slice() : (alreadyPaid > 0 ? [{ amt: alreadyPaid, date: prevMonth.date || "" }] : []);
+    entries.unshift({ amt: val, date: payDate });
     sal.months[mIdx] = {
-      paid: val,
-      date: state.colDate || getTodayStr(),
+      ...prevMonth,
+      paid: alreadyPaid + val,
+      date: payDate,
+      entries,
       pending: true
     };
     saveLocal();
@@ -2967,7 +3741,7 @@
     if (!askConfirm(`Do you want to edit ${sal.teacher}'s salary for ${months[mIdx]}?`)) return;
 
     if (!Array.isArray(sal.months)) sal.months = makeEmptySalMonths();
-    sal.months[mIdx] = { paid: 0, date: "" };
+    sal.months[mIdx] = { paid: 0, date: "", entries: [], pending: true };
     saveLocal();
     renderSalaries();
     await upsertSalaryToSupabase(sal);
@@ -2989,7 +3763,7 @@
     sal.bonusRecords[bKey] = {
       setAmt: curSet,
       paidAmt: val,
-      date: state.colDate || getTodayStr(),
+      date: getTodayStr(),
       pending: true
     };
     saveLocal();
@@ -3109,18 +3883,21 @@
       const monthCells = Array.from({ length: 12 }, (_, mIdx) => {
         const mObj = sal.months?.[mIdx] || { paid: 0, date: "" };
         const pVal = Number(mObj.paid || 0);
-        const isDueM = (mIdx >= c.startMo) && (mIdx <= c.maxDueMo) && (c.mSal > 0) && (pVal < c.mSal);
+        const monthRate = getSalaryRateForMonth(sal, Number(state.calYear), mIdx);
+        const isDueM = (mIdx >= c.startMo) && (mIdx <= c.maxDueMo) && (monthRate > 0) && (pVal < monthRate);
         const isPendSal = Boolean(mObj.pending);
         const clsName = isPendSal ? "m-pending" : (pVal > 0 ? "m-paid" : (isDueM ? "m-due" : "m-clean"));
         const pendSalHint = isPendSal ? `<div class="pend-tag-sm">⏳ Pending</div>` : "";
         const dueHint = isDueM ? `<div class="due-tag-sm">+ Due ₹${(c.mSal - pVal).toLocaleString()}</div>` : "";
+        const paidHint = pVal > 0 ? `<div style="font-size:10px;font-weight:800;color:#15803d;">Paid: ₹${pVal.toLocaleString()}</div>` : "";
         const dtHint = pVal > 0 && mObj.date ? `<div class="dt-lbl">${mObj.date}</div>` : "";
+        const entryHint = Array.isArray(mObj.entries) && mObj.entries.length > 1 ? `<div style="font-size:9px;color:#475569;">${mObj.entries.length} payments</div>` : "";
         return `<td class="${clsName}">
-          <input type="number" class="amt-inp" id="sal_inp_${sal.id}_${mIdx}" value="${pVal || ""}" placeholder="₹">
+          <input type="number" class="amt-inp" id="sal_inp_${sal.id}_${mIdx}" value="" placeholder="₹">
           <br>
           <button type="button" class="sm-btn sm-save" onclick="saveSalMonth('${sal.id}', ${mIdx})">${saveTxt}</button>
           <button type="button" class="sm-btn sm-clear" onclick="clearSalMonth('${sal.id}', ${mIdx})">${editTxt}</button>
-          ${pendSalHint}${dueHint}${dtHint}
+          ${paidHint}${pendSalHint}${dueHint}${dtHint}${entryHint}
         </td>`;
       }).join("");
 
@@ -3154,7 +3931,7 @@
               <strong>${sal.teacher}</strong>
               ${prevBadgeHtml}
             </div>
-            <button type="button" class="edit-mini-btn" onclick="openEditSal('${sal.id}')">${editTxt}</button>
+            <div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end;"><button type="button" class="edit-mini-btn" onclick="openEditSal('${sal.id}')">${editTxt}</button><button type="button" class="rate-history-btn" style="margin-top:0;" onclick="openChangeAmountModal('teacher', '${sal.id}')">Change Amount</button></div>
           </div>
           <div style="font-size:10px;color:#475569;margin-top:2px;">
             Sub: ${sal.subject || "-"} | Mob: ${sal.mobile || "-"}<br>
@@ -3175,6 +3952,36 @@
         </td>
       </tr>`;
     }).join("");
+  }
+
+  function getOtherStaffCloudSnapshot() {
+    const out = {};
+    Object.keys(state.yearStore || {}).forEach(y => {
+      out[String(y)] = Array.isArray(state.yearStore[y]?.otherStaff) ? JSON.parse(JSON.stringify(state.yearStore[y].otherStaff)) : [];
+    });
+    return out;
+  }
+
+  function queueOtherStaffCloudSync() {
+    const op = { type: "other_upsert", id: "other_staff", data: getOtherStaffCloudSnapshot() };
+    enqueuePendingOp(op);
+    if (typeof navigator === "undefined" || navigator.onLine !== false) flushPendingQueue();
+  }
+
+  async function pushOtherStaffDirect(otherStaffByYear, schoolCode = state.school.code) {
+    const code = String(schoolCode || "").trim().toUpperCase();
+    if (!sbClient || !code || (typeof navigator !== "undefined" && navigator.onLine === false)) return false;
+    try {
+      const { data: row, error: readError } = await sbClient.from("schools").select("school_data").eq("school_code", code).maybeSingle();
+      if (readError || !row) return false;
+      const schoolData = { ...(row.school_data || {}), otherStaffByYear: otherStaffByYear || {} };
+      const { error } = await sbClient.from("schools").update({ school_data: schoolData, updated_at: new Date().toISOString() }).eq("school_code", code);
+      if (error) return false;
+      setSyncText("Other Staff synced to Supabase (" + code + ")");
+      return true;
+    } catch (e) {
+      return false;
+    }
   }
 
   function toggleAddOtherBoxForm() {
@@ -3208,6 +4015,7 @@
       name,
       work,
       monthlyAmt,
+      monthlyAmtPeriods: normalizeRatePeriods([], monthlyAmt, `${state.calYear}-01`),
       totalPaid: 0,
       entries: []
     };
@@ -3216,6 +4024,7 @@
     saveLocal();
     cancelOtherBoxForm();
     renderOtherStaff();
+    queueOtherStaffCloudSync();
   }
 
   function toggleOpenOtherBox(boxId) {
@@ -3243,6 +4052,7 @@
     });
     saveLocal();
     renderOtherStaff();
+    queueOtherStaffCloudSync();
   }
 
   function clearOtherPayments(boxId) {
@@ -3254,6 +4064,7 @@
     box.entries = [];
     saveLocal();
     renderOtherStaff();
+    queueOtherStaffCloudSync();
   }
 
   function deleteOtherBox(boxId) {
@@ -3263,6 +4074,7 @@
     if (openOtherBoxId === boxId) openOtherBoxId = null;
     saveLocal();
     renderOtherStaff();
+    queueOtherStaffCloudSync();
   }
 
   function renderOtherStaff() {
@@ -3280,7 +4092,7 @@
     grid.innerHTML = list.map(box => {
       const isOpen = openOtherBoxId === box.id;
       const paidVal = Number(box.totalPaid || 0);
-      const mAmt = Number(box.monthlyAmt || 0);
+      const mAmt = resolveRateForMonth(box.monthlyAmtPeriods, Number(state.calYear), Number(state.calMonth), box.monthlyAmt, `${state.calYear}-01`);
       const logHtml = (box.entries || []).length
         ? (box.entries || []).map(e => `<div>+ ₹${Number(e.amt || 0).toLocaleString()} (${e.date || ""})${e.note ? ` - ${e.note}` : ""}</div>`).join("")
         : `<div style="color:#64748b;">${isHi ? "कोई भुगतान दर्ज नहीं" : "No payments added yet"}</div>`;
@@ -3297,6 +4109,7 @@
           </div>
           <div style="display:flex;gap:4px;">
             <button type="button" class="btn b-blue" style="padding:4px 8px;font-size:11px;" onclick="toggleOpenOtherBox('${box.id}')">${isOpen ? (isHi ? "बंद" : "Close") : (isHi ? "खोलें" : "Open")}</button>
+            <button type="button" class="rate-history-btn" style="margin-top:0;padding:5px 7px;font-size:10px;" onclick="openChangeAmountModal('other', '${box.id}')">Change Amount</button>
             <button type="button" class="btn b-red" style="padding:4px 7px;font-size:11px;" onclick="deleteOtherBox('${box.id}')">✕</button>
           </div>
         </div>
@@ -3325,7 +4138,8 @@
       title: title || "Notice",
       target,
       msg,
-      date: state.colDate || getTodayStr(),
+      date: getTodayStr(),
+      yearKey: String(state.calYear),
       _pending: true
     };
     yrData.notices.unshift(item);
@@ -3348,6 +4162,17 @@
   function renderNotices() {
     const isHi = state.lang === "hi";
     const yrData = getCurYearData();
+    const today = new Date(getTodayStr() + "T00:00:00");
+    Object.keys(state.yearStore || {}).forEach(yKey => {
+      const notices = state.yearStore[yKey]?.notices || [];
+      const expired = notices.filter(n => { if (!n.date) return false; const posted = new Date(n.date + "T00:00:00"); return !isNaN(posted.getTime()) && Math.floor((today - posted) / 86400000) >= 30; });
+      if (expired.length) {
+        const ids = new Set(expired.map(n=>n.id));
+        state.yearStore[yKey].notices = notices.filter(n=>!ids.has(n.id));
+        expired.forEach(n=>deleteNoticeFromSupabase(n.id));
+        saveLocal();
+      }
+    });
     const list = yrData.notices || [];
     const cont = document.getElementById("notList");
     if (!list.length) {
@@ -3527,6 +4352,133 @@
         ${chipsHtml}
       </div>`;
     }).join("");
+  }
+
+  function updateReportPeriodControls() {
+    const type = document.getElementById("repPeriod").value;
+    document.getElementById("repMonthWrap").classList.toggle("hide", type !== "monthly");
+    document.getElementById("repQuarterWrap").classList.toggle("hide", type !== "quarterly");
+  }
+
+  function reportDateRange() {
+    const type = document.getElementById("repPeriod").value;
+    const year = Number(document.getElementById("repYear").value || state.calYear);
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new Error("कृपया सही वर्ष चुनें।");
+    let startMonth = 0, endMonth = 11, label = `Year ${year}`;
+    if (type === "monthly") { startMonth = endMonth = Number(document.getElementById("repMonth").value); label = `${months[startMonth]} ${year}`; }
+    if (type === "quarterly") { const q = Number(document.getElementById("repQuarter").value); startMonth = (q-1)*3; endMonth = startMonth+2; label = `Quarter ${q} (${months[startMonth]}–${months[endMonth]}) ${year}`; }
+    const start = `${year}-${String(startMonth+1).padStart(2,"0")}-01`;
+    const lastDay = new Date(year, endMonth+1, 0).getDate();
+    const end = `${year}-${String(endMonth+1).padStart(2,"0")}-${String(lastDay).padStart(2,"0")}`;
+    return { start, end, year, label, type };
+  }
+
+  function safeReportText(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  }
+
+  function collectAccountsRows(start, end) {
+    const students = [], teachers = [], otherStaff = [];
+    Object.keys(state.yearStore || {}).sort().forEach(yearKey => {
+      const yd = state.yearStore[yearKey] || {};
+      (yd.students || []).forEach(st => {
+        (st.months || []).forEach((m, idx) => {
+          if (Number(m?.paid || 0) > 0 && m.date >= start && m.date <= end) students.push({date:m.date, name:st.name || "-", roll:st.roll || st.rollNo || "-", cls:st.cls || "-", detail:`${months[idx] || "Monthly"} Fee`, amount:Number(m.paid), year:yearKey});
+        });
+        examKeys.forEach((key, idx) => { const r=st.examRecords?.[key]; if (Number(r?.paidAmt || 0)>0 && r.date>=start && r.date<=end) students.push({date:r.date,name:st.name||"-",roll:st.roll||st.rollNo||"-",cls:st.cls||"-",detail:`Exam Fee ${idx+1}`,amount:Number(r.paidAmt),year:yearKey}); });
+      });
+      (yd.salaries || []).forEach(sal => {
+        (sal.months || []).forEach((m, idx) => {
+          const entries = Array.isArray(m?.entries) ? m.entries : (Number(m?.paid||0)>0 && m?.date ? [{amt:m.paid,date:m.date}] : []);
+          entries.forEach(e => { if (Number(e?.amt||0)>0 && e.date>=start && e.date<=end) teachers.push({date:e.date,name:sal.teacher||"-",role:sal.subject||"Teacher",detail:`${months[idx]||"Salary"} Salary`,amount:Number(e.amt),year:yearKey}); });
+        });
+        Object.entries(sal.bonusRecords || {}).forEach(([bonusKey, bonus]) => {
+          if (Number(bonus?.paidAmt||0)>0 && bonus.date>=start && bonus.date<=end) teachers.push({date:bonus.date,name:sal.teacher||"-",role:sal.subject||"Teacher",detail:`${bonusKey.toUpperCase()} Bonus`,amount:Number(bonus.paidAmt),year:yearKey});
+        });
+      });
+      (yd.otherStaff || []).forEach(box => (box.entries || []).forEach(e => { if (Number(e?.amt||0)>0 && e.date>=start && e.date<=end) otherStaff.push({date:e.date,name:box.name||"-",role:box.work||"-",detail:e.note||"Other Staff Payment",amount:Number(e.amt),year:yearKey}); }));
+    });
+    const sort = (a,b) => String(a.date).localeCompare(String(b.date));
+    students.sort(sort); teachers.sort(sort); otherStaff.sort(sort);
+    return {students, teachers, otherStaff};
+  }
+
+  function moneyTotal(rows) { return rows.reduce((sum,row)=>sum+Number(row.amount||0),0); }
+  function reportTable(title, rows, columns) {
+    const total = moneyTotal(rows);
+    const head = columns.map(c=>`<th>${safeReportText(c.label)}</th>`).join("");
+    const body = rows.length ? rows.map(row=>`<tr>${columns.map(c=>`<td>${c.key==="amount" ? `₹${Number(row[c.key]||0).toLocaleString("en-IN")}` : safeReportText(row[c.key] || "-")}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${columns.length}">इस अवधि में कोई रिकॉर्ड नहीं मिला।</td></tr>`;
+    return `<h3 style="margin:18px 0 7px;color:#1e3a8a;">${title} — कुल ₹${total.toLocaleString("en-IN")}</h3><table style="width:100%;border-collapse:collapse;font-size:11px;min-width:0;"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  }
+
+  function generateAccountsReport() {
+    try {
+      const range = reportDateRange();
+      const rows = collectAccountsRows(range.start, range.end);
+      const studentTotal=moneyTotal(rows.students), teacherTotal=moneyTotal(rows.teachers), otherTotal=moneyTotal(rows.otherStaff);
+      const grand = studentTotal-teacherTotal-otherTotal;
+      const school = state.school || {};
+      const html = `<div id="printableAccountsReport" style="background:#fff;color:#111827;padding:8px;"><div style="text-align:center;border-bottom:2px solid #1e3a8a;padding-bottom:10px;"><h2>${safeReportText(school.name||"School Accounts Report")}</h2><div>${safeReportText(school.code||"")} | ${safeReportText(school.dist||"")}</div><h3 style="margin-top:8px;">${safeReportText(range.label)} — Detailed Accounts</h3><div style="font-size:11px;">Period: ${range.start} to ${range.end} | Generated: ${getTodayStr()}</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;"><div><b>Student Fee Received:</b> ₹${studentTotal.toLocaleString("en-IN")}</div><div><b>Teacher Salary Paid:</b> ₹${teacherTotal.toLocaleString("en-IN")}</div><div><b>Other Staff Paid:</b> ₹${otherTotal.toLocaleString("en-IN")}</div><div><b>Net (received − listed payments):</b> ₹${grand.toLocaleString("en-IN")}</div></div>${reportTable("Student Fee Collection",rows.students,[{key:"date",label:"Payment Date"},{key:"name",label:"Student Name"},{key:"roll",label:"Roll No."},{key:"cls",label:"Class"},{key:"detail",label:"Fee / Month"},{key:"amount",label:"Received"}])}${reportTable("Teacher Salary Payments",rows.teachers,[{key:"date",label:"Payment Date"},{key:"name",label:"Teacher"},{key:"role",label:"Subject"},{key:"detail",label:"Month"},{key:"amount",label:"Paid"}])}${reportTable("Other Staff Payments",rows.otherStaff,[{key:"date",label:"Payment Date"},{key:"name",label:"Name"},{key:"role",label:"Work"},{key:"detail",label:"Note"},{key:"amount",label:"Paid"}])}<p style="font-size:10px;color:#475569;margin-top:14px;">Note: यह रिपोर्ट पोर्टल में दर्ज भुगतान प्रविष्टियों पर आधारित है। जिन खर्चों/आय को पोर्टल में दर्ज नहीं किया गया है, वे इसमें शामिल नहीं होंगे।</p></div>`;
+      document.getElementById("accountsReportOutput").innerHTML=html;
+      window._lastAccountsReportHtml = html;
+    } catch (e) { alert(e.message || "रिपोर्ट तैयार नहीं हो सकी।"); }
+  }
+
+  function printAccountsReport() {
+    if (!window._lastAccountsReportHtml) generateAccountsReport();
+    if (!window._lastAccountsReportHtml) return;
+    const win=window.open("","_blank");
+    if (!win) { alert("Print window खुल नहीं पाई। कृपया browser में pop-ups allow करें।"); return; }
+    win.document.open();
+    win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>School Accounts Report</title><style>body{font-family:Arial,sans-serif;padding:18px;color:#111}table{width:100%;border-collapse:collapse;margin-bottom:12px}th,td{border:1px solid #cbd5e1;padding:6px;text-align:left}th{background:#eff6ff}h2,h3{margin:8px 0}@page{size:A4 landscape;margin:12mm}</style></head><body>${window._lastAccountsReportHtml}<script>window.onload=()=>window.print();<\/script></body></html>`);
+    win.document.close();
+  }
+
+  function downloadFullBackup() {
+    try {
+      // Never export the Daily PIN or Master PIN. Keep the security settings
+      // out of the portable backup so the file can be stored more safely.
+      const backupState = JSON.parse(JSON.stringify(state));
+      delete backupState.security;
+      const backup = {
+        format:"school-portal-backup",
+        version:2,
+        createdAt:new Date().toISOString(),
+        schoolCode:state.school?.code||"",
+        schoolName:state.school?.name||"",
+        includesSecurityPins:false,
+        state:backupState
+      };
+      const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+      const url=URL.createObjectURL(blob); const a=document.createElement("a");
+      const safeCode=String(state.school?.code||"school").replace(/[^a-z0-9_-]/gi,"_");
+      a.href=url; a.download=`${safeCode}_FULL_BACKUP_${getTodayStr()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+      alert("पूरा डेटा बैकअप डाउनलोड हो रहा है। इसमें Daily PIN और Master PIN शामिल नहीं हैं। इसे Google Drive में सुरक्षित रखें।");
+    } catch(e) { alert("Backup नहीं बन पाया: "+(e.message||e)); }
+  }
+
+  function restoreFullBackup(event) {
+    const file=event.target.files?.[0]; if (!file) return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try {
+        const parsed=JSON.parse(String(reader.result||""));
+        const restored=parsed?.format==="school-portal-backup" ? parsed.state : parsed;
+        if (!restored || typeof restored!=="object" || !restored.yearStore || !restored.school) throw new Error("यह सही School Portal JSON Backup नहीं है।");
+        if (!confirm("चेतावनी: Restore करने पर इस डिवाइस का मौजूदा पोर्टल डेटा बैकअप के डेटा से बदल जाएगा। पहले मौजूदा डेटा का Backup डाउनलोड कर लें। क्या Restore करना है?")) return;
+        // PINs are deliberately not imported from a backup. Preserve this
+        // device's existing PINs; on a new device, keep its locally configured
+        // PINs (or blank setup values) instead of importing any old credentials.
+        const localSecurity = state.security ? {...state.security} : {...createFreshState().security};
+        state={...createFreshState(),...restored,security:localSecurity,isUnlocked:false};
+        if (!saveLocal()) throw new Error("डिवाइस में डेटा सेव नहीं हो पाया। Storage उपलब्ध नहीं है।");
+        renderAll();
+        alert("Backup इस डिवाइस में Restore हो गया। यह Restore स्थानीय डिवाइस पर हुआ है; Supabase cloud database को अपने आप overwrite नहीं किया गया है। आगे cloud sync करते समय दोनों जगह के रिकॉर्ड की जाँच करें।");
+      } catch(e) { alert("Restore असफल: "+(e.message||e)); }
+      finally { event.target.value=""; }
+    };
+    reader.onerror=()=>{alert("Backup file पढ़ी नहीं जा सकी।");event.target.value="";};
+    reader.readAsText(file);
   }
 
   window.addEventListener("online", () => {
