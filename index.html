@@ -675,8 +675,10 @@
       <p style="font-size:12px;color:#475569;line-height:1.5;margin-bottom:10px;">यह बैकअप विद्यार्थियों, फीस, शिक्षक वेतन, अन्य स्टाफ और सभी उपलब्ध वर्षों का डेटा JSON फाइल में डाउनलोड करेगा। Daily PIN और Master PIN इसमें शामिल नहीं होंगे। इसे Google Drive में खुद अपलोड करके रखें। जरूरत पड़ने पर इसी फाइल से Restore कर सकते हैं।</p>
       <div class="row">
         <button type="button" class="btn b-green" onclick="downloadFullBackup()">⬇ Download Complete Backup (JSON)</button>
-        <label class="btn b-blue" for="restoreBackupFile" style="cursor:pointer;">Restore Backup File</label>
+        <label class="btn b-blue" for="restoreBackupFile" style="cursor:pointer;">Restore Backup File (Replace)</label>
         <input type="file" id="restoreBackupFile" accept=".json,application/json" style="display:none" onchange="restoreFullBackup(event)">
+        <label class="btn b-blue" for="mergeBackupFile" style="cursor:pointer;">Merge Backup (Keep Current Data)</label>
+        <input type="file" id="mergeBackupFile" accept=".json,application/json" style="display:none" onchange="mergeFullBackup(event)">
       </div>
       <hr style="border:0;border-top:1px solid #cbd5e1;margin:16px 0;">
       <h3 style="font-size:15px;margin-bottom:6px;">Clean Older Years Data (Optional — Only When Pending is 0)</h3>
@@ -2023,6 +2025,10 @@
     document.getElementById("pNot").classList.toggle("hide", state.curTab !== "not");
     document.getElementById("pOth").classList.toggle("hide", state.curTab !== "oth");
     document.getElementById("pPass").classList.toggle("hide", state.curTab !== "pass");
+    if (state.curTab === "reg") renderTable();
+    if (state.curTab === "sal") renderSalaries();
+    if (state.curTab === "not") renderNotices();
+    if (state.curTab === "oth") renderOtherStaff();
     if (state.curTab === "pass") renderPassOutSection();
     if (state.curTab === "rep") {
       const y=document.getElementById("repYear"); if (y && !y.value) y.value=state.calYear;
@@ -2293,6 +2299,10 @@
           ok = op.school_code === String(state.school.code || "").trim().toUpperCase() && await pushDeleteNoticeDirect(op.id, op.school_code);
         } else if (op.type === "other_upsert") {
           ok = op.school_code === String(state.school.code || "").trim().toUpperCase() && await pushOtherStaffDirect(op.data, op.school_code);
+        } else if (op.type === "other_merge_upsert") {
+          ok = op.school_code === String(state.school.code || "").trim().toUpperCase() && await pushOtherStaffMergeDirect(op.data, op.school_code);
+        } else if (op.type === "school_notice_merge") {
+          ok = op.school_code === String(state.school.code || "").trim().toUpperCase() && await pushReleasedExamNoticesMergeDirect(op.data, op.school_code);
         }
       } catch (e) {
         ok = false;
@@ -4723,6 +4733,64 @@
     }
   }
 
+  async function pushOtherStaffMergeDirect(incomingByYear, schoolCode = state.school.code) {
+    const code = String(schoolCode || "").trim().toUpperCase();
+    if (!sbClient || !code || (typeof navigator !== "undefined" && navigator.onLine === false)) return false;
+    try {
+      const { data: row, error: readError } = await sbClient.from("schools").select("school_data").eq("school_code", code).maybeSingle();
+      if (readError || !row) return false;
+      const schoolData = { ...(row.school_data || {}) };
+      const cloudMap = schoolData.otherStaffByYear && typeof schoolData.otherStaffByYear === "object" ? schoolData.otherStaffByYear : {};
+      const merged = JSON.parse(JSON.stringify(cloudMap));
+      Object.keys(incomingByYear || {}).forEach(y => {
+        if (!Array.isArray(merged[y])) merged[y] = [];
+        const seenIds = new Set(merged[y].map(x => x && x.id).filter(Boolean).map(String));
+        const seenNames = new Set(merged[y].map(x => String(x?.name || "").trim().toLowerCase()).filter(Boolean));
+        (Array.isArray(incomingByYear[y]) ? incomingByYear[y] : []).forEach(item => {
+          if (!item || typeof item !== "object") return;
+          const id = item.id ? String(item.id) : "";
+          const name = String(item.name || "").trim().toLowerCase();
+          if ((id && seenIds.has(id)) || (!id && name && seenNames.has(name))) return;
+          merged[y].push(JSON.parse(JSON.stringify(item)));
+          if (id) seenIds.add(id);
+          if (name) seenNames.add(name);
+        });
+      });
+      schoolData.otherStaffByYear = merged;
+      const { error } = await sbClient.from("schools").update({ school_data: schoolData, updated_at: new Date().toISOString() }).eq("school_code", code);
+      if (error) return false;
+      setSyncText("Synced (" + code + ")");
+      return true;
+    } catch (e) { return false; }
+  }
+
+  async function pushReleasedExamNoticesMergeDirect(incomingNotices, schoolCode = state.school.code) {
+    const code = String(schoolCode || "").trim().toUpperCase();
+    if (!sbClient || !code || (typeof navigator !== "undefined" && navigator.onLine === false)) return false;
+    try {
+      const { data: row, error: readError } = await sbClient.from("schools").select("school_data").eq("school_code", code).maybeSingle();
+      if (readError || !row) return false;
+      const schoolData = { ...(row.school_data || {}) };
+      const cloudNotices = schoolData.releasedExamNotices && typeof schoolData.releasedExamNotices === "object" ? schoolData.releasedExamNotices : {};
+      const merged = JSON.parse(JSON.stringify(cloudNotices));
+      Object.keys(incomingNotices || {}).forEach(year => {
+        const incoming = incomingNotices[year];
+        if (!incoming || typeof incoming !== "object") return;
+        if (!merged[year] || typeof merged[year] !== "object") merged[year] = {};
+        Object.keys(incoming).forEach(key => {
+          if (!Object.prototype.hasOwnProperty.call(merged[year], key) || merged[year][key] == null) {
+            merged[year][key] = JSON.parse(JSON.stringify(incoming[key]));
+          }
+        });
+      });
+      schoolData.releasedExamNotices = merged;
+      const { error } = await sbClient.from("schools").update({ school_data: schoolData, updated_at: new Date().toISOString() }).eq("school_code", code);
+      if (error) return false;
+      setSyncText("Synced (" + code + ")");
+      return true;
+    } catch (e) { return false; }
+  }
+
   function toggleAddOtherBoxForm() {
     const panel = document.getElementById("addOtherBoxPanel");
     const willOpen = panel.classList.contains("hide");
@@ -5276,10 +5344,9 @@
     renderClassGrid();
     renderStats();
     renderDailyCollection();
-    renderTable();
-    renderSalaries();
-    renderNotices();
-    renderOtherStaff();
+    if (state.curTab === "sal") renderSalaries();
+    if (state.curTab === "not") renderNotices();
+    if (state.curTab === "oth") renderOtherStaff();
     renderPendingBadge();
     scheduleBackgroundWarmup();
   }
@@ -5502,6 +5569,114 @@
       a.href=url; a.download=`${safeCode}_FULL_BACKUP_${getTodayStr()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500);
       alert("पूरा डेटा बैकअप डाउनलोड हो रहा है। इसमें Daily PIN और Master PIN शामिल नहीं हैं। इसे Google Drive में सुरक्षित रखें।");
     } catch(e) { alert("Backup नहीं बन पाया: "+(e.message||e)); }
+  }
+
+  function mergeBackupYearStoreIntoCurrent(currentYearStore, backupYearStore) {
+    const merged = JSON.parse(JSON.stringify(currentYearStore || {}));
+    const stats = { years: 0, students: 0, salaries: 0, notices: 0, otherStaff: 0 };
+    const kinds = [ ["students", "students"], ["salaries", "salaries"], ["notices", "notices"], ["otherStaff", "otherStaff"] ];
+    Object.keys(backupYearStore || {}).forEach(year => {
+      const src = backupYearStore[year];
+      if (!src || typeof src !== "object") return;
+      if (!merged[year] || typeof merged[year] !== "object") {
+        merged[year] = { students: [], salaries: [], notices: [], otherStaff: [] };
+        stats.years++;
+      }
+      kinds.forEach(([key, statKey]) => {
+        if (!Array.isArray(merged[year][key])) merged[year][key] = [];
+        const target = merged[year][key];
+        const ids = new Set(target.map(x => x?.id).filter(Boolean).map(String));
+        const names = new Set(key === "otherStaff" ? target.map(x => String(x?.name || "").trim().toLowerCase()).filter(Boolean) : []);
+        const anonymous = new Set(target.filter(x => !x?.id).map(x => JSON.stringify(x)));
+        (Array.isArray(src[key]) ? src[key] : []).forEach(item => {
+          if (!item || typeof item !== "object") return;
+          const id = item.id ? String(item.id) : "";
+          const name = key === "otherStaff" ? String(item.name || "").trim().toLowerCase() : "";
+          const fingerprint = JSON.stringify(item);
+          const duplicate = id ? ids.has(id) : ((key === "otherStaff" && name && names.has(name)) || anonymous.has(fingerprint));
+          if (duplicate) return;
+          target.push(JSON.parse(JSON.stringify(item)));
+          if (id) ids.add(id);
+          if (name) names.add(name);
+          if (!id) anonymous.add(fingerprint);
+          stats[statKey]++;
+        });
+      });
+    });
+    return { yearStore: merged, stats };
+  }
+
+  function mergeFullBackup(event) {
+    const file = event.target.files?.[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const previousState = state;
+      try {
+        const parsed = JSON.parse(String(reader.result || ""));
+        const backup = parsed?.format === "school-portal-backup" ? parsed : { state: parsed, schoolCode: parsed?.school?.code };
+        const restored = backup.state;
+        if (!restored || typeof restored !== "object" || !restored.yearStore || typeof restored.yearStore !== "object" || !restored.school) throw new Error("यह सही School Portal JSON Backup नहीं है।");
+        const currentCode = String(state.school?.code || "").trim().toUpperCase();
+        const backupCode = String(backup.schoolCode || restored.school?.code || "").trim().toUpperCase();
+        const embeddedCode = String(restored.school?.code || "").trim().toUpperCase();
+        if (!currentCode || !backupCode || currentCode !== backupCode || (embeddedCode && embeddedCode !== currentCode)) throw new Error("School Code मेल नहीं खाता। इस Backup को Merge नहीं किया गया।");
+        const result = mergeBackupYearStoreIntoCurrent(state.yearStore, restored.yearStore);
+        const changedYears = Object.keys(restored.yearStore || {}).filter(y => {
+          const before = state.yearStore?.[y] || {};
+          const after = result.yearStore?.[y] || {};
+          return ["students", "salaries", "notices", "otherStaff"].some(k => (after[k] || []).length > (before[k] || []).length);
+        });
+        const noticeMap = JSON.parse(JSON.stringify(state.school?.releasedExamNotices || {}));
+        Object.keys(restored.school?.releasedExamNotices || {}).forEach(y => {
+          const incoming = restored.school.releasedExamNotices[y];
+          if (!incoming || typeof incoming !== "object") return;
+          if (!noticeMap[y] || typeof noticeMap[y] !== "object") noticeMap[y] = {};
+          Object.keys(incoming).forEach(key => {
+            if (!Object.prototype.hasOwnProperty.call(noticeMap[y], key) || noticeMap[y][key] == null) {
+              noticeMap[y][key] = JSON.parse(JSON.stringify(incoming[key]));
+            }
+          });
+        });
+        const noticeChanged = JSON.stringify(noticeMap) !== JSON.stringify(state.school?.releasedExamNotices || {});
+        const summary = `Merge में जोड़ा जाएगा: वर्ष ${result.stats.years}, विद्यार्थी ${result.stats.students}, वेतन रिकॉर्ड ${result.stats.salaries}, सूचनाएँ ${result.stats.notices}, अन्य स्टाफ ${result.stats.otherStaff}${noticeChanged ? ", Exam Notice भी" : ""}. मौजूदा रिकॉर्ड को प्राथमिकता मिलेगी। आगे बढ़ें?`;
+        if (!confirm(summary)) return;
+        state = { ...state, yearStore: result.yearStore, school: { ...state.school, releasedExamNotices: noticeMap }, pendingQueue: [...ensurePendingQueue()] };
+        // Historical records can change current-year arrears; invalidate cached fee/salary totals before rendering.
+        invalidateCalcCaches();
+        const q = ensurePendingQueue();
+        const code = currentCode;
+        const addOp = (type, id, data) => {
+          const op = { type, id: String(id), data, school_code: code, queuedAt: new Date().toISOString() + ":" + Math.random().toString(36).slice(2) };
+          const idx = q.findIndex(x => x.type === type && String(x.id) === String(id));
+          if (idx >= 0) q[idx] = op; else q.push(op);
+        };
+        const affectedStu = new Set(), affectedSal = new Set(), affectedNot = new Set();
+        changedYears.forEach(y => {
+          const before = previousState.yearStore?.[y] || {}; const after = state.yearStore[y] || {};
+          (after.students || []).forEach(x => { if (x?.id && !(before.students || []).some(z => String(z?.id) === String(x.id))) affectedStu.add(String(x.id)); });
+          (after.salaries || []).forEach(x => { if (x?.id && !(before.salaries || []).some(z => String(z?.id) === String(x.id))) affectedSal.add(String(x.id)); });
+          (after.notices || []).forEach(x => { if (x?.id && !(before.notices || []).some(z => String(z?.id) === String(x.id))) affectedNot.add(String(x.id)); });
+        });
+        affectedStu.forEach(id => { const rec = Object.values(state.yearStore).flatMap(y => y.students || []).find(x => String(x?.id) === id); if (rec) addOp("stu_upsert", id, rec); });
+        affectedSal.forEach(id => { const rec = Object.values(state.yearStore).flatMap(y => y.salaries || []).find(x => String(x?.id) === id); if (rec) addOp("sal_upsert", id, rec); });
+        affectedNot.forEach(id => { const rec = Object.values(state.yearStore).flatMap(y => y.notices || []).find(x => String(x?.id) === id); if (rec) addOp("not_upsert", id, rec); });
+        if (result.stats.otherStaff) addOp("other_merge_upsert", "other_staff_merge", getOtherStaffCloudSnapshot());
+        if (noticeChanged) addOp("school_notice_merge", "school_notice_merge", noticeMap);
+        ++_localStateRevision;
+        const persisted = await flushLocalPersistence();
+        if (!persisted) {
+          state = previousState; ++_localStateRevision; invalidateCalcCaches();
+          throw new Error("लोकल सेविंग की पुष्टि नहीं हुई। पुराने डेटा को वापस रखा गया है; Cloud Sync नहीं किया गया।");
+        }
+        renderAll(); renderPendingBadge();
+        if (sbClient && (typeof navigator === "undefined" || navigator.onLine !== false)) await flushPendingQueue();
+        alert(`Merge पूरा हुआ। जोड़े गए: विद्यार्थी ${result.stats.students}, वेतन ${result.stats.salaries}, सूचनाएँ ${result.stats.notices}, अन्य स्टाफ ${result.stats.otherStaff}, नए वर्ष ${result.stats.years}. Pending Cloud Sync: ${ensurePendingQueue().length}`);
+      } catch (e) {
+        alert("Merge असफल: " + (e.message || e));
+      } finally { event.target.value = ""; }
+    };
+    reader.onerror = () => { alert("Backup file पढ़ी नहीं जा सकी।"); event.target.value = ""; };
+    reader.readAsText(file);
   }
 
   function restoreFullBackup(event) {
@@ -6071,11 +6246,30 @@
   })();
 
   loadLocal();
-  renderAll();
-  hydrateFromIndexedDbIfNewer().then((hydrated) => {
-    if (hydrated) renderAll();
+  (async function bootPrincipalPortal() {
+    let initialRendered = false;
+    const fastFallbackTimer = setTimeout(() => {
+      if (!initialRendered) {
+        initialRendered = true;
+        renderAll();
+      }
+    }, 150);
+    try {
+      const hydrated = await hydrateFromIndexedDbIfNewer();
+      clearTimeout(fastFallbackTimer);
+      if (!initialRendered || hydrated) {
+        initialRendered = true;
+        renderAll();
+      }
+    } catch (e) {
+      clearTimeout(fastFallbackTimer);
+      if (!initialRendered) {
+        initialRendered = true;
+        renderAll();
+      }
+    }
     syncFromSupabase();
-  });
+  })();
 </script>
 </body>
 </html>
