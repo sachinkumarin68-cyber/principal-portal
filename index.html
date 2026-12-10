@@ -291,6 +291,8 @@
   .other-payment-form{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;align-items:end}.other-payment-form label{display:block;font-size:10px;color:#64748b}.other-payment-form input{display:block;min-width:0;width:100%;margin-top:3px;padding:7px 8px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;background:#fff}.other-date-label{font-size:10px;color:#64748b}.other-payment-form button{justify-self:stretch;min-height:33px}.other-history-total{font-size:10px;text-align:right;margin-top:8px;color:#64748b}.other-history-total strong{color:#26364a}
   .other-empty{font-size:11px;color:#64748b;padding:12px;border:1px dashed #cbd5e1;border-radius:8px;text-align:center}
   @media(max-width:380px){.other-summary-grid{gap:5px}.other-summary-box{padding:7px 5px}.other-summary-box small{font-size:9px}.other-summary-box strong{font-size:clamp(8px,2.55vw,12px)}.other-staff-identity .badge{display:none}.other-head-actions .rate-history-btn{font-size:9px;padding:4px 5px}}
+  /* Keep staff name at the left and compact delete action at the far right on phones. */
+  @media(max-width:600px){.other-head{flex-direction:row!important;align-items:center!important;justify-content:space-between!important}.other-head>.other-staff-identity{flex:1 1 auto;min-width:0}.other-head>.other-head-actions{width:auto!important;flex:0 0 auto;margin-left:auto;justify-content:flex-end!important;flex-wrap:nowrap!important}.other-head-actions .other-delete-btn{width:25px!important;min-width:25px!important;height:25px!important;padding:2px!important;font-size:10px!important;line-height:1!important}}
 
 </style>
 </head>
@@ -491,6 +493,30 @@
     </div>
     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
       <button type="button" class="pill-btn" style="color:#1e3a8a;background:#dbeafe;border-color:#93c5fd;" onclick="syncFromSupabase()" id="btnSyncNow">Sync Now</button>
+    </div>
+  </div>
+
+  <div id="ownerPinVaultCard" class="card hide" style="border:1px solid #c7d2fe;background:#f8faff;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <div>
+        <strong style="font-size:14px;color:#1e3a8a;">Owner-only School PIN Recovery</strong>
+        <div style="font-size:11px;color:#475569;margin-top:3px;">केवल अधिकृत Portal Owner के लिए — स्कूल कोड और PIN अलग-अलग कॉलम में।</div>
+      </div>
+      <button type="button" class="btn b-blue" id="btnLoadOwnerPinVault" onclick="loadOwnerPinVault()">Load PIN Records</button>
+    </div>
+    <div id="ownerPinVaultStatus" style="font-size:11px;color:#475569;margin-top:8px;" aria-live="polite">PIN records अभी लोड नहीं किए गए हैं।</div>
+    <div id="ownerPinVaultTableWrap" style="display:none;overflow-x:auto;margin-top:9px;">
+      <table style="width:100%;min-width:760px;border-collapse:collapse;background:#fff;font-size:11px;">
+        <thead><tr style="background:#eaf0ff;color:#1e3a8a;">
+          <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">School Code</th>
+          <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">School Name</th>
+          <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Registered Gmail</th>
+          <th style="padding:8px;border:1px solid #cbd5e1;text-align:center;">Daily PIN</th>
+          <th style="padding:8px;border:1px solid #cbd5e1;text-align:center;">Master PIN</th>
+          <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Updated</th>
+        </tr></thead>
+        <tbody id="ownerPinVaultTbody"></tbody>
+      </table>
     </div>
   </div>
 
@@ -1431,6 +1457,71 @@
     }
   }
 
+  async function checkOwnerPinVaultAccess() {
+    const card = document.getElementById("ownerPinVaultCard");
+    if (!card) return false;
+    if (!sbClient) { card.classList.add("hide"); return false; }
+    try {
+      const { data, error } = await sbClient.rpc("owner_can_view_school_pin_vault");
+      const allowed = !error && data === true;
+      card.classList.toggle("hide", !allowed);
+      if (!allowed) {
+        const tbody = document.getElementById("ownerPinVaultTbody");
+        if (tbody) tbody.replaceChildren();
+        const wrap = document.getElementById("ownerPinVaultTableWrap");
+        if (wrap) wrap.style.display = "none";
+      }
+      return allowed;
+    } catch (e) {
+      card.classList.add("hide");
+      return false;
+    }
+  }
+
+  async function loadOwnerPinVault() {
+    const status = document.getElementById("ownerPinVaultStatus");
+    const tbody = document.getElementById("ownerPinVaultTbody");
+    const wrap = document.getElementById("ownerPinVaultTableWrap");
+    const btn = document.getElementById("btnLoadOwnerPinVault");
+    if (!status || !tbody || !wrap || !btn) return;
+    btn.disabled = true;
+    status.textContent = "Loading owner-only PIN records...";
+    wrap.style.display = "none";
+    tbody.replaceChildren();
+    try {
+      const { data, error } = await sbClient.rpc("owner_list_school_pin_recovery");
+      if (error) throw error;
+      if (!Array.isArray(data) || data.length === 0) {
+        status.textContent = "अभी कोई PIN recovery record उपलब्ध नहीं है।";
+        return;
+      }
+      data.forEach(record => {
+        const tr = document.createElement("tr");
+        const values = [
+          record.school_code,
+          record.school_name,
+          record.owner_email,
+          record.daily_pin,
+          record.master_pin,
+          record.updated_at ? new Date(record.updated_at).toLocaleString() : ""
+        ];
+        values.forEach((value, index) => {
+          const td = document.createElement("td");
+          td.textContent = String(value ?? "");
+          td.style.cssText = "padding:8px;border:1px solid #cbd5e1;white-space:nowrap;" + (index === 3 || index === 4 ? "text-align:center;font-weight:800;letter-spacing:1px;" : "");
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      wrap.style.display = "block";
+      status.textContent = `Owner-only records loaded: ${data.length}. Access is recorded in the security audit log.`;
+    } catch (e) {
+      status.textContent = "PIN records नहीं खुल सके: " + (e.message || e);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   function setCodeAlert(msg) {
     const el = document.getElementById("codeCheckAlert");
     if (!el) return;
@@ -1552,10 +1643,15 @@
           clearDeletedSchoolSession(`School code ${code} no longer exists in database. Please register again.`);
           return;
         }
-        if (data?.school_data?.security?.dailyPin) {
+        let cloudSecurity = data?.school_data?.security || {};
+        try {
+          const { data: vaultSecurity, error: vaultSecurityErr } = await sbClient.rpc("owner_get_school_security", { p_school_code: code });
+          if (!vaultSecurityErr && vaultSecurity) cloudSecurity = vaultSecurity;
+        } catch (e) {}
+        if (cloudSecurity.dailyPin) {
           state.security = {
-            dailyPin: String(data.school_data.security.dailyPin).trim(),
-            masterPin: String(data.school_data.security.masterPin || state.security?.masterPin || "").trim()
+            dailyPin: String(cloudSecurity.dailyPin).trim(),
+            masterPin: String(cloudSecurity.masterPin || state.security?.masterPin || "").trim()
           };
         }
         if (isValidAcademicMonth(data?.school_data?.academicStartMonth)) {
@@ -1707,7 +1803,11 @@
 
         if (matchedByEmail) {
           const existingCode = String(matchedByEmail.school_code || "").trim().toUpperCase();
-          const savedSec = matchedByEmail.school_data?.security || {};
+          let savedSec = matchedByEmail.school_data?.security || {};
+          try {
+            const { data: vaultSecurity, error: vaultSecurityErr } = await sbClient.rpc("owner_get_school_security", { p_school_code: existingCode });
+            if (!vaultSecurityErr && vaultSecurity) savedSec = vaultSecurity;
+          } catch (e) {}
           if (code && code !== existingCode) {
             setLockErr(`This Gmail (${gmail}) is already linked to School Code ${existingCode}. 1 Gmail = 1 School.`);
             return;
@@ -1864,7 +1964,7 @@
       setLockErr("Supabase Auth is not configured.");
       return;
     }
-    const { error } = await sbClient.auth.signInWithOtp({ email: gmail });
+    const { error } = await sbClient.auth.signInWithOtp({ email: gmail, options: { shouldCreateUser: false } });
     if (error) {
       setLockErr("OTP send error: " + error.message);
       return;
@@ -1883,30 +1983,6 @@
       setLockErr("Please enter Gmail, School Code, 6-digit Master PIN, and new 4-digit PIN.");
       return;
     }
-
-    let cloudSchool = null;
-    if (sbClient) {
-      try {
-        const { data } = await sbClient.from("schools").select("*").eq("school_code", code).maybeSingle();
-        cloudSchool = data || null;
-      } catch (e) {}
-    }
-
-    if (!cloudSchool) {
-      setLockErr("School record not found in database.");
-      return;
-    }
-
-    const sd = cloudSchool?.school_data || {};
-    const savedGmail = String(sd.email || "").trim().toLowerCase();
-    const savedCode = String(cloudSchool?.school_code || "").trim().toUpperCase();
-    const savedMaster6 = String(sd.security?.masterPin || "").trim();
-
-    if (!savedCode || savedCode !== code || savedGmail !== gmail || !savedMaster6 || savedMaster6 !== master6) {
-      setLockErr("Gmail, School Code, or 6-Digit Master PIN did not match.");
-      return;
-    }
-
     if (!otpToken) {
       setLockErr("Gmail OTP is required. Send OTP and enter it before resetting the PIN.");
       return;
@@ -1915,22 +1991,59 @@
       setLockErr("Supabase Auth is not configured. OTP verification is required.");
       return;
     }
-    {
-      const { error: otpErr } = await sbClient.auth.verifyOtp({ email: gmail, token: otpToken, type: "email" });
-      if (otpErr) {
-        setLockErr("Gmail OTP verification failed: " + otpErr.message);
-        return;
-      }
+
+    // Verify the mailbox first. The schools table intentionally denies anon reads;
+    // only after OTP verification does this request have the authenticated JWT
+    // required by the existing school-owner RLS policy.
+    const { error: otpErr } = await sbClient.auth.verifyOtp({ email: gmail, token: otpToken, type: "email" });
+    if (otpErr) {
+      setLockErr("Gmail OTP verification failed: " + otpErr.message);
+      return;
     }
 
+    let cloudSchool = null;
+    try {
+      const { data, error: schoolErr } = await sbClient
+        .from("schools")
+        .select("school_code,school_name,status,school_data")
+        .eq("school_code", code)
+        .maybeSingle();
+      if (schoolErr) throw schoolErr;
+      cloudSchool = data || null;
+    } catch (e) {
+      setLockErr("Could not verify the school record after Gmail OTP: " + (e.message || e));
+      return;
+    }
+
+    if (!cloudSchool) {
+      setLockErr("School record not found for this verified Gmail and School Code.");
+      return;
+    }
+
+    const sd = cloudSchool.school_data || {};
+    const savedGmail = String(sd.email || "").trim().toLowerCase();
+    const savedCode = String(cloudSchool.school_code || "").trim().toUpperCase();
+    let cloudSecurity = sd.security || {};
+    try {
+      const { data: vaultSecurity, error: vaultSecurityErr } = await sbClient.rpc("owner_get_school_security", { p_school_code: code });
+      if (!vaultSecurityErr && vaultSecurity) cloudSecurity = vaultSecurity;
+    } catch (e) {}
+    const savedMaster6 = String(cloudSecurity.masterPin || "").trim();
+
+    if (!savedCode || savedCode !== code || savedGmail !== gmail || !savedMaster6 || savedMaster6 !== master6) {
+      setLockErr("Gmail, School Code, or 6-Digit Master PIN did not match.");
+      return;
+    }
+
+    const previousState = JSON.parse(JSON.stringify(state));
     state.academicStartMonth = isValidAcademicMonth(sd.academicStartMonth) ? Number(sd.academicStartMonth) : state.academicStartMonth;
     state.academicSessionVersion = Number(sd.academicSessionVersion || 0);
     state.school = {
       ...sd,
       email: gmail,
-      name: cloudSchool?.school_name || sd.name || "School Portal",
+      name: cloudSchool.school_name || sd.name || "School Portal",
       code,
-      status: cloudSchool?.status || "active"
+      status: cloudSchool.status || "active"
     };
     state.security = {
       dailyPin: new4,
@@ -1944,12 +2057,21 @@
       state._topCalendarDate = getTodayStr();
     }
     state.isUnlocked = true;
-    saveLocal();
-    await upsertSchoolToSupabase({
+
+    // Do not report a reset as successful unless Supabase confirms the cloud write.
+    const cloudSaved = await upsertSchoolToSupabase({
       ...state.school,
       bonusDays: state.bonusDays,
       security: state.security
     });
+    if (!cloudSaved) {
+      state = previousState;
+      saveLocal();
+      setLockErr("PIN reset was not saved to the cloud. The reset is not complete; please retry when the connection is working.");
+      return;
+    }
+
+    saveLocal();
     setLockOk("New 4-digit PIN set successfully!");
     renderAll();
     syncFromSupabase();
@@ -1972,6 +2094,17 @@
   function renderSetupCard() {
     const card = document.getElementById("schoolSetupCard");
     if (card) card.classList.toggle("hide", !state.setupOpen);
+  }
+
+  function safeImageSrc(val) {
+    const raw = String(val || "").trim();
+    if (/^https:\/\/[^\s"'<>]+$/i.test(raw)) return raw;
+    if (/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[a-z0-9+/]+={0,2}$/i.test(raw)) return raw;
+    return "";
+  }
+
+  function safeJsArg(val) {
+    return safeEscHtml(JSON.stringify(String(val == null ? "" : val)));
   }
 
   function safeEscHtml(val) {
@@ -2948,7 +3081,7 @@
   }
 
   function renderLogoPreview() {
-    const logo = (state.school && state.school.logoUrl) || "";
+    const logo = safeImageSrc((state.school && state.school.logoUrl) || "");
     const topImg = document.getElementById("topSchoolLogo");
     const thumbImg = document.getElementById("setupLogoThumb");
     if (topImg) {
@@ -2981,29 +3114,45 @@
       setSyncText("Enter School Code first (saved locally)");
       return false;
     }
-    const mergedSecurity = schObj.security || state.security || { dailyPin: "", masterPin: "" };
+    const securityToSave = schObj.security || state.security || { dailyPin: "", masterPin: "" };
     let preservedOtherStaff = getOtherStaffCloudSnapshot();
     try {
       const { data: existingSchoolRow } = await sbClient.from("schools").select("school_data").eq("school_code", code).maybeSingle();
       if (existingSchoolRow?.school_data?.otherStaffByYear) preservedOtherStaff = existingSchoolRow.school_data.otherStaffByYear;
     } catch (e) {}
+    const schoolData = {
+      ...schObj,
+      code,
+      bonusDays: Number(schObj.bonusDays ?? state.bonusDays ?? 0),
+      otherStaffByYear: preservedOtherStaff
+    };
+    // PINs are stored in Supabase Vault through an owner-checked RPC, not in
+    // the public schools.school_data JSON document.
+    delete schoolData.security;
     const payload = {
       school_code: code,
       school_name: (schObj.name || "School").trim(),
       status: schObj.status || "active",
-      school_data: {
-        ...schObj,
-        code,
-        bonusDays: Number(schObj.bonusDays ?? state.bonusDays ?? 0),
-        security: mergedSecurity,
-        otherStaffByYear: preservedOtherStaff
-      },
+      school_data: schoolData,
       updated_at: new Date().toISOString()
     };
     const { error } = await sbClient.from("schools").upsert(payload, { onConflict: "school_code" });
     if (error) {
       setSyncText("Supabase School Save Error: " + error.message);
       return false;
+    }
+    const dailyPin = String(securityToSave?.dailyPin || "").trim();
+    const masterPin = String(securityToSave?.masterPin || "").trim();
+    if (/^\d{4}$/.test(dailyPin) && /^\d{6}$/.test(masterPin)) {
+      const { error: pinVaultErr } = await sbClient.rpc("owner_save_school_security", {
+        p_school_code: code,
+        p_daily_pin: dailyPin,
+        p_master_pin: masterPin
+      });
+      if (pinVaultErr) {
+        setSyncText("Supabase PIN Vault Save Error: " + pinVaultErr.message);
+        return false;
+      }
     }
     setSyncText("Synced (" + code + ")");
     return true;
@@ -3818,23 +3967,27 @@
     return Math.max(explicitDays, paidMonthsCount * 30);
   }
 
-  async function fetchAllSchoolRows(tableName, schoolCode, pageSize = 1000) {
+  async function fetchAllSchoolRows(tableName, schoolCode, pageSize = 500) {
+    // Keyset pagination: avoid increasingly expensive OFFSET scans on large schools.
+    // The (school_code, id) indexes support this stable per-school cursor.
     const all = [];
-    let from = 0;
+    let lastId = null;
     while (true) {
-      const to = from + pageSize - 1;
       const columns = tableName === "students"
         ? "id,school_code,student_name,class_name,roll_no,year_store,student_data"
         : tableName === "salaries"
           ? "id,school_code,staff_name,year_key,year_store,salary_data"
           : "id,school_code,title,notice_date,notice_data,created_at";
-      const { data, error } = await sbClient.from(tableName).select(columns)
-        .eq("school_code", schoolCode).order("id", { ascending: true }).range(from, to);
+      let request = sbClient.from(tableName).select(columns)
+        .eq("school_code", schoolCode).order("id", { ascending: true }).limit(pageSize);
+      if (lastId !== null) request = request.gt("id", lastId);
+      const { data, error } = await request;
       if (error) throw error;
       const page = data || [];
+      if (!page.length) break;
       all.push(...page);
+      lastId = page[page.length - 1].id;
       if (page.length < pageSize) break;
-      from += pageSize;
     }
     return all;
   }
@@ -3878,6 +4031,12 @@
   }
 
   async function syncFromSupabaseWorker() {
+    // Keep the last locally saved yearStore until every cloud table has loaded.
+    // A page/network error midway through pagination must not leave the portal
+    // with a partially populated (or empty) in-memory yearStore.
+    let localYearStoreBeforeCloud = null;
+    let cloudRowsLoadStarted = false;
+    let cloudRowsLoaded = false;
     const code = (state.school.code || document.getElementById("schoolCodeInp").value || "").trim().toUpperCase();
     if (!code) {
       setSyncText("No active school code");
@@ -3911,6 +4070,8 @@
         return;
       }
 
+      await checkOwnerPinVaultAccess();
+
       if (sch.status === "blocked") {
         state.isBlocked = true;
         state.school.status = "blocked";
@@ -3936,10 +4097,15 @@
       }
       if (isValidAcademicMonth(cloudAcademicMonth)) state.academicStartMonth = cloudAcademicMonth;
       state.bonusDays = computeBonusDaysFromSchoolData(sd);
-      if (sd.security && (sd.security.dailyPin || sd.security.masterPin)) {
+      let cloudSecurity = sd.security || {};
+      try {
+        const { data: vaultSecurity, error: vaultSecurityErr } = await sbClient.rpc("owner_get_school_security", { p_school_code: code });
+        if (!vaultSecurityErr && vaultSecurity) cloudSecurity = vaultSecurity;
+      } catch (e) {}
+      if (cloudSecurity && (cloudSecurity.dailyPin || cloudSecurity.masterPin)) {
         state.security = {
-          dailyPin: String(sd.security.dailyPin || ""),
-          masterPin: String(sd.security.masterPin || "")
+          dailyPin: String(cloudSecurity.dailyPin || ""),
+          masterPin: String(cloudSecurity.masterPin || "")
         };
       }
       const localExamNotices = state.school?.releasedExamNotices || {};
@@ -3978,6 +4144,8 @@
       }
 
       const localYearStore = state.yearStore || {};
+      localYearStoreBeforeCloud = localYearStore;
+      cloudRowsLoadStarted = true;
       const { data: latestSchoolRow } = await sbClient.from("schools").select("school_data").eq("school_code", code).maybeSingle();
       const latestSchoolData = latestSchoolRow?.school_data || sd;
       const cloudOtherStaff = latestSchoolData.otherStaffByYear && typeof latestSchoolData.otherStaffByYear === "object" ? latestSchoolData.otherStaffByYear : null;
@@ -4027,6 +4195,7 @@
         if (!ensureYear(nYear).notices.some(x => x && x.id === n.id)) ensureYear(nYear).notices.push(n);
       });
       notRows.length = 0;
+      cloudRowsLoaded = true;
 
       // Upgrade legacy Gregorian year-store records once, after cloud rows have been loaded.
       if (isValidAcademicMonth(cloudAcademicMonth) && cloudAcademicVersion < 1) {
@@ -4056,6 +4225,11 @@
       const remAfterSync = getRemainingDaysCount();
       setSyncText(`Synced (${code})`);
     } catch (e) {
+      if (cloudRowsLoadStarted && !cloudRowsLoaded && localYearStoreBeforeCloud) {
+        state.yearStore = localYearStoreBeforeCloud;
+        saveLocal();
+        renderAll();
+      }
       setSyncText("Sync error: " + (e.message || e));
       renderDaysCountdownAndLock();
     }
@@ -5609,10 +5783,10 @@ Object.values(state.yearStore || {}).forEach(yd => (yd.students || []).forEach(o
         const dtHint = pVal > 0 && mObj.date ? `<div class="dt-lbl">${mObj.date}</div>` : "";
         const entryHint = Array.isArray(mObj.entries) && mObj.entries.length > 1 ? `<div style="font-size:9px;color:#475569;">${mObj.entries.length} payments</div>` : "";
         return `<td class="${clsName}">
-          <input type="number" class="amt-inp" id="sal_inp_${sal.id}_${mIdx}" value="" placeholder="₹">
+          <input type="number" class="amt-inp" id="sal_inp_${safeEscHtml(sal.id)}_${mIdx}" value="" placeholder="₹">
           <br>
-          <button type="button" class="sm-btn sm-save" onclick="saveSalMonth('${sal.id}', ${mIdx})">${saveTxt}</button>
-          <button type="button" class="sm-btn sm-clear" onclick="clearSalMonth('${sal.id}', ${mIdx})">${editTxt}</button>
+          <button type="button" class="sm-btn sm-save" onclick="saveSalMonth(${safeJsArg(sal.id)}, ${mIdx})">${saveTxt}</button>
+          <button type="button" class="sm-btn sm-clear" onclick="clearSalMonth(${safeJsArg(sal.id)}, ${mIdx})">${editTxt}</button>
           ${paidHint}${pendSalHint}${dueHint}${dtHint}${entryHint}
         </td>`;
       }).join("");
@@ -5630,10 +5804,10 @@ Object.values(state.yearStore || {}).forEach(yd => (yd.students || []).forEach(o
         const cellCls = isPendBon ? "m-pending" : (paidAmt > 0 ? "m-paid" : "m-clean");
         return `<td class="${cellCls}">
           <div style="font-size:10px;color:#475569;margin-bottom:2px;">${setLbl}</div>
-          <input type="number" class="amt-inp" id="bon_inp_${sal.id}_${k}" value="" placeholder="₹">
+          <input type="number" class="amt-inp" id="bon_inp_${safeEscHtml(sal.id)}_${safeEscHtml(k)}" value="" placeholder="₹">
           <br>
-          <button type="button" class="sm-btn sm-save" onclick="saveSalBonus('${sal.id}', '${k}')">${saveTxt}</button>
-          <button type="button" class="sm-btn sm-clear" onclick="clearSalBonus('${sal.id}', '${k}')">${editTxt}</button>
+          <button type="button" class="sm-btn sm-save" onclick="saveSalBonus(${safeJsArg(sal.id)}, ${safeJsArg(k)})">${saveTxt}</button>
+          <button type="button" class="sm-btn sm-clear" onclick="clearSalBonus(${safeJsArg(sal.id)}, ${safeJsArg(k)})">${editTxt}</button>
           ${paidAmt > 0 ? `<div style="font-size:10px;font-weight:800;color:#15803d;">Paid: ₹${paidAmt.toLocaleString()}</div>` : ""}${pendBonTag}${dueTag}${dtTag}
         </td>`;
       }).join("");
@@ -5650,7 +5824,7 @@ Object.values(state.yearStore || {}).forEach(yd => (yd.students || []).forEach(o
               <strong>${safeEscHtml(sal.teacher)}</strong>
               ${prevBadgeHtml}
             </div>
-            <div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end;"><button type="button" class="edit-mini-btn" onclick="openEditSal('${sal.id}')">${editTxt}</button><button type="button" class="rate-history-btn" style="margin-top:0;" onclick="openChangeAmountModal('teacher', '${sal.id}')">Change Amount</button></div>
+            <div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end;"><button type="button" class="edit-mini-btn" onclick="openEditSal(${safeJsArg(sal.id)})">${editTxt}</button><button type="button" class="rate-history-btn" style="margin-top:0;" onclick="openChangeAmountModal('teacher', ${safeJsArg(sal.id)})">Change Amount</button></div>
           </div>
           <div style="font-size:10px;color:#475569;margin-top:2px;">
             Sub: ${safeEscHtml(sal.subject || "-")} | Mob: ${safeEscHtml(sal.mobile || "-")}<br>
@@ -5665,8 +5839,8 @@ Object.values(state.yearStore || {}).forEach(yd => (yd.students || []).forEach(o
         <td><strong style="color:${c.dueTotal > 0 ? "#dc2626" : "#15803d"};">₹${c.dueTotal.toLocaleString()}</strong></td>
         <td>
           <div class="act-stack">
-            <button type="button" class="act-btn act-hi" onclick="toggleSalHighlight('${sal.id}')">★</button>
-            <button type="button" class="act-btn act-del" onclick="deleteSalRow('${sal.id}')">✕</button>
+            <button type="button" class="act-btn act-hi" onclick="toggleSalHighlight(${safeJsArg(sal.id)})">★</button>
+            <button type="button" class="act-btn act-del" onclick="deleteSalRow(${safeJsArg(sal.id)})">✕</button>
           </div>
         </td>
       </tr>`;
@@ -6057,21 +6231,21 @@ Object.values(state.yearStore || {}).forEach(yd => (yd.students || []).forEach(o
         const historyKey = `${box.id}_${currentSession}_${slot}`;
         const historyLimit = Math.max(10, Number(otherHistoryLimits[historyKey]) || 10);
         const history = monthEntries.length ? monthEntries.slice(0,historyLimit).map((e,i) => `<div class="other-payment-entry"><span>${i+1}. ${safeEscHtml(e.date || "—")}</span><strong>${money(e.amt)}</strong>${e.note ? `<span class="other-payment-note">${safeEscHtml(e.note)}</span>` : ""}</div>`).join("") : `<div class="other-no-history">${isHi?"अभी कोई भुगतान नहीं":"No payments yet"}</div>`;
-        const showMoreHistory = monthEntries.length > historyLimit ? `<button type="button" class="other-show-more" onclick="showMoreOtherHistory('${box.id}',${currentSession},${slot})">${isHi?"10 और दिखाएँ":"Show 10 More"} (${monthEntries.length-historyLimit})</button>` : "";
+        const showMoreHistory = monthEntries.length > historyLimit ? `<button type="button" class="other-show-more" onclick="showMoreOtherHistory(${safeJsArg(box.id)},${currentSession},${slot})">${isHi?"10 और दिखाएँ":"Show 10 More"} (${monthEntries.length-historyLimit})</button>` : "";
         const status = future ? (isHi?"आगे":"Upcoming") : fixed<=0 ? (isHi?"लक्ष्य नहीं":"No target") : due===0 ? (isHi?"पूरा":"Paid") : paid>0 ? (isHi?"कुछ जमा":"Part-paid") : (isHi?"बाकी":"Due");
         return `<div class="other-month-cell ${future?"is-future":""} ${isCurrentMonth?"is-current":""} ${formOpen?"is-selected":""}">
-          <button type="button" class="other-month-toggle" onclick="toggleOtherPaymentMonth('${box.id}',${currentSession},${slot})" ${future ? "disabled" : ""}>
+          <button type="button" class="other-month-toggle" onclick="toggleOtherPaymentMonth(${safeJsArg(box.id)},${currentSession},${slot})" ${future ? "disabled" : ""}>
             <strong class="other-month-name">${safeEscHtml(monthName)}</strong><span class="other-month-paid">${money(paid)} ${isHi?"जमा":"Paid"}</span><span class="other-month-due">${money(due)} ${isHi?"बाकी":"Due"}</span><small class="other-status ${future?"future":due===0&&fixed>0?"paid":paid>0?"partial":"due"}">${status}</small>
           </button>
-          ${formOpen ? `<div class="other-month-payment-panel"><div class="other-month-panel-title">${isHi?"भुगतान प्रविष्टि":"Enter Payment for"} ${safeEscHtml(monthName)}</div><div class="other-month-history">${history}</div>${showMoreHistory}<div class="other-payment-form"><span class="other-date-label">${isHi?"तारीख":"Collection Date"}: ${safeEscHtml(state.colDate || getTodayStr())}</span><label>${isHi?"रकम ₹":"Amount ₹"}<input type="number" min="1" step="1" id="oth_pay_inp_${box.id}_${slot}" placeholder="${isHi?"रकम दर्ज करें":"Enter amount"}" max="${due}"></label><label>${isHi?"कार्य / कारण":"Work Reason / Note (Optional)"}<input type="text" id="oth_note_inp_${box.id}_${slot}" placeholder="${isHi?"किस काम के लिए?":"Purpose / work note"}"></label><button type="button" class="tiny-act-btn tiny-save" onclick="addOtherPayment('${box.id}',${currentSession},${slot})">${isHi?"सेव करें":"Save Payment"}</button></div></div>` : ""}
+          ${formOpen ? `<div class="other-month-payment-panel"><div class="other-month-panel-title">${isHi?"भुगतान प्रविष्टि":"Enter Payment for"} ${safeEscHtml(monthName)}</div><div class="other-month-history">${history}</div>${showMoreHistory}<div class="other-payment-form"><span class="other-date-label">${isHi?"तारीख":"Collection Date"}: ${safeEscHtml(state.colDate || getTodayStr())}</span><label>${isHi?"रकम ₹":"Amount ₹"}<input type="number" min="1" step="1" id="oth_pay_inp_${safeEscHtml(box.id)}_${slot}" placeholder="${isHi?"रकम दर्ज करें":"Enter amount"}" max="${due}"></label><label>${isHi?"कार्य / कारण":"Work Reason / Note (Optional)"}<input type="text" id="oth_note_inp_${safeEscHtml(box.id)}_${slot}" placeholder="${isHi?"किस काम के लिए?":"Purpose / work note"}"></label><button type="button" class="tiny-act-btn tiny-save" onclick="addOtherPayment(${safeJsArg(box.id)},${currentSession},${slot})">${isHi?"सेव करें":"Save Payment"}</button></div></div>` : ""}
         </div>`;
       }).join("");
       return `<article class="other-box">
         <div class="other-head">
           <div class="other-staff-identity"><span class="other-avatar">${safeEscHtml(String(box.name || "S").trim().charAt(0).toUpperCase() || "S")}</span><div class="other-name-role"><strong>${safeEscHtml(box.name)}</strong><span>${safeEscHtml(box.work || "Work")} · <i>Active</i></span></div></div>
-          <div class="other-head-actions"><button type="button" class="rate-history-btn" onclick="openChangeAmountModal('other','${box.id}')">${isHi?"रकम बदलें":"Change Amount"}</button><button type="button" class="btn b-red other-delete-btn" onclick="deleteOtherBox('${box.id}')" aria-label="Delete staff">✕</button></div>
+          <div class="other-head-actions"><button type="button" class="rate-history-btn" onclick="openChangeAmountModal('other',${safeJsArg(box.id)})">${isHi?"रकम बदलें":"Change Amount"}</button><button type="button" class="btn b-red other-delete-btn" onclick="deleteOtherBox(${safeJsArg(box.id)})" aria-label="Delete staff">✕</button></div>
         </div>
-        <div class="other-card-metrics"><div><small>${isHi?"मासिक":"Monthly"}</small><strong>${money(mAmt)}</strong></div><div class="paid"><small>${isHi?"जमा":"Paid"}</small><strong>${money(monthPaid)}</strong></div><button type="button" class="due due-toggle" onclick="toggleOpenOtherBox('${box.id}')" aria-expanded="${isOpen ? "true" : "false"}" aria-label="${isOpen?(isHi?"हिसाब बंद करें":"Close ledger"):(isHi?"पूरा हिसाब खोलें":"Open ledger")}"><small>${isHi?"बाकी":"Due"}</small><span class="due-value"><strong>${money(monthDue)}</strong><span class="due-chevron">${isOpen?"⌃":"›"}</span></span></button></div>
+        <div class="other-card-metrics"><div><small>${isHi?"मासिक":"Monthly"}</small><strong>${money(mAmt)}</strong></div><div class="paid"><small>${isHi?"जमा":"Paid"}</small><strong>${money(monthPaid)}</strong></div><button type="button" class="due due-toggle" onclick="toggleOpenOtherBox(${safeJsArg(box.id)})" aria-expanded="${isOpen ? "true" : "false"}" aria-label="${isOpen?(isHi?"हिसाब बंद करें":"Close ledger"):(isHi?"पूरा हिसाब खोलें":"Open ledger")}"><small>${isHi?"बाकी":"Due"}</small><span class="due-value"><strong>${money(monthDue)}</strong><span class="due-chevron">${isOpen?"⌃":"›"}</span></span></button></div>
         <div class="other-detail ${isOpen ? "" : "hide"}">
           <div class="other-year-summary"><div><small>${isHi?"पिछले वर्ष का बकाया":"Previous Year Due"}</small><strong>${money(previousDue)}</strong></div><div><small>${isHi?"चालू वर्ष का बकाया":"Current Year Due"}</small><strong>${money(currentDue)}</strong></div><div><small>${isHi?"कुल बकाया":"Total Due"}</small><strong>${money(totalDue)}</strong></div></div>
           <div class="other-month-table-title">${isHi?"12 महीने का कार्य विवरण":"12-Month Academic & Work Record"} — ${currentSession}-${String((currentSession+1)%100).padStart(2,"0")}</div>
@@ -6241,8 +6415,8 @@ Object.values(state.yearStore || {}).forEach(yd => (yd.students || []).forEach(o
       cont.innerHTML = isHi ? "अभी कोई सूचना प्रकाशित नहीं की गई है।" : "No notices posted yet.";
       return;
     }
-    const logo = (state.school && state.school.logoUrl) || "";
-    const logoTag = logo ? `<img src="${logo}" alt="Logo" style="width:22px;height:22px;border-radius:4px;object-fit:cover;vertical-align:middle;margin-right:6px;border:1px solid #cbd5e1;">` : "";
+    const logo = safeImageSrc((state.school && state.school.logoUrl) || "");
+    const logoTag = logo ? `<img src="${safeEscHtml(logo)}" alt="Logo" style="width:22px;height:22px;border-radius:4px;object-fit:cover;vertical-align:middle;margin-right:6px;border:1px solid #cbd5e1;">` : "";
     cont.innerHTML = list.map(n => `
       <div class="notice-box">
         <div class="notice-head">
@@ -6252,7 +6426,7 @@ Object.values(state.yearStore || {}).forEach(yd => (yd.students || []).forEach(o
             ${n._pending ? `<span class="pend-tag-sm" style="margin-left:6px;">⏳ Pending</span>` : ""}
             <span style="font-size:11px;color:#64748b;margin-left:8px;">${safeEscHtml(n.date || "")}</span>
           </div>
-          <button type="button" class="btn b-red" style="padding:4px 8px;font-size:11px;" onclick="deleteNot('${n.id}')">✕</button>
+          <button type="button" class="btn b-red" style="padding:4px 8px;font-size:11px;" onclick="deleteNot(${safeJsArg(n.id)})">✕</button>
         </div>
         <div class="notice-body">${safeEscHtml(n.msg || "")}</div>
       </div>
@@ -6340,10 +6514,10 @@ Object.values(state.yearStore || {}).forEach(yd => (yd.students || []).forEach(o
       const pendHint = isPend ? `<div class="pend-tag-sm">⏳ Pending</div>` : "";
       const dtHint = pVal > 0 && mObj.date ? `<div class="dt-lbl">${mObj.date}</div>` : "";
       return `<td class="${clsName}">
-        <input type="number" class="amt-inp" id="m_inp_${st.id}_${mIdx}" value="${pVal || ""}" placeholder="₹${monthCharge || ""}">
+        <input type="number" class="amt-inp" id="m_inp_${safeEscHtml(st.id)}_${mIdx}" value="${pVal || ""}" placeholder="₹${monthCharge || ""}">
         <br>
-        <button type="button" class="sm-btn sm-save" onclick="saveMonthFee('${st.id}', ${mIdx})">${saveTxt}</button>
-        <button type="button" class="sm-btn sm-clear" onclick="clearMonthFee('${st.id}', ${mIdx})">${editTxt}</button>
+        <button type="button" class="sm-btn sm-save" onclick="saveMonthFee(${safeJsArg(st.id)}, ${mIdx})">${saveTxt}</button>
+        <button type="button" class="sm-btn sm-clear" onclick="clearMonthFee(${safeJsArg(st.id)}, ${mIdx})">${editTxt}</button>
         ${pendHint}${dueHint}${dtHint}
       </td>`;
     }).join("");
@@ -6360,10 +6534,10 @@ Object.values(state.yearStore || {}).forEach(yd => (yd.students || []).forEach(o
       const dtTag = paidAmt > 0 && dt ? `<div class="dt-lbl">${dt}</div>` : "";
       return `<td class="${cellCls}">
         <div style="font-size:10px;color:#475569;margin-bottom:2px;">Ex ${eIdx + 1}: ₹${setAmt.toLocaleString()}</div>
-        <input type="number" class="amt-inp" id="ex_inp_${st.id}_${k}" value="${paidAmt || ""}" placeholder="₹${setAmt || ""}">
+        <input type="number" class="amt-inp" id="ex_inp_${safeEscHtml(st.id)}_${safeEscHtml(k)}" value="${paidAmt || ""}" placeholder="₹${setAmt || ""}">
         <br>
-        <button type="button" class="sm-btn sm-save" onclick="saveExamFee('${st.id}', '${k}')">${saveTxt}</button>
-        <button type="button" class="sm-btn sm-clear" onclick="clearExamFee('${st.id}', '${k}')">${editTxt}</button>
+        <button type="button" class="sm-btn sm-save" onclick="saveExamFee(${safeJsArg(st.id)}, ${safeJsArg(k)})">${saveTxt}</button>
+        <button type="button" class="sm-btn sm-clear" onclick="clearExamFee(${safeJsArg(st.id)}, ${safeJsArg(k)})">${editTxt}</button>
         ${pendExTag}${dueTag}${dtTag}
       </td>`;
     }).join("");
@@ -6410,7 +6584,7 @@ Object.values(state.yearStore || {}).forEach(yd => (yd.students || []).forEach(o
             ${prevBadgeHtml}
             ${(st._pending || (st.months || []).some(m => m && m.pending) || examKeys.some(k => st.examRecords?.[k]?.pending)) ? `<span class="pend-tag-sm">⏳ Pending</span>` : ""}
           </div>
-          <div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end;"><button type="button" class="edit-mini-btn" onclick="openEditStudent('${st.id}')">${editTxt}</button><button type="button" class="rate-history-btn" style="margin-top:0;" onclick="openChangeAmountModal('student', '${st.id}')">Change Amount</button></div>
+          <div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end;"><button type="button" class="edit-mini-btn" onclick="openEditStudent(${safeJsArg(st.id)})">${editTxt}</button><button type="button" class="rate-history-btn" style="margin-top:0;" onclick="openChangeAmountModal('student', ${safeJsArg(st.id)})">Change Amount</button></div>
         </div>
         <div style="font-size:10px;color:#475569;margin-top:2px;">
           F: ${safeEscHtml(st.father || "-")} | M: ${safeEscHtml(st.mother || "-")}<br>
@@ -6418,22 +6592,22 @@ Object.values(state.yearStore || {}).forEach(yd => (yd.students || []).forEach(o
           Adm: ${safeEscHtml(st.admDate || "-")}
         </div>
       </td>
-      <td>${gadiBadge}<br><button type="button" class="sm-btn" onclick="manageTransportHistory('${st.id}')">${isHi ? "परिवहन अवधि" : "Transport Periods"}</button></td>
+      <td>${gadiBadge}<br><button type="button" class="sm-btn" onclick="manageTransportHistory(${safeJsArg(st.id)})">${isHi ? "परिवहन अवधि" : "Transport Periods"}</button></td>
       <td><strong>₹${f.perMonth.toLocaleString()}</strong></td>
       ${monthCells}
       ${examCells}
       <td>${prevDueCell}</td>
       <td style="background:#f8fafc;"><span class="paid-val-light">₹${f.paidTotal.toLocaleString()}</span></td>
       <td>
-        <div class="due-tap-trigger" onclick="openStudentDueBreakdown('${st.id}')" title="${isHi ? "साल-वार बकाया देखने के लिए क्लिक करें" : "Tap to view year-wise due details"}">
+        <div class="due-tap-trigger" onclick="openStudentDueBreakdown(${safeJsArg(st.id)})" title="${isHi ? "साल-वार बकाया देखने के लिए क्लिक करें" : "Tap to view year-wise due details"}">
           <div style="color:${hasAnyDue ? "#dc2626" : "#15803d"};display:flex;flex-direction:column;align-items:center;">${dueMainStr}</div>
           ${f.totalMonthsBadge > 0 ? `<div class="due-tag-sm">${f.totalMonthsBadge} ${isHi ? "माह" : "Mo"}</div>` : ""}
         </div>
       </td>
       <td>
         <div class="act-stack">
-          <button type="button" class="act-btn act-hi" onclick="toggleHighlight('${st.id}')">★</button>
-          <button type="button" class="act-btn act-del" onclick="deleteStudentRow('${st.id}')">✕</button>
+          <button type="button" class="act-btn act-hi" onclick="toggleHighlight(${safeJsArg(st.id)})">★</button>
+          <button type="button" class="act-btn act-del" onclick="deleteStudentRow(${safeJsArg(st.id)})">✕</button>
         </div>
       </td>
     </tr>`;
@@ -6641,7 +6815,7 @@ Object.values(state.yearStore || {}).forEach(yd => (yd.students || []).forEach(o
         : "";
       return `<div class="due-yr-row">
         <div class="due-yr-head">
-          <div style="cursor:pointer;flex:1;" onclick="toggleDueModalYear('${st.id}', ${item.year})">
+          <div style="cursor:pointer;flex:1;" onclick="toggleDueModalYear(${safeJsArg(st.id)}, ${Number(item.year)})">
             <strong style="font-size:14px;color:#1e3a8a;">${academicSessionLabel(item.year)}</strong>
             <span class="due-tag-sm" style="margin-left:6px;">${item.months.length} ${isHi ? "माह" : "Mo"}</span>
             <strong style="color:#dc2626;margin-left:8px;">₹${item.dueAmt.toLocaleString()}</strong>
@@ -7186,12 +7360,12 @@ Object.values(state.yearStore || {}).forEach(yd => (yd.students || []).forEach(o
       const targetLabel = !isChk ? "Stay in " + st.cls : (isPo || st.cls === "Class 12" ? "Pass Out" : nextCls);
       const poControl = isPassOutEligibleCls
         ? `<label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#1e3a8a;margin-left:10px;cursor:pointer;">
-             <input type="checkbox" ${isPo ? "checked" : ""} onchange="promoPassOutMap['${st.id}']=this.checked;if(this.checked)promoCheckedMap['${st.id}']=true;renderPromotionPanel();"> Pass Out
+             <input type="checkbox" ${isPo ? "checked" : ""} onchange="promoPassOutMap[${safeJsArg(st.id)}]=this.checked;if(this.checked)promoCheckedMap[${safeJsArg(st.id)}]=true;renderPromotionPanel();"> Pass Out
            </label>`
         : "";
       return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 4px;border-bottom:1px solid #f1f5f9;font-size:12px;">
         <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
-          <input type="checkbox" ${isChk ? "checked" : ""} onchange="promoCheckedMap['${st.id}']=this.checked;if(!this.checked)promoPassOutMap['${st.id}']=false;renderPromotionPanel();">
+          <input type="checkbox" ${isChk ? "checked" : ""} onchange="promoCheckedMap[${safeJsArg(st.id)}]=this.checked;if(!this.checked)promoPassOutMap[${safeJsArg(st.id)}]=false;renderPromotionPanel();">
           <strong>${safeEscHtml(st.name)}</strong>
           <span style="color:#475569;">(${safeEscHtml(st.cls)} → ${safeEscHtml(targetLabel)})</span>
         </label>
@@ -7365,10 +7539,10 @@ Object.values(state.yearStore || {}).forEach(yd => (yd.students || []).forEach(o
       const clsName = pVal > 0 ? "m-paid" : (isDueM ? "m-due" : "m-clean");
       return `<div class="${clsName}" style="border:1px solid #cbd5e1;border-radius:6px;padding:6px;min-width:96px;text-align:center;">
         <div style="font-weight:800;font-size:11px;">${mLabels[mIdx]} (${chg > 0 ? "₹" + chg.toLocaleString() : "-"})</div>
-        <input type="number" class="amt-inp" id="m_inp_${st.id}_${mIdx}" value="${pVal || ""}" placeholder="₹${chg || ""}" style="margin-top:3px;">
+        <input type="number" class="amt-inp" id="m_inp_${safeEscHtml(st.id)}_${mIdx}" value="${pVal || ""}" placeholder="₹${chg || ""}" style="margin-top:3px;">
         <div style="margin-top:2px;">
-          <button type="button" class="sm-btn sm-save" onclick="saveMonthFee('${st.id}', ${mIdx})">${isHi ? "सहेजें" : "Save"}</button>
-          <button type="button" class="sm-btn sm-clear" onclick="clearMonthFee('${st.id}', ${mIdx})">${isHi ? "संपादन" : "Edit"}</button>
+          <button type="button" class="sm-btn sm-save" onclick="saveMonthFee(${safeJsArg(st.id)}, ${mIdx})">${isHi ? "सहेजें" : "Save"}</button>
+          <button type="button" class="sm-btn sm-clear" onclick="clearMonthFee(${safeJsArg(st.id)}, ${mIdx})">${isHi ? "संपादन" : "Edit"}</button>
         </div>
         ${pVal > 0 && mObj.date ? `<div class="dt-lbl">${safeEscHtml(mObj.date)}</div>` : (isDueM ? `<div class="due-tag-sm">Due ₹${(chg - pVal).toLocaleString()}</div>` : "")}
       </div>`;
@@ -7382,10 +7556,10 @@ Object.values(state.yearStore || {}).forEach(yd => (yd.students || []).forEach(o
       const clsName = paidAmt > 0 ? "m-paid" : (rem > 0 ? "m-due" : "m-clean");
       return `<div class="${clsName}" style="border:1px solid #cbd5e1;border-radius:6px;padding:6px;min-width:108px;text-align:center;">
         <div style="font-weight:800;font-size:11px;">Ex ${eIdx + 1} (₹${setAmt.toLocaleString()})</div>
-        <input type="number" class="amt-inp" id="ex_inp_${st.id}_${k}" value="${paidAmt || ""}" placeholder="₹${setAmt || ""}" style="margin-top:3px;">
+        <input type="number" class="amt-inp" id="ex_inp_${safeEscHtml(st.id)}_${safeEscHtml(k)}" value="${paidAmt || ""}" placeholder="₹${setAmt || ""}" style="margin-top:3px;">
         <div style="margin-top:2px;">
-          <button type="button" class="sm-btn sm-save" onclick="saveExamFee('${st.id}', '${k}')">${isHi ? "सहेजें" : "Save"}</button>
-          <button type="button" class="sm-btn sm-clear" onclick="clearExamFee('${st.id}', '${k}')">${isHi ? "संपादन" : "Edit"}</button>
+          <button type="button" class="sm-btn sm-save" onclick="saveExamFee(${safeJsArg(st.id)}, ${safeJsArg(k)})">${isHi ? "सहेजें" : "Save"}</button>
+          <button type="button" class="sm-btn sm-clear" onclick="clearExamFee(${safeJsArg(st.id)}, ${safeJsArg(k)})">${isHi ? "संपादन" : "Edit"}</button>
         </div>
         ${paidAmt > 0 && dt ? `<div class="dt-lbl">${safeEscHtml(dt)}</div>` : (rem > 0 ? `<div class="due-tag-sm">Due ₹${rem.toLocaleString()}</div>` : "")}
       </div>`;
@@ -7418,18 +7592,18 @@ Object.values(state.yearStore || {}).forEach(yd => (yd.students || []).forEach(o
             <span class="badge" style="margin-left:6px;">${safeEscHtml(st.cls || "-")}</span>
             <span class="badge" style="margin-left:4px;">Pass Out: ${safeEscHtml(st.passOutYear || state.calYear)}</span>
             <div style="font-size:11px;color:#475569;margin-top:4px;">
-              Father: ${safeEscHtml(st.father || "-")} | Due: <strong class="due-tap-trigger" style="color:${f.dueTotal > 0 ? "#dc2626" : "#15803d"};" onclick="openStudentDueBreakdown('${st.id}')">₹${f.dueTotal.toLocaleString()}</strong> | Paid: ₹${f.paidTotal.toLocaleString()}
+              Father: ${safeEscHtml(st.father || "-")} | Due: <strong class="due-tap-trigger" style="color:${f.dueTotal > 0 ? "#dc2626" : "#15803d"};" onclick="openStudentDueBreakdown(${safeJsArg(st.id)})">₹${f.dueTotal.toLocaleString()}</strong> | Paid: ₹${f.paidTotal.toLocaleString()}
             </div>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <button type="button" class="btn b-blue" style="padding:5px 10px;font-size:11px;" onclick="togglePassOutPayDrawer('${st.id}')">${isPayOpen ? (isHi ? "बंद करें" : "Hide Fee") : (isHi ? "फीस जमा करें" : "Collect Fee")}</button>
+            <button type="button" class="btn b-blue" style="padding:5px 10px;font-size:11px;" onclick="togglePassOutPayDrawer(${safeJsArg(st.id)})">${isPayOpen ? (isHi ? "बंद करें" : "Hide Fee") : (isHi ? "फीस जमा करें" : "Collect Fee")}</button>
             <label style="font-size:11px;font-weight:700;cursor:pointer;">
-              <input type="checkbox" ${resOk ? "checked" : ""} onchange="togglePassOutFlag('${st.id}', 'resultCollected')"> Result Collected
+              <input type="checkbox" ${resOk ? "checked" : ""} onchange="togglePassOutFlag(${safeJsArg(st.id)}, 'resultCollected')"> Result Collected
             </label>
             <label style="font-size:11px;font-weight:700;cursor:pointer;">
-              <input type="checkbox" ${tcOk ? "checked" : ""} onchange="togglePassOutFlag('${st.id}', 'tcIssued')"> TC Issued
+              <input type="checkbox" ${tcOk ? "checked" : ""} onchange="togglePassOutFlag(${safeJsArg(st.id)}, 'tcIssued')"> TC Issued
             </label>
-            <button type="button" class="btn ${canRemove ? "b-red" : "b-gray"}" style="padding:5px 10px;font-size:11px;" onclick="removePassOutStudent('${st.id}')">Remove</button>
+            <button type="button" class="btn ${canRemove ? "b-red" : "b-gray"}" style="padding:5px 10px;font-size:11px;" onclick="removePassOutStudent(${safeJsArg(st.id)})">Remove</button>
           </div>
         </div>
         ${isPayOpen ? renderPassOutPayDrawerHtml(st, f, isHi) : ""}
