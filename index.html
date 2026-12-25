@@ -5651,8 +5651,9 @@ Attach the payment screenshot manually if required.`;
 
   async function flushPendingQueueWorker(options = {}) {
     const onProgress = typeof options.onProgress === "function" ? options.onProgress : null;
-    // Student records already carry local Pending markers, so restore their
-    // durable queue entries before the empty-queue guard can quarantine them.
+    // Recover durable queue links for local student records that still carry
+    // Pending changes. This prevents an interrupted older sync from leaving
+    // a record permanently pending with no retry operation.
     requeueOrphanStudentPendingFlags();
     const q = ensurePendingQueue();
     if (!q.length) {
@@ -5724,27 +5725,21 @@ Attach the payment screenshot manually if required.`;
         }
         const sentStudentOps = new Set(batchOps);
         state.pendingQueue = ensurePendingQueue().filter(op => !sentStudentOps.has(op));
-        // The normalized RPC may acknowledge the uploaded snapshot while the
-        // live record changes during the network request. pushStudentsDirectBatch
-        // correctly leaves Pending flags on that newer live version. Recreate a
-        // durable queue item for it; otherwise the queue becomes empty while the
-        // local flags remain and the device reports "not linked to a verified
-        // cloud queue" indefinitely.
+        // If a local student changed while this batch was in flight, the
+        // acknowledgement may cover only the earlier snapshot. Keep the newer
+        // pending revision linked to a durable retry operation.
         for (const op of batchOps) {
           const id = String(op.id || "");
           if (!id) continue;
-          const stillPending = Object.keys(state.yearStore || {}).some(yearKey =>
-            (state.yearStore[yearKey]?.students || []).some(record =>
+          const latest = Object.keys(state.yearStore || {}).flatMap(yearKey =>
+            (state.yearStore[yearKey]?.students || []).filter(record =>
               record && String(record.id) === id && hasStudentPendingSyncChanges(record)
-            )
-          );
-          if (stillPending) {
+            ).map(record => ({ yearKey, record }))
+          ).sort((a,b) => Number(b.yearKey) - Number(a.yearKey))[0];
+          if (latest) {
             enqueuePendingOp({
-              type: "stu_upsert",
-              id,
-              data: { id },
-              school_code: activeSchoolCode,
-              academic_year: String(op.academic_year || Number(state.calYear))
+              type: "stu_upsert", id, data: JSON.parse(JSON.stringify(latest.record)),
+              school_code: activeSchoolCode, academic_year: String(latest.yearKey)
             }, { deferBadge: true });
           }
         }
@@ -6675,21 +6670,19 @@ Attach the payment screenshot manually if required.`;
         // Remove only the exact queued revision sent by this call. A newer edit
         // made while this request was running remains queued and visible.
         removePendingOp("stu_upsert", st.id, queued.queuedAt, schoolCode);
-        // If a newer local payment/edit landed while the direct Cloud request
-        // was in flight, retain its Pending flags and recreate the exact queue
-        // link so the next retry sends that newer snapshot.
-        const latestPendingYear = Object.keys(state.yearStore || {}).find(yearKey =>
-          (state.yearStore[yearKey]?.students || []).some(record =>
-            record && String(record.id) === String(st.id) && hasStudentPendingSyncChanges(record)
-          )
-        );
-        if (latestPendingYear) {
+        // The Cloud acknowledgement may cover an older snapshot if the local
+        // record changed while the request was in flight. In that case the
+        // batch writer deliberately keeps local Pending flags. Re-queue the
+        // latest live snapshot instead of leaving orphan Pending flags with
+        // an empty durable queue.
+        if (hasStudentPendingSyncChanges(st)) {
+          const latestYear = findStudentYearKeyByReference(st) || String(Number(state.calYear));
           enqueuePendingOp({
             type: "stu_upsert",
-            id: String(st.id),
-            data: { id: String(st.id) },
+            id: st.id,
+            data: JSON.parse(JSON.stringify(st)),
             school_code: schoolCode,
-            academic_year: String(latestPendingYear)
+            academic_year: latestYear
           }, { deferBadge: true });
         }
         const confirmed = _confirmedServerStudentFeeResults.get(String(st.id));
@@ -8415,9 +8408,8 @@ Attach the payment screenshot manually if required.`;
     };
   }
 
-  // A single in-flight guard protects the local insert and its Cloud enqueue.
-  // It is set synchronously before the first await, so rapid/double taps cannot
-  // allocate two different student IDs for the same form submission.
+  // Prevent duplicate student creation when Save is tapped twice or a slow
+  // device dispatches a second click while the first save is still running.
   let addStudentInFlight = false;
   async function addStudent() {
     if (addStudentInFlight) return;
@@ -9546,19 +9538,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     };
   }
 
-  const _studentMonthPaymentSaveLocks = new Set();
   async function saveMonthFee(stuId, mIdx, yearOverride = null, inputId = null) {
-    const lockKey = `${String(stuId)}:${Number(yearOverride == null ? state.calYear : yearOverride)}:${Number(mIdx)}`;
-    if (_studentMonthPaymentSaveLocks.has(lockKey)) return;
-    _studentMonthPaymentSaveLocks.add(lockKey);
-    try {
-      return await saveMonthFeeImpl(stuId, mIdx, yearOverride, inputId);
-    } finally {
-      _studentMonthPaymentSaveLocks.delete(lockKey);
-    }
-  }
-
-  async function saveMonthFeeImpl(stuId, mIdx, yearOverride = null, inputId = null) {
     if (!ensureTrustedServerClock()) return;
     const isHi = state.lang === "hi";
     const targetYear = yearOverride == null ? Number(state.calYear) : Number(yearOverride);
@@ -9640,19 +9620,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     await upsertStudentToSupabase(st);
   }
 
-  const _studentExamPaymentSaveLocks = new Set();
   async function saveExamFee(stuId, exKey, yearOverride = null, inputId = null) {
-    const lockKey = `${String(stuId)}:${Number(yearOverride == null ? state.calYear : yearOverride)}:${String(exKey)}`;
-    if (_studentExamPaymentSaveLocks.has(lockKey)) return;
-    _studentExamPaymentSaveLocks.add(lockKey);
-    try {
-      return await saveExamFeeImpl(stuId, exKey, yearOverride, inputId);
-    } finally {
-      _studentExamPaymentSaveLocks.delete(lockKey);
-    }
-  }
-
-  async function saveExamFeeImpl(stuId, exKey, yearOverride = null, inputId = null) {
     if (!ensureTrustedServerClock()) return;
     const isHi = state.lang === "hi";
     const targetYear = yearOverride == null ? Number(state.calYear) : Number(yearOverride);
@@ -12279,19 +12247,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     queueOtherStaffCloudSync();
   }
 
-  const _otherStaffPaymentSaveLocks = new Set();
   async function addOtherPayment(boxId, sessionYear, slot) {
-    const lockKey = `${String(boxId)}:${Number(sessionYear)}:${Number(slot)}`;
-    if (_otherStaffPaymentSaveLocks.has(lockKey)) return;
-    _otherStaffPaymentSaveLocks.add(lockKey);
-    try {
-      return await addOtherPaymentImpl(boxId, sessionYear, slot);
-    } finally {
-      _otherStaffPaymentSaveLocks.delete(lockKey);
-    }
-  }
-
-  async function addOtherPaymentImpl(boxId, sessionYear, slot) {
     if (!ensureTrustedServerClock()) return;
     const box = getOtherBoxById(boxId, sessionYear);
     if (!box) return;
