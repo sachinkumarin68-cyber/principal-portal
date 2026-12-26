@@ -2894,18 +2894,23 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
   }
 
   async function fillNewUniqueCodeForReg() {
+    const button = document.getElementById("btnRegAutoCode");
+    if (button) button.disabled = true;
     try {
-      let candidate = buildShortCodeCandidate();
-      for (let i = 0; i < 15; i++) {
-        if (!(await isSchoolCodeTakenInCloud(candidate))) {
-          document.getElementById("regCodeInp").value = candidate;
-          return;
-        }
-        candidate = buildShortCodeCandidate();
-      }
-      setLockErr("Could not generate a unique School Code. Please try again.");
+      if (!sbClient) throw new Error("Supabase is not ready. Please check your internet connection.");
+      // Registration can request a code before Gmail OTP. The database function
+      // returns only a freshly generated candidate; it never exposes school rows.
+      const { data, error } = await sbClient.rpc("school_generate_unique_code");
+      if (error) throw new Error(error.message || "Unable to generate a School Code.");
+      const candidate = String(data || "").trim().toUpperCase();
+      if (!/^SCH-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(candidate)) throw new Error("The server returned an invalid School Code. Please retry.");
+      const field = document.getElementById("regCodeInp");
+      if (field) field.value = candidate;
+      setLockOk("A new available School Code has been generated. Complete Gmail OTP to register.");
     } catch (e) {
-      setLockErr(e.message || "Unable to verify School Code. Check internet and try again.");
+      setLockErr(e.message || "Unable to generate a unique School Code. Check internet and try again.");
+    } finally {
+      if (button) button.disabled = false;
     }
   }
 
@@ -2916,6 +2921,18 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
     if (!gmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(gmail)) {
       setLockErr("Please enter a valid Gmail ID first.");
       return;
+    }
+    const requestedCode = String(document.getElementById("regCodeInp")?.value || "").trim().toUpperCase();
+    if (requestedCode) {
+      try {
+        if (await isSchoolCodeTakenInCloud(requestedCode)) {
+          setLockErr(`School Code ${requestedCode} is already taken. Please choose another code or use Auto Code.`);
+          return;
+        }
+      } catch (e) {
+        setLockErr(e.message || "Unable to verify the School Code. Please retry.");
+        return;
+      }
     }
     if (!sbClient || !sbClient.auth) {
       setLockErr("Supabase Auth is not configured. Registration OTP cannot be sent.");
@@ -3163,20 +3180,16 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
       return;
     }
 
-    if (!code) code = buildShortCodeCandidate();
+    if (!code) {
+      setLockErr("Please enter a School Code or use Auto Code to generate one.");
+      return;
+    }
     try {
+      // Custom codes are checked only after Gmail OTP has authenticated the
+      // owner. A taken code is never silently replaced with a different code.
       if (await isSchoolCodeTakenInCloud(code)) {
-        let fresh = buildShortCodeCandidate();
-        let foundFreeCode = false;
-        for (let i = 0; i < 15; i++) {
-          if (!(await isSchoolCodeTakenInCloud(fresh))) { foundFreeCode = true; break; }
-          fresh = buildShortCodeCandidate();
-        }
-        if (!foundFreeCode) {
-          setLockErr("Could not find an unused School Code. Please try again.");
-          return;
-        }
-        code = fresh;
+        setLockErr(`School Code ${code} is already taken. Please choose another code or use Auto Code.`);
+        return;
       }
     } catch (e) {
       setLockErr(e.message || "Unable to verify School Code. Check internet and try again.");
@@ -5318,14 +5331,18 @@ Attach the payment screenshot manually if required.`;
   }
 
   async function isSchoolCodeTakenInCloud(code) {
-    if (!sbClient || !code) throw new Error("Supabase is not ready; cannot verify whether the School Code is unique.");
-    const { data, error } = await sbClient
-      .from("schools")
-      .select("school_code")
-      .eq("school_code", code)
-      .maybeSingle();
+    const normalizedCode = String(code || "").trim().toUpperCase();
+    if (!sbClient || !normalizedCode) throw new Error("Supabase is not ready; cannot verify whether the School Code is unique.");
+    // Registration must be able to check a candidate before OTP sign-in.
+    // Do not query public.schools directly as anon: that table intentionally
+    // denies anon SELECT. The narrow RPC returns availability only, while the
+    // schools primary key remains the final race-safe duplicate guard.
+    const { data, error } = await sbClient.rpc("school_check_code_available", {
+      p_school_code: normalizedCode
+    });
     if (error) throw new Error("School Code check failed: " + error.message);
-    return Boolean(data && data.school_code);
+    if (typeof data !== "boolean") throw new Error("Supabase did not return a valid School Code availability result. Please retry.");
+    return !data;
   }
 
   async function generateAndAssignUniqueCode() {
@@ -5489,7 +5506,12 @@ Attach the payment screenshot manually if required.`;
       p_school_data: schoolData
     });
     if (error || configSaved !== true) {
-      setSyncText("Supabase School Save Error: " + (error?.message || "Portal configuration was not saved"));
+      const detail = String(error?.message || "Portal configuration was not saved");
+      if (/duplicate key|unique constraint|schools_pkey/i.test(detail)) {
+        setSyncText("School Code is already taken. Please choose another School Code and retry.");
+      } else {
+        setSyncText("Supabase School Save Error: " + detail);
+      }
       return false;
     }
     const dailyPin = String(securityToSave?.dailyPin || "").trim();
@@ -6037,6 +6059,24 @@ Attach the payment screenshot manually if required.`;
     delete value._pending;
   }
 
+  // Compare persisted records independent of JavaScript object property order.
+  // Pending flags are stripped by each caller before this comparison; all
+  // business/payment fields remain part of the equality check.
+  function stableSyncStringify(value) {
+    const normalize = input => {
+      if (Array.isArray(input)) return input.map(normalize);
+      if (input && typeof input === "object") {
+        const out = {};
+        Object.keys(input).sort().forEach(key => {
+          if (input[key] !== undefined) out[key] = normalize(input[key]);
+        });
+        return out;
+      }
+      return input;
+    };
+    return JSON.stringify(normalize(value));
+  }
+
   function clearStudentPendingFlags(st) {
     if (!st) return;
     if (Array.isArray(st.months)) st.months.forEach(clearPendingEntryFlags);
@@ -6347,7 +6387,7 @@ Attach the payment screenshot manually if required.`;
         if (!live || !uploaded) return;
         const liveCopy = JSON.parse(JSON.stringify(live));
         clearStudentPendingFlags(liveCopy);
-        if (JSON.stringify(liveCopy) === JSON.stringify(uploaded)) clearStudentPendingFlags(live);
+        if (stableSyncStringify(liveCopy) === stableSyncStringify(uploaded)) clearStudentPendingFlags(live);
       });
     }
     return true;
@@ -6822,7 +6862,7 @@ Attach the payment screenshot manually if required.`;
         if (live && uploaded) {
           const liveCopy = JSON.parse(JSON.stringify(live));
           clearSalaryPendingFlags(liveCopy);
-          if (JSON.stringify(liveCopy) === JSON.stringify(uploaded)) clearSalaryPendingFlags(live);
+          if (stableSyncStringify(liveCopy) === stableSyncStringify(uploaded)) clearSalaryPendingFlags(live);
         }
       });
       saveLocal();
@@ -11967,7 +12007,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
           if (!live || !id) return;
           const liveCopy = JSON.parse(JSON.stringify(live));
           clearOtherStaffPendingFlags(liveCopy);
-          if (JSON.stringify(liveCopy) === JSON.stringify(uploaded)) clearOtherStaffPendingFlags(live);
+          if (stableSyncStringify(liveCopy) === stableSyncStringify(uploaded)) clearOtherStaffPendingFlags(live);
         });
       });
       saveLocal();
