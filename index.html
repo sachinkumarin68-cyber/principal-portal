@@ -997,7 +997,7 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
 <div class="hide" id="sessionDateSection"><div class="date-picker-month-nav"><button aria-label="Previous month" onclick="shiftDatePickerMonth(-1)" type="button">‹</button><span id="datePickerMonthTitle">December 2026</span><button aria-label="Next month" onclick="shiftDatePickerMonth(1)" type="button">›</button></div><div class="date-week-grid" id="datePickerWeekdays"></div><div class="date-days-grid" id="datePickerDays"></div></div>
 </div>
 </div>
-<div class="current-date-strip"><div><div class="current-date-kicker">CURRENT DATE · TODAY</div><div class="current-date-value" id="currentDateDisplay">09 December</div></div><button aria-label="Return to current date" class="today-reset-btn" onclick="resetDateToToday()" title="Return to current date" type="button">↻</button></div>
+<div class="current-date-strip"><div><div class="current-date-kicker" id="currentDateKicker">CURRENT DATE · TODAY</div><div class="current-date-value" id="currentDateDisplay">09 December</div></div><button aria-label="Return to current date" class="today-reset-btn" onclick="resetDateToToday()" title="Return to current date" type="button">↻</button></div>
 </div>
 </div>
 <div class="wrap">
@@ -1088,7 +1088,7 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
 <div class="day-top-line">
 <strong id="dayBoxTitle" style="font-size:13.5px;">Per-Day Fees Collection</strong>
 <div class="day-amt-pill" id="dayTotalBadge">₹0</div>
-<button class="collection-log-btn" onclick="openCollectionLog()" style="margin-left:0;" type="button">Collection Log</button>
+<button id="btnCollectionLog" class="collection-log-btn" onclick="openCollectionLog()" style="margin-left:0;" type="button">Collection Log</button>
 </div>
 <div class="day-cal-row">
 <div class="date-switcher-bar">
@@ -1097,7 +1097,7 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
 <button class="step-btn" onclick="stepCollectionDate(1)" title="Next Day" type="button">&gt;</button>
 <button class="today-circle-btn" id="btnTodayCircle" onclick="resetDateToToday()" title="Go to Today's Date" type="button">↻</button>
 </div>
-<label for="colDateInp" style="font-size:11px;font-weight:800;color:#475569;display:flex;align-items:center;gap:5px;white-space:nowrap;">COLLECTION DATE <input id="colDateInp" onchange="onPickCollectionDate()" style="padding:4px 7px;font-size:11.5px;" type="date"/></label>
+<label id="collectionDateLabel" for="colDateInp" style="font-size:11px;font-weight:800;color:#475569;display:flex;align-items:center;gap:5px;white-space:nowrap;">COLLECTION DATE <input id="colDateInp" onchange="onPickCollectionDate()" style="padding:4px 7px;font-size:11.5px;" type="date"/></label>
 <span class="hide" id="daySelInfo"></span>
 </div>
 </div>
@@ -1354,38 +1354,38 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
 </div>
 </div>
 <div class="card hide" id="pRep">
-<h3 style="font-size:17px;color:#1e3a8a;margin-bottom:6px;">Reports &amp; Data Backup</h3>
-<p style="font-size:12px;color:#475569;line-height:1.5;margin-bottom:12px;">महीने, तिमाही या पूरे साल का हिसाब देखें। रिपोर्ट को Print करके PDF में सेव करें और पूरी जानकारी JSON बैकअप के रूप में डाउनलोड करके Google Drive में सुरक्षित रखें।</p>
+<h3 id="repMainTitle" style="font-size:17px;color:#1e3a8a;margin-bottom:6px;">Reports &amp; Data Backup</h3>
+<p id="repIntroText" style="font-size:12px;color:#475569;line-height:1.5;margin-bottom:12px;">महीने, तिमाही या पूरे साल का हिसाब देखें। रिपोर्ट को Print करके PDF में सेव करें और पूरी जानकारी JSON बैकअप के रूप में डाउनलोड करके Google Drive में सुरक्षित रखें।</p>
 <div class="row">
-<label style="font-size:12px;font-weight:700;">Report Type <select class="inp" id="repPeriod" onchange="updateReportPeriodControls()"><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select></label>
-<label style="font-size:12px;font-weight:700;">Session Year <input class="inp" id="repYear" max="2100" min="2000" onchange="refreshReportMonthOptions()" style="width:100px;" type="number"/></label>
-<label id="repMonthWrap" style="font-size:12px;font-weight:700;">Month <select class="inp" id="repMonth" onchange="invalidateAccountsReport()"></select></label>
-<label class="hide" id="repQuarterWrap" style="font-size:12px;font-weight:700;">Quarter <select class="inp" id="repQuarter" onchange="invalidateAccountsReport()"><option value="1">Q1 (Apr–Jun)</option><option value="2">Q2 (Jul–Sep)</option><option value="3">Q3 (Oct–Dec)</option><option value="4">Q4 (Jan–Mar)</option></select></label>
+<label id="repTypeLabel" style="font-size:12px;font-weight:700;">Report Type <select class="inp" id="repPeriod" onchange="updateReportPeriodControls()"><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select></label>
+<label id="repYearLabel" style="font-size:12px;font-weight:700;">Session Year <input class="inp" id="repYear" max="2100" min="2000" onchange="refreshReportMonthOptions()" style="width:100px;" type="number"/></label>
+<label id="repMonthWrap" data-i18n-label="month" style="font-size:12px;font-weight:700;">Month <select class="inp" id="repMonth" onchange="invalidateAccountsReport()"></select></label>
+<label class="hide" id="repQuarterWrap" data-i18n-label="quarter" style="font-size:12px;font-weight:700;">Quarter <select class="inp" id="repQuarter" onchange="invalidateAccountsReport()"><option value="1">Q1 (Apr–Jun)</option><option value="2">Q2 (Jul–Sep)</option><option value="3">Q3 (Oct–Dec)</option><option value="4">Q4 (Jan–Mar)</option></select></label>
 <button class="btn b-blue" id="repGenerateBtn" onclick="generateAccountsReport()" type="button">Show Report</button>
 <button class="btn b-green" id="repPrintBtn" onclick="printAccountsReport()" disabled type="button">Print / Save PDF</button>
 <button class="btn b-green" id="repCsvBtn" onclick="downloadAccountsReportCsv()" disabled type="button">Download Full CSV</button>
 </div>
 <div class="form-panel" id="accountsReportOutput" style="min-height:90px;overflow-x:auto;">रिपोर्ट देखने के लिए ऊपर विकल्प चुनकर “Show Report” दबाएँ।</div>
 <hr style="border:0;border-top:1px solid #cbd5e1;margin:16px 0;"/>
-<h3 style="font-size:15px;margin-bottom:6px;">Complete Data Backup &amp; History Restore</h3>
-<p style="font-size:12px;color:#475569;line-height:1.5;margin-bottom:10px;">यह बैकअप विद्यार्थियों, फीस, शिक्षक वेतन, अन्य स्टाफ और सभी उपलब्ध वर्षों का डेटा JSON फाइल में डाउनलोड करेगा। Daily PIN और Master PIN इसमें शामिल नहीं होंगे। Restore/History Import मौजूदा डेटा को मिटाएगा नहीं: यह Merge की तरह पुराने/नए वर्ष जोड़ेगा, फिर सामान्य Sync प्रक्रिया से Supabase और इस डिवाइस दोनों में सेव करेगा।</p>
+<h3 id="backupMainTitle" style="font-size:15px;margin-bottom:6px;">Complete Data Backup &amp; History Restore</h3>
+<p id="backupIntroText" style="font-size:12px;color:#475569;line-height:1.5;margin-bottom:10px;">यह बैकअप विद्यार्थियों, फीस, शिक्षक वेतन, अन्य स्टाफ और सभी उपलब्ध वर्षों का डेटा JSON फाइल में डाउनलोड करेगा। Daily PIN और Master PIN इसमें शामिल नहीं होंगे। Restore/History Import मौजूदा डेटा को मिटाएगा नहीं: यह Merge की तरह पुराने/नए वर्ष जोड़ेगा, फिर सामान्य Sync प्रक्रिया से Supabase और इस डिवाइस दोनों में सेव करेगा।</p>
 <div class="row">
-<button class="btn b-green" onclick="downloadFullBackup()" type="button">⬇ Download Complete Backup (JSON)</button>
-<label class="btn b-blue" for="restoreBackupFile" style="cursor:pointer;">Restore / Import History (Merge + Cloud Sync)</label>
+<button id="downloadFullBackupBtn" class="btn b-green" onclick="downloadFullBackup()" type="button">⬇ Download Complete Backup (JSON)</button>
+<label id="restoreBackupLabel" class="btn b-blue" for="restoreBackupFile" style="cursor:pointer;">Restore / Import History (Merge + Cloud Sync)</label>
 <input accept=".json,application/json" id="restoreBackupFile" onchange="restoreFullBackup(event)" style="display:none" type="file"/>
-<label class="btn b-blue" for="mergeBackupFile" style="cursor:pointer;">Merge Backup (Keep Current Data)</label>
+<label id="mergeBackupLabel" class="btn b-blue" for="mergeBackupFile" style="cursor:pointer;">Merge Backup (Keep Current Data)</label>
 <input accept=".json,application/json" id="mergeBackupFile" onchange="mergeFullBackup(event)" style="display:none" type="file"/>
 </div>
 <hr style="border:0;border-top:1px solid #cbd5e1;margin:16px 0;"/>
-<h3 style="font-size:15px;margin-bottom:6px;">Clean Older Years Data (Optional — Only When Pending is 0)</h3>
-<p style="font-size:12px;color:#475569;line-height:1.5;margin-bottom:10px;">जब कोई Pending एंट्री न हो (Pending = 0), तब आप चुने हुए वर्ष से पहले (जैसे 1, 2 या 4 साल पुराना) डेटा हटाकर स्टोरेज खाली कर सकते हैं। पहले JSON Backup जरूर डाउनलोड कर लें।</p>
+<h3 id="cleanOldTitle" style="font-size:15px;margin-bottom:6px;">Clean Older Years Data (Optional — Only When Pending is 0)</h3>
+<p id="cleanOldIntro" style="font-size:12px;color:#475569;line-height:1.5;margin-bottom:10px;">जब कोई Pending एंट्री न हो (Pending = 0), तब आप चुने हुए वर्ष से पहले (जैसे 1, 2 या 4 साल पुराना) डेटा हटाकर स्टोरेज खाली कर सकते हैं। पहले JSON Backup जरूर डाउनलोड कर लें।</p>
 <div class="row">
-<label style="font-size:12px;font-weight:700;">Delete Years Before Year:
+<label id="deleteOlderYearLabel" style="font-size:12px;font-weight:700;">Delete Years Before Year:
           <input class="inp" id="cleanBeforeYearInp" max="2100" min="2000" placeholder="e.g. 2024" style="width:105px;" type="number"/>
 </label>
-<button class="btn b-red" onclick="deleteDataBeforeYear()" type="button">Delete Older Years Data</button>
+<button id="deleteOlderYearsBtn" class="btn b-red" onclick="deleteDataBeforeYear()" type="button">Delete Older Years Data</button>
 </div>
-<div style="font-size:11px;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;padding:9px;border-radius:7px;">महत्वपूर्ण: PDF पढ़ने/प्रिंट करने के लिए है। पूरा डेटा वापस लाने के लिए JSON Backup सुरक्षित रखें। Backup में Daily PIN और Master PIN नहीं होंगे। Google Drive में अपने आप सेव करने की सुविधा इस HTML में मौजूद नहीं है; डाउनलोड की गई फाइल Drive में मैन्युअल अपलोड करें। Restore/History Import मौजूदा डेटा को Replace नहीं करता; School Code और Academic Session की जाँच के बाद Merge प्रक्रिया से Local तथा Supabase Sync करता है। PIN सुरक्षित रहते हैं।</div>
+<div id="backupSafetyNote" style="font-size:11px;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;padding:9px;border-radius:7px;">महत्वपूर्ण: PDF पढ़ने/प्रिंट करने के लिए है। पूरा डेटा वापस लाने के लिए JSON Backup सुरक्षित रखें। Backup में Daily PIN और Master PIN नहीं होंगे। Google Drive में अपने आप सेव करने की सुविधा इस HTML में मौजूद नहीं है; डाउनलोड की गई फाइल Drive में मैन्युअल अपलोड करें। Restore/History Import मौजूदा डेटा को Replace नहीं करता; School Code और Academic Session की जाँच के बाद Merge प्रक्रिया से Local तथा Supabase Sync करता है। PIN सुरक्षित रहते हैं।</div>
 </div>
 </div>
 </div>
@@ -1426,6 +1426,15 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
   const LOGO_MAX_BYTES = 50 * 1024; // 50 KB maximum
   const REMINDER_DAYS_THRESHOLD = 10;
   const classes = ["Nursery","LKG","UKG","Class 1","Class 2","Class 3","Class 4","Class 5","Class 6","Class 7","Class 8","Class 9","Class 10","Class 11","Class 12"];
+  function classDisplayName(value, lang = state.lang) {
+    const raw = String(value || "-");
+    if (lang !== "hi") return raw;
+    if (raw === "Nursery") return "नर्सरी";
+    if (raw === "LKG") return "एलकेजी";
+    if (raw === "UKG") return "यूकेजी";
+    const match = raw.match(/^Class\s+(\d+)$/i);
+    return match ? `कक्षा ${match[1]}` : raw;
+  }
   const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const monthsHi = ["जन","फर","मार्च","अप्रैल","मई","जून","जुलाई","अगस्त","सित","अक्टू","नवं","दिसं"];
   const monthsFull = ["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -1563,6 +1572,7 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
       isBlocked: false,
       ownerBilling: {},
       bonusDays: 0,
+      bonusDaysUntil: "",
       security: {
         dailyPin: "",
         masterPin: ""
@@ -1722,6 +1732,87 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
     ["Unable to verify School Code. Check internet and try again.", "School Code सत्यापित नहीं हो सका। इंटरनेट जाँचकर दोबारा प्रयास करें।"],
     ["New 4-digit PIN set successfully!", "नया 4 अंकों का PIN सफलतापूर्वक सेट हो गया है।"]
   ]);
+  [
+    ["Enter a valid month in YYYY-MM format.", "YYYY-MM प्रारूप में सही महीना दर्ज करें।"],
+    ["There is no active transport period to stop. Add a period first if transport has started again.", "रोकने के लिए कोई सक्रिय परिवहन अवधि नहीं है। परिवहन दोबारा शुरू हुआ है तो पहले नई अवधि जोड़ें।"],
+    ["End month cannot be before the transport start month.", "समाप्ति माह, परिवहन प्रारंभ माह से पहले नहीं हो सकता।"],
+    ["This start month overlaps an existing transport period. Check the saved history first.", "यह प्रारंभ माह पहले से दर्ज परिवहन अवधि से टकराता है। पहले सुरक्षित इतिहास जाँचें।"],
+    ["Choose 1, 2, or 0.", "कृपया 1, 2 या 0 चुनें।"],
+    ["Please enter a valid academic year.", "कृपया सही शैक्षणिक वर्ष चुनें।"],
+    ["Please select a valid effective month.", "कृपया सही प्रभावी महीना चुनें।"],
+    ["Please enter a valid whole-rupee amount (zero or greater).", "कृपया शून्य या उससे अधिक की सही पूर्ण रुपये की राशि दर्ज करें।"],
+    ["Enter a valid positive whole-rupee salary amount.", "वेतन की सही, शून्य से अधिक पूर्ण रुपये की राशि दर्ज करें।"],
+    ["Enter a valid positive whole-rupee bonus amount.", "बोनस की सही, शून्य से अधिक पूर्ण रुपये की राशि दर्ज करें।"],
+    ["No bonus amount is configured for this bonus.", "इस बोनस के लिए कोई राशि निर्धारित नहीं है।"],
+    ["Enter a valid positive whole-rupee payment amount.", "भुगतान की सही, शून्य से अधिक पूर्ण रुपये की राशि दर्ज करें।"],
+    [state.lang === "hi" ? "इस पुराने रिकॉर्ड में परिवहन का प्रारंभिक महीना सुरक्षित नहीं है। वास्तविक प्रारंभिक महीना YYYY-MM प्रारूप में दर्ज करें; प्रवेश तिथि को प्रारंभिक महीना नहीं माना जाएगा।" : "This older record has no saved transport start month. Enter the month transport originally started (YYYY-MM). The admission date will not be assumed.", "इस पुराने रिकॉर्ड में परिवहन का प्रारंभिक महीना सुरक्षित नहीं है। परिवहन वास्तव में किस महीने शुरू हुआ था, वह YYYY-MM प्रारूप में दर्ज करें। प्रवेश तिथि को प्रारंभिक महीना नहीं माना जाएगा।"]
+  ].forEach(([en,hi])=>{portalAlertEnToHi.set(en,hi);portalAlertHiToEn.set(hi,en);});
+
+  [
+    ["इस Login का प्रमाणित Server Time उपलब्ध नहीं है। कृपया इंटरनेट चालू करके दोबारा Daily PIN से Login करें।", "A verified server time is unavailable for this login. Connect to the internet and log in again with your Daily PIN."],
+    ["कृपया सत्र शुरू होने का महीना चुनें।", "Choose the month when the academic session begins."],
+    ["सत्र शुरू होने का महीना बदलने से पुराने सत्रों की mapping प्रभावित हो सकती है। यह बदलाव केवल सहायता से सुरक्षित migration के बाद किया जा सकता है।", "Changing the session start month may affect the mapping of historical sessions. Make this change only through a safe migration with support."],
+    ["पुराने फीस, वेतन या कर्मचारी भुगतान का सत्रवार मिलान पूरा नहीं हुआ। सुरक्षा के लिए मूल रिकॉर्ड बदले नहीं गए हैं। कृपया डेटा की जाँच कर सहायता लें।", "The academic-session mapping for historical fees, salaries or staff payments is incomplete. Original records were not changed for safety. Review the data and contact support."],
+    ["कृपया सही UTR / लेन-देन संदर्भ संख्या दर्ज करें।", "Enter a valid UTR / transaction reference number."],
+    ["भुगतान स्थिति की पुष्टि नहीं हो सकी। कृपया Sync करें।", "The payment status could not be confirmed. Please sync and try again."],
+    ["UTR जमा हो गया है। बैंक खाते में राशि का सत्यापन करने के बाद ही व्यवस्थापक भुगतान की पुष्टि करेगा।", "The UTR has been submitted. The administrator will confirm payment only after verifying the amount in the bank account."],
+    ["इंटरनेट या Supabase उपलब्ध नहीं है। जब तक डेटा Supabase में सेव नहीं हो जाता, लोकल स्टोरेज साफ़ नहीं किया जाएगा।", "Internet or Supabase is unavailable. Local storage will not be cleared until the data is saved to Supabase."],
+    ["सक्रिय School Code नहीं मिला। लोकल डेटा साफ़ नहीं किया गया।", "The active School Code was not found. Local data was not cleared."],
+    ["Supabase में स्कूल की स्थिति की पुष्टि नहीं हुई या स्कूल Blocked है। लोकल डेटा साफ़ नहीं किया गया।", "The school's status could not be verified in Supabase or the school is blocked. Local data was not cleared."],
+    ["Supabase से पूरा डेटा वापस लोड होने की पुष्टि नहीं हुई। आपका पुराना पूरा लोकल डेटा वापस सुरक्षित रखा गया है; लोकल कैश साफ़ नहीं किया गया।", "The complete data could not be confirmed as restored from Supabase. Your previous local data has been preserved; the local cache was not cleared."],
+    ["डेटा Supabase से सफलतापूर्वक वापस लोड हुआ और लोकल कैश साफ़ किया गया है।", "The data was successfully restored from Supabase and the local cache was cleared."],
+    ["यह इमेज फ़ाइल पढ़ी नहीं जा सकी।", "This image file could not be read."],
+    ["विद्यार्थी का Cloud Sync लंबित है। Sync पूरा होने के बाद विवरण बदलें।", "The student's cloud sync is pending. Complete sync before editing the details."],
+    ["स्कूल छोड़ने से पहले विद्यार्थी का पूरा पुराना रिकॉर्ड Cloud से सत्यापित नहीं हो सका। पहले Sync पूरा करें।", "The student's complete history could not be verified from the cloud before leaving the school. Complete sync first."],
+    ["सभी फीस राशियाँ शून्य या उससे अधिक पूर्ण रुपये में दर्ज करें।", "Enter all fee amounts as whole rupees that are zero or greater."],
+    ["रकम शून्य या उससे अधिक पूर्ण रुपये में होनी चाहिए।", "The amount must be a whole-rupee value of zero or greater."],
+    ["तारीख सही YYYY-MM-DD प्रारूप में दर्ज करें।", "Enter the date in the correct YYYY-MM-DD format."],
+    ["भुगतान की तारीख (YYYY-MM-DD) दर्ज करें।", "Enter the payment date (YYYY-MM-DD)."],
+    ["भुगतान का नोट (खाली छोड़ सकते हैं)।", "Payment note (optional)."],
+    ["कृपया सही पूरी राशि दर्ज करें।", "Enter a valid full amount."],
+    ["इस माह की फीस निर्धारित नहीं है। पहले फीस सेट करें।", "No fee is configured for this month. Set the fee first."],
+    ["इस परीक्षा की फीस निर्धारित नहीं है।", "No fee is configured for this exam."],
+    ["इस पुराने रिकॉर्ड में Transport पहले से चालू है, लेकिन उसका वास्तविक Start Month दर्ज नहीं है। पहले Stop चुनें और वास्तविक पुराना Start Month दर्ज करके वर्तमान अवधि बंद करें; उसके बाद नया Period जोड़ें। इससे पुराना बकाया सुरक्षित रहेगा।", "Transport is already active in this older record, but its actual start month is missing. Choose Stop first, enter the actual historical start month and close the current period; then add the new period. This preserves the historical balance."],
+    ["इस पुराने रिकॉर्ड में Transport पहले से चालू है, लेकिन उसका वास्तविक Start Month दर्ज नहीं है। पहले Stop चुनें और वास्तविक पुराना Start Month दर्ज करके वर्तमान अवधि बंद करें; उसके बाद नया Period जोड़ें। इससे पुराना बकाया सुरक्षित रहेगा।", "Transport is already active in this older record, but its actual start month is missing. Choose Stop first, enter the actual historical start month and close the current period; then add the new period. This preserves the historical balance."]
+  ].forEach(([hi,en])=>{portalAlertHiToEn.set(hi,en);portalAlertEnToHi.set(en,hi);});
+
+  [
+    ["चेतावनी: पूरा डेटा लोकल स्टोरेज में सेव नहीं हो पाया और IndexedDB की पुष्टि भी उपलब्ध नहीं है। ऐप बंद करने से पहले JSON Backup लें।", "Warning: The complete data could not be saved to local storage, and IndexedDB confirmation is unavailable. Download a JSON backup before closing the app."],
+    ["विद्यार्थी का Cloud Sync लंबित है। Sync पूरा होने के बाद विवरण बदलें।", "The student's cloud sync is pending. Complete sync before editing the details."],
+    ["प्रवेश तिथि आगे करने से पहले की जमा फीस/परीक्षा रसीदें इस विद्यार्थी के रिकॉर्ड में मौजूद हैं। भुगतान इतिहास सुरक्षित रखने के लिए पहले संबंधित रसीदें Edit करें या पुरानी प्रवेश तिथि रखें।", "Fee/exam receipts dated before the new admission date exist in this student's record. To preserve payment history, edit the relevant receipts first or keep the earlier admission date."],
+    ["विद्यार्थी का पूरा पुराना रिकॉर्ड सत्यापित नहीं हो सका। पहले Sync पूरा करें; राशि में बदलाव नहीं किया गया।", "The student's complete historical record could not be verified. Complete sync first; the amount was not changed."],
+    ["इस शैक्षणिक वर्ष या इसके बाद की परीक्षा फीस जमा है। पहले भुगतान वाले वर्ष से पहले की प्रभावी तिथि चुनें या भुगतान रसीद Edit करें।", "Exam fees have already been paid in this academic year or a later year. Choose an effective date before the first paid year or edit the payment receipt."],
+    ["इस शिक्षक का Cloud Sync अभी लंबित है। Sync पूरा होने के बाद ही राशि बदलें।", "This teacher's cloud sync is pending. Complete sync before changing the amount."],
+    ["वेतन का पूरा पुराना रिकॉर्ड सत्यापित नहीं हो सका। पहले Sync पूरा करें; राशि में बदलाव नहीं किया गया।", "The complete salary history could not be verified. Complete sync first; the amount was not changed."],
+    ["Other Staff का Cloud Sync अभी लंबित है। Sync पूरा होने के बाद ही राशि बदलें।", "Other Staff cloud sync is pending. Complete sync before changing the amount."],
+    ["Other Staff का पूरा पुराना रिकॉर्ड Cloud से सत्यापित नहीं हो सका। राशि में बदलाव नहीं किया गया।", "The complete Other Staff history could not be verified from the cloud. The amount was not changed."],
+    ["विद्यार्थी का पूरा पुराना रिकॉर्ड सत्यापित नहीं हो सका। पहले Sync पूरा करें; Transport History में बदलाव नहीं किया गया।", "The student's complete history could not be verified. Complete sync first; Transport History was not changed."],
+    ["इस Stop Month के बाद भी Transport चालू रहने वाले महीने में फीस भुगतान दर्ज है। पुरानी रसीदों का हिसाब बदलने से बचाने के लिए Stop नहीं किया गया।", "A fee payment exists for a month when transport would still be active after this stop month. The stop was not applied to avoid changing historical receipt calculations."],
+    ["इस पुराने रिकॉर्ड में Transport पहले से चालू है, लेकिन उसका वास्तविक Start Month दर्ज नहीं है। पहले Stop चुनें और वास्तविक पुराना Start Month दर्ज करके वर्तमान अवधि बंद करें; उसके बाद नया Period जोड़ें। इससे पुराना बकाया सुरक्षित रहेगा।", "Transport is already active in this older record, but its actual start month is missing. Choose Stop first, enter the actual historical start month and close the current period; then add the new period. This preserves the historical balance."],
+    ["इस Start Month के बाद ऐसे महीने में फीस भुगतान दर्ज है जिसमें Transport पहले बंद था। पुरानी रसीदों का हिसाब बदलने से बचाने के लिए नया Transport Period नहीं जोड़ा गया।", "A fee payment exists after this start month for a month when transport was previously stopped. The new transport period was not added to avoid changing historical receipt calculations."],
+    ["इस शिक्षक का Cloud Sync लंबित है। Sync पूरा होने के बाद विवरण बदलें।", "This teacher's cloud sync is pending. Complete sync before editing the details."],
+    ["Other Staff का Cloud Sync लंबित है। Sync पूरा होने के बाद विवरण बदलें।", "Other Staff cloud sync is pending. Complete sync before editing the details."],
+    ["कर्मचारी की सही Joining Date चुनें।", "Choose a valid employee joining date."],
+    ["कृपया कर्मचारी की सही Joining Date चुनें।", "Choose a valid employee joining date."],
+    ["कार्य प्रारंभ तिथि आगे करने से पहले के वेतन/बोनस भुगतान इस रिकॉर्ड में मौजूद हैं। भुगतान इतिहास सुरक्षित रखने के लिए पहले संबंधित रसीदें Edit करें या पुरानी प्रारंभ तिथि रखें।", "Salary/bonus payments before the new work start date exist in this record. To preserve payment history, edit the relevant receipts first or keep the earlier start date."],
+    ["इस महीने या इसके बाद का वेतन पहले ही जमा है। राशि बदलने के लिए पहला ऐसा महीना चुनें जिसमें अभी भुगतान दर्ज नहीं है।", "Salary has already been paid for this month or a later month. Choose the first month with no recorded payment to change the amount."],
+    ["इस शैक्षणिक वर्ष या इसके बाद का बोनस पहले ही जमा है। राशि बदलने के लिए पहले भुगतान वाले वर्ष से पहले की प्रभावी तिथि चुनें।", "A bonus has already been paid in this academic year or a later year. Choose an effective date before the first year with a recorded payment."],
+    ["इस महीने या इसके बाद का भुगतान मौजूद है, या पुरानी जमा राशि किसी महीने से जुड़ी नहीं है। राशि बदलने के लिए बिना भुगतान वाला प्रभावी महीना चुनें और पहले पुराने रिकॉर्ड की जाँच करें।", "A payment exists in this month or a later month, or an older payment is not assigned to a month. Choose an unpaid effective month and review the historical records first."],
+    ["इस शैक्षणिक वर्ष का Staff & Work रिकॉर्ड उपलब्ध नहीं है।", "No Staff & Work record is available for this academic year."],
+    ["पहले Show Report दबाकर रिपोर्ट तैयार करें।", "Prepare the report first by selecting Show Report."],
+    ["CSV फाइल तैयार नहीं हो सकी। कृपया दोबारा प्रयास करें।", "The CSV file could not be prepared. Please try again."],
+    ["पूरा डेटा बैकअप डाउनलोड हो रहा है। School Code शामिल है; Daily PIN और Master PIN शामिल नहीं हैं। इसे Google Drive में सुरक्षित रखें।", "The full data backup is downloading. The School Code is included; the Daily PIN and Master PIN are not. Keep the file safe in Google Drive."],
+    ["कुछ विद्यार्थी, वेतन या Staff & Work रिकॉर्ड में Pending बदलाव मौजूद है। Sync पूरा होने के बाद ही पुराने साल का डेटा हटाएँ।", "Pending changes exist in student, salary or Staff & Work records. Delete older-year data only after sync is complete."],
+    ["यह पुराना डेटा नहीं हटाया जा सकता, क्योंकि बाद के वर्षों के विद्यार्थी, शिक्षक या Staff & Work रिकॉर्ड पुराने भुगतान और बकाये की गणना के लिए इस इतिहास पर निर्भर हैं। इसे हटाने से फीस/वेतन/स्टाफ बकाया गलत हो सकता है। पहले सुरक्षित ऐतिहासिक आर्काइव/कैरी-फॉरवर्ड सुविधा आवश्यक है।", "This older data cannot be removed because later student, teacher or Staff & Work records depend on it to calculate previous payments and balances. Removing it could make fee, salary or staff balances incorrect. A safe historical archive/carry-forward feature is required first."],
+    ["Supabase जाँच के दौरान स्थानीय Pending बदलाव आ गया। पहले Sync पूरा करें; कोई डेटा नहीं हटाया गया।", "A local pending change appeared during the Supabase check. Complete sync first; no data was removed."],
+    ["इस बीच नई Pending Sync एंट्री या स्थानीय बदलाव आ गया है। पहले Sync पूरा करें; कोई डेटा नहीं हटाया गया।", "A new pending sync entry or local change appeared during this check. Complete sync first; no data was removed."],
+    ["प्रिंट विंडो नहीं खुली। कृपया ब्राउज़र में Pop-ups की अनुमति दें और फिर प्रयास करें।", "The print window could not open. Allow pop-ups in your browser and try again."],
+    ["इस शिक्षक का Cloud Sync लंबित है। Sync पूरा होने के बाद हटाने की प्रक्रिया दोबारा करें।", "This teacher's cloud sync is pending. Complete sync before trying to remove the teacher again."],
+    ["वेतन का पूरा पुराना रिकॉर्ड सत्यापित नहीं हो सका। पहले Sync पूरा करें; शिक्षक को हटाया नहीं गया।", "The complete salary history could not be verified. Complete sync first; the teacher was not removed."],
+    ["Other Staff का पूरा पुराना रिकॉर्ड Cloud से सत्यापित नहीं हो सका। कर्मचारी को नहीं हटाया गया।", "The complete Other Staff history could not be verified from the cloud. The employee was not removed."],
+    ["नई Join Date से पहले भुगतान रिकॉर्ड मौजूद है। भुगतान इतिहास सुरक्षित रखने के लिए पहले की तारीख रखें; पुराने भुगतान मिटाए नहीं जाएँगे।", "Payment records exist before the new joining date. Keep the earlier date to preserve payment history; older payments will not be removed."]
+  ].forEach(([hi,en])=>{portalAlertHiToEn.set(hi,en);portalAlertEnToHi.set(en,hi);});
+
   function translatePortalMessage(message) {
     const original = String(message ?? "");
     let translated = original;
@@ -1729,6 +1820,12 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
     else if (state.lang === "hi" && portalAlertEnToHi.has(original)) translated = portalAlertEnToHi.get(original);
     else if (state.lang === "en") {
       translated = translated
+        .replace(/^पुराना रिकॉर्ड \((.+)\) उपलब्ध नहीं है। सही भुगतान इतिहास सत्यापित होने तक विवरण नहीं बदला गया।$/, "Historical record ($1) is unavailable. Details were not changed until the payment history could be verified.")
+        .replace(/^पुराना रिकॉर्ड \((.+)\) उपलब्ध नहीं है। सही प्रभावी राशि की पुष्टि नहीं हो सकी; बदलाव रोक दिया गया।$/, "Historical record ($1) is unavailable. The effective amount could not be verified, so the change was stopped.")
+        .replace(/^वेतन का पुराना रिकॉर्ड \((.+)\) उपलब्ध नहीं है। राशि में बदलाव रोक दिया गया।$/, "Historical salary record ($1) is unavailable. The amount change was stopped.")
+        .replace(/^वेतन का पुराना रिकॉर्ड \((.+)\) उपलब्ध नहीं है। सही भुगतान इतिहास सत्यापित होने तक विवरण नहीं बदला गया।$/, "Historical salary record ($1) is unavailable. Details were not changed until the payment history could be verified.")
+        .replace(/^कृपया सही वर्ष \(YYYY\) दर्ज करें, जिससे पहले के साल का डेटा हटाना है।$/, "Enter a valid year (YYYY); data before that year will be considered for removal.")
+        .replace(/^(.+) कोई डेटा नहीं हटाया गया।$/, "$1 No data was removed.")
         .replace(/^पुराना रिकॉर्ड \((.+)\) उपलब्ध नहीं है।/, "Historical record ($1) is unavailable.")
         .replace(/^पुराना रिकॉर्ड \((.+)\) उपलब्ध नहीं है;?/, "Historical record ($1) is unavailable;")
         .replace(/^वेतन का पुराना रिकॉर्ड \((.+)\) उपलब्ध नहीं है।/, "Salary history ($1) is unavailable.")
@@ -1749,7 +1846,24 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
         .replace(/^Gmail OTP सत्यापन असफल: /, "Gmail OTP verification failed: ")
         .replace(/^Supabase में मौजूदा स्कूल पंजीकरण जाँचा नहीं जा सका: /, "Could not check existing school registration in Supabase: ")
         .replace(/^Gmail OTP के बाद स्कूल रिकॉर्ड सत्यापित नहीं हो सका: /, "Could not verify the school record after Gmail OTP: ")
-        .replace(/^पंजीकरण पूरा नहीं हुआ। Supabase में स्कूल डेटा और सुरक्षा दोनों की पुष्टि नहीं हुई। कनेक्शन जाँचकर दोबारा प्रयास करें। /, "Registration is NOT complete. School data and security could not both be confirmed in Supabase. Please retry after checking the connection. ");
+        .replace(/^पंजीकरण पूरा नहीं हुआ। Supabase में स्कूल डेटा और सुरक्षा दोनों की पुष्टि नहीं हुई। कनेक्शन जाँचकर दोबारा प्रयास करें। /, "Registration is NOT complete. School data and security could not both be confirmed in Supabase. Please retry after checking the connection. ")
+        .replace(/^अभी (\d+) प्रविष्टि Supabase में सेव होना बाकी है। डेटा सुरक्षा के लिए लोकल स्टोरेज साफ़ नहीं किया गया है।$/, "$1 entries still need to be saved to Supabase. Local storage was not cleared to protect the data.")
+        .replace(/^विद्यार्थी का पूरा पुराना रिकॉर्ड Cloud से सत्यापित नहीं हो सका। Sync पूरा होने के बाद ही विवरण बदलें।$/, "The student's complete history could not be verified from the cloud. Complete sync before editing the details.")
+        .replace(/^पुराना रिकॉर्ड \((.+)\) उपलब्ध नहीं है। सही भुगतान इतिहास सत्यापित होने तक विवरण नहीं बदला गया।$/, "Historical record ($1) is unavailable. Details were not changed until the payment history can be verified.")
+        .replace(/^पुराना रिकॉर्ड \((.+)\) उपलब्ध नहीं है। सही प्रभावी राशि की पुष्टि नहीं हो सकी; बदलाव रोक दिया गया।$/, "Historical record ($1) is unavailable. The effective amount could not be verified, so the change was stopped.")
+        .replace(/^पुराना रिकॉर्ड \((.+)\) उपलब्ध नहीं है। सही भुगतान इतिहास सत्यापित होने तक विवरण नहीं बदला गया।$/, "Historical record ($1) is unavailable. Details were not changed until the payment history could be verified.")
+        .replace(/^वेतन का पुराना रिकॉर्ड \((.+)\) उपलब्ध नहीं है। राशि में बदलाव रोक दिया गया।$/, "Historical salary record ($1) is unavailable. The amount change was stopped.")
+        .replace(/^वेतन का पुराना रिकॉर्ड \((.+)\) उपलब्ध नहीं है। सही भुगतान इतिहास सत्यापित होने तक विवरण नहीं बदला गया।$/, "Historical salary record ($1) is unavailable. Details were not changed until the payment history could be verified.")
+        .replace(/^₹(.+) पुराने भुगतान किसी महीने से जुड़े नहीं हैं। पहले पुराने रिकॉर्ड को ठीक करें; अभी कोई भुगतान नहीं बदला गया।$/, "₹$1 in older payments are not assigned to a month. Correct the historical records first; no payment was changed.")
+        .replace(/^पुराने रिकॉर्ड में ₹(.+) जमा राशि किसी महीने से जुड़ी नहीं है। दोबारा भुगतान जोड़ने से पहले उसे महीनेवार ठीक करें; कार्ड पर Clear & Re-enter विकल्प उपलब्ध है।$/, "The historical payment of ₹$1 is not assigned to a month. Assign it to a month before adding another payment; use Clear & Re-enter on the card.")
+        .replace(/^वेतन का पुराना रिकॉर्ड \((.+)\) उपलब्ध नहीं है। राशि में बदलाव रोक दिया गया।$/, "Salary history ($1) is unavailable. The amount change was stopped.")
+        .replace(/^भुगतान प्रविष्टि जमा नहीं हुई: /, "Payment entry was not submitted: ")
+        .replace(/^₹(.+) पुराने भुगतान किसी महीने से जुड़े नहीं हैं। पहले पुराने रिकॉर्ड को ठीक करें; अभी कोई भुगतान नहीं बदला गया।$/, "₹$1 in older payments are not assigned to a month. Correct the historical records first; no payment was changed.")
+        .replace(/^कृपया तारीख YYYY-MM-DD प्रारूप में भरें।$/, "Enter the date in YYYY-MM-DD format.")
+        .replace(/^अभी (\d+) Pending Sync एंट्री बाकी है। Sync पूरा होने के बाद ही पुराने साल का डेटा हटाएँ।$/, "$1 pending sync entries remain. Delete older-year data only after sync is complete.")
+        .replace(/^(.+) से पहले का कोई डेटा नहीं मिला।$/, "No data was found before $1.")
+        .replace(/^(.+) कोई डेटा नहीं हटाया गया।$/, "$1 No data was removed.")
+        .replace(/^पुराने रिकॉर्ड में ₹(.+) जमा राशि किसी महीने से जुड़ी नहीं है। दोबारा भुगतान जोड़ने से पहले उसे महीनेवार ठीक करें; कार्ड पर Clear & Re-enter विकल्प उपलब्ध है।$/, "The historical payment of ₹$1 is not assigned to a month. Assign it to a month before adding another payment; use Clear & Re-enter on the card.");
     } else if (state.lang === "hi") {
       translated = translated
         .replace(/^Historical records? \((.+)\) (?:are|is) unavailable\.?/, "पुराना रिकॉर्ड ($1) उपलब्ध नहीं है।")
@@ -1784,12 +1898,46 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
         .replace(/^Registration saved\. Code: (.+) \(Free trial through (.+)\)$/, "पंजीकरण सुरक्षित हुआ। कोड: $1 (निःशुल्क परीक्षण अवधि $2 तक)")
         .replace(/^Only ₹(.+) salary remains for (.+) \((.+)\)\.$/, "$2 ($3) का शेष वेतन केवल ₹$1 है।");
     }
+    if (state.lang === "hi") {
+      translated = translated
+        .replace(/Cloud Sync/g, "क्लाउड समन्वयन")
+        .replace(/Pending Sync/g, "लंबित समन्वयन")
+        .replace(/Pending/g, "लंबित")
+        .replace(/Sync/g, "समन्वयन")
+        .replace(/Transport History/g, "परिवहन इतिहास")
+        .replace(/Transport/g, "परिवहन")
+        .replace(/Start Month/g, "प्रारंभ माह")
+        .replace(/Stop Month/g, "समाप्ति माह")
+        .replace(/Period/g, "अवधि")
+        .replace(/Other Staff/g, "अन्य कर्मचारी")
+        .replace(/Staff & Work/g, "अन्य कर्मचारी एवं कार्य")
+        .replace(/Joining Date/g, "कार्यग्रहण तिथि")
+        .replace(/Clear & Re-enter/g, "साफ़ करें और दोबारा दर्ज करें")
+        .replace(/Edit Entry/g, "प्रविष्टि संपादित करें")
+        .replace(/Edit करें/g, "संपादित करें")
+        .replace(/Join Date/g, "कार्यग्रहण तिथि")
+        .replace(/CSV file/g, "CSV फ़ाइल")
+        .replace(/CSV फाइल/g, "CSV फ़ाइल")
+        .replace(/Print window/g, "प्रिंट विंडो")
+        .replace(/browser/g, "ब्राउज़र")
+        .replace(/Show Report/g, "रिपोर्ट दिखाएँ")
+        .replace(/Pass Out/g, "उत्तीर्ण")
+        .replace(/Daily PIN/g, "दैनिक PIN")
+        .replace(/Master PIN/g, "मास्टर PIN")
+        .replace(/School Code/g, "विद्यालय कोड")
+        .replace(/Local Storage/g, "स्थानीय स्टोरेज")
+        .replace(/Pop-ups/g, "पॉप-अप")
+        .replace(/Backup/g, "बैकअप")
+        .replace(/Login/g, "लॉगिन");
+    }
     return translated;
   }
   const nativePortalAlert = window.alert.bind(window);
-  window.alert = function(message) {
-    return nativePortalAlert(translatePortalMessage(message));
-  };
+  const nativePortalConfirm = window.confirm.bind(window);
+  const nativePortalPrompt = window.prompt.bind(window);
+  window.alert = function(message) { return nativePortalAlert(translatePortalMessage(message)); };
+  window.confirm = function(message) { return nativePortalConfirm(translatePortalMessage(message)); };
+  window.prompt = function(message, defaultValue) { return nativePortalPrompt(translatePortalMessage(message), defaultValue); };
 
   function getAcademicStartMonth() {
     const n = Number(state?.academicStartMonth);
@@ -2383,8 +2531,16 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
       validThrough = trial.trialEnd;
     } else {
       const rec = getOwnerBillingMonthRecord(today.getFullYear(), today.getMonth());
-      if (!rec.paid) return 0;
-      validThrough = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+      // When the current month is unpaid, the normal validity ended yesterday.
+      // A separately dated Admin-granted extension may still keep access active.
+      validThrough = rec.paid
+        ? new Date(today.getFullYear(), today.getMonth() + 1, 0)
+        : new Date(today.getFullYear(), today.getMonth(), 0);
+    }
+    const bonusUntilRaw = String(state.bonusDaysUntil || state.school?.bonusDaysUntil || "").trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(bonusUntilRaw)) {
+      const bonusUntil = new Date(bonusUntilRaw + "T00:00:00");
+      if (!Number.isNaN(bonusUntil.getTime()) && bonusUntil > validThrough) validThrough = bonusUntil;
     }
     return Math.max(0, Math.floor((validThrough.getTime() - today.getTime()) / 86400000) + 1);
   }
@@ -3109,6 +3265,7 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
           }
 
           state.bonusDays = Number(matchedByEmail.school_data?.bonusDays || 0);
+          state.bonusDaysUntil = String(matchedByEmail.school_data?.bonusDaysUntil || "");
           state.school = {
             ...(matchedByEmail.school_data || {}),
             email: gmail,
@@ -3516,7 +3673,8 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
       [/already confirmed as paid/i,"इस माह का भुगतान पहले ही पुष्ट हो चुका है।"],
       [/calculated billing amount is zero/i,"गणना की गई देय राशि शून्य है। मासिक शुल्क और दर की जाँच आवश्यक है।"],
       [/Monthly student metrics are not available/i,"इस माह के सक्रिय विद्यार्थियों का सत्यापित विवरण उपलब्ध नहीं है।"],
-      [/School ownership could not be verified/i,"विद्यालय के स्वामित्व का सत्यापन नहीं हो सका।"]
+      [/School ownership could not be verified/i,"विद्यालय के स्वामित्व का सत्यापन नहीं हो सका।"],
+      [/Student history is not fully migrated to verified server records/i,"विद्यार्थियों का पूरा इतिहास अभी सत्यापित Cloud रिकॉर्ड में स्थानांतरित नहीं हुआ है। सही बिलिंग राशि दिखाने से पहले Admin को डेटा माइग्रेशन पूरा करना होगा।"]
     ];
     const hit = map.find(([re]) => re.test(msg));
     return hit ? hit[1] : "भुगतान विवरण प्राप्त नहीं हो सका। कृपया कनेक्शन जाँचकर पुनः प्रयास करें।";
@@ -3547,7 +3705,24 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
       renderOwnerBillingModal();
       return;
     }
+    const activeSchoolCode = String(state.school?.code || "").trim().toUpperCase();
+    const studentSyncPending = ensurePendingQueue().some(op =>
+      ["stu_upsert", "stu_delete"].includes(String(op?.type || "")) &&
+      getPendingOpSchoolCode(op) === activeSchoolCode
+    );
+    if (studentSyncPending) {
+      ownerBillingQuoteError = state.lang === "hi"
+        ? "विद्यार्थियों के कुछ बदलाव अभी Cloud में सिंक होना बाकी हैं। सही बिलिंग राशि के लिए पहले Sync पूरा करें।"
+        : "Some student changes are still waiting to sync to Cloud. Complete sync before requesting a reliable billing quote.";
+      renderOwnerBillingModal();
+      return;
+    }
     try {
+      const { data: parity, error: parityError } = await sbClient.rpc("school_server_migration_parity", { p_school_code: state.school.code });
+      if (parityError) throw parityError;
+      if (parity?.students?.ready_for_server_only !== true) {
+        throw new Error("Student history is not fully migrated to verified server records. Admin must complete the data migration before a reliable billing amount can be shown.");
+      }
       const { data, error } = await sbClient.rpc("school_get_owner_billing_quote", { p_school_code: state.school.code, p_months: months });
       if (error) throw error;
       ownerBillingQuote = data || null;
@@ -3652,15 +3827,44 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
       return;
     }
     const months = (ownerBillingQuote.months || []).map(m => m.billing_month);
+    const submittedAmount = Number(ownerBillingQuote.total_amount);
     const { data, error } = await sbClient.rpc("school_submit_owner_payment", {
       p_school_code: state.school.code,
       p_utr: utr,
       p_payment_date: paymentDate,
       p_months: months,
-      p_amount: Number(ownerBillingQuote.total_amount)
+      p_amount: submittedAmount
     });
     if (error) {
-      alert((isHi ? "भुगतान प्रविष्टि जमा नहीं हुई: " : "Payment submission failed: ") + ownerBillingErrorMessage(error.message));
+      // A network timeout can happen after Postgres has committed the pending
+      // row. Re-read the payment ledger before telling the school to retry.
+      try {
+        await loadOwnerBillingPayments();
+        const wantedMonths = months.slice().sort();
+        const existing = ownerBillingPayments.find(item =>
+          String(item?.utr || '').trim().toUpperCase() === utr.toUpperCase() &&
+          Math.abs(Number(item?.amount || 0) - submittedAmount) < 0.01 &&
+          JSON.stringify((item?.months || []).map(m => String(m?.billing_month || '')).sort()) === JSON.stringify(wantedMonths)
+        );
+        if (existing) {
+          ownerBillingQuote = null;
+          ownerBillingQuoteError = existing.status === "confirmed"
+            ? (isHi ? "यह भुगतान सर्वर पर पहले ही पुष्ट हो चुका है। पोर्टल की स्थिति Sync की जा रही है।" : "This payment is already confirmed on the server. Portal status is being refreshed.")
+            : existing.status === "pending"
+              ? (isHi ? "भुगतान अनुरोध सर्वर पर सुरक्षित है और बैंक सत्यापन की प्रतीक्षा में है। दोबारा UTR जमा न करें।" : "The payment request is safely recorded on the server and is awaiting bank verification. Do not submit the UTR again.")
+              : (isHi ? `यह UTR पहले ${existing.status === "rejected" ? "अस्वीकृत" : "दर्ज"} हो चुका है। नया अनुरोध भेजने से पहले भुगतान इतिहास देखें।` : `This UTR is already recorded (${existing.status}). Check payment history before submitting another request.`);
+          renderOwnerBillingModal();
+          renderDaysCountdownAndLock();
+          alert(ownerBillingQuoteError);
+          return;
+        }
+      } catch (_) {
+        ownerBillingQuoteError = isHi
+          ? "कनेक्शन टूटने के कारण भुगतान की स्थिति की पुष्टि नहीं हो सकी। दोबारा भुगतान/UTR जमा करने से पहले भुगतान इतिहास Refresh करें।"
+          : "The connection failed before the payment status could be verified. Refresh payment history before making another payment or submitting the UTR again.";
+        renderOwnerBillingModal();
+      }
+      alert(ownerBillingQuoteError || ((isHi ? "भुगतान प्रविष्टि जमा नहीं हुई: " : "Payment submission failed: ") + ownerBillingErrorMessage(error.message)));
       return;
     }
     if (data?.status !== "pending") {
@@ -4752,10 +4956,40 @@ Attach the payment screenshot manually if required.`;
 
   function applyLanguageTexts() {
     const isHi = state.lang === "hi";
+    const sessionTile = document.querySelector(".session-change-tile");
+    if (sessionTile) {
+      const sessionTitle = sessionTile.querySelector("strong");
+      const sessionAction = sessionTile.querySelector("span:not(.session-change-icon)");
+      if (sessionTitle) sessionTitle.textContent = isHi ? "सत्र" : "Session";
+      if (sessionAction) sessionAction.textContent = isHi ? "बदलें" : "Change";
+    }
     document.getElementById("btnLockPortal").textContent = isHi ? "लॉक करें" : "Lock";
     document.getElementById("btnSetupToggle").textContent = isHi ? "विद्यालय विवरण" : "School Setup";
     document.getElementById("langToggleBtn").textContent = "हिन्दी / English";
-    document.getElementById("btnSyncNow").textContent = isHi ? "अभी Sync करें" : "Sync Now";
+    const dateKicker=document.getElementById("currentDateKicker"); if(dateKicker) dateKicker.textContent=isHi?"आज की तारीख":"CURRENT DATE · TODAY";
+    const passOutTitle=document.getElementById("passOutTitle"); if(passOutTitle) passOutTitle.textContent=isHi?"उत्तीर्ण विद्यार्थी (कक्षा 10 और 12)":"Pass Out";
+    const promoteBtn=document.getElementById("btnStartPromote"); if(promoteBtn) promoteBtn.textContent=isHi?"कक्षा उन्नयन >":"Promotion >";
+    const passTab = document.getElementById("tPass");
+    if (passTab) passTab.textContent = isHi ? "उत्तीर्ण विद्यार्थी" : "Pass Out";
+    const reportTab = document.getElementById("tRep");
+    if (reportTab) reportTab.textContent = isHi ? "रिपोर्ट एवं बैकअप" : "Reports & Backup";
+    const noticeTarget=document.getElementById("notTarget");
+    if(noticeTarget) [...noticeTarget.options].forEach(option=>{
+      const value=option.value;
+      if(value==="All Students / Parents") option.textContent=isHi?"सभी विद्यार्थी / अभिभावक":"All Students / Parents";
+      else option.textContent=classDisplayName(value,isHi?"hi":"en");
+    });
+    const promoTitle=document.getElementById("promoTitleTxt"); if(promoTitle) promoTitle.textContent=isHi?"शैक्षणिक उन्नयन चयन":"Academic Promotion Selection";
+    const promoSub=document.getElementById("promoSubTxt"); if(promoSub) promoSub.textContent=isHi?"जिस विद्यार्थी को वर्तमान कक्षा में रखना हो, उसका चयन हटाएँ। कक्षा 10 और 12 के विद्यार्थियों को उत्तीर्ण चिह्नित किया जा सकता है।":"Uncheck any student to keep in current class. Class 10/12 can be marked Pass Out.";
+    const promoSelect=document.getElementById("promoSelectAllChk"); if(promoSelect && promoSelect.parentElement) promoSelect.parentElement.lastChild.textContent=isHi?"सभी चुनें":"All Tick";
+    const confirmPromote=document.getElementById("btnConfirmPromote"); if(confirmPromote) confirmPromote.textContent=isHi?"उन्नयन की पुष्टि करें":"Confirm Promote";
+    const cancelPromote=document.getElementById("btnCancelPromote"); if(cancelPromote) cancelPromote.textContent=isHi?"रद्द करें":"Cancel";
+    const confirmExam=document.getElementById("btnConfirmExamAllow"); if(confirmExam) confirmExam.textContent=isHi?"पुष्टि करें":"Confirm";
+    const passSearch=document.getElementById("qPassSearch"); if(passSearch) passSearch.placeholder=isHi?"उत्तीर्ण विद्यार्थी का नाम खोजें...":"Search Pass Out Student...";
+    const cleanYearInput=document.getElementById("cleanBeforeYearInp"); if(cleanYearInput) cleanYearInput.placeholder=isHi?"उदाहरण: 2024":"e.g. 2024";
+    const collectionLogBtn = document.getElementById("btnCollectionLog");
+    if (collectionLogBtn) collectionLogBtn.textContent = isHi ? "संग्रह विवरण" : "Collection Log";
+    document.getElementById("btnSyncNow").textContent = isHi ? "अभी समन्वयन करें" : "Sync Now";
 
     document.getElementById("principalEmailInp").placeholder = isHi ? "प्रधानाचार्य जीमेल" : "Principal Gmail";
     document.getElementById("schoolNameInp").placeholder = isHi ? "विद्यालय का नाम" : "School Name";
@@ -4774,6 +5008,8 @@ Attach the payment screenshot manually if required.`;
     document.getElementById("tSal").textContent = isHi ? "शिक्षक वेतन एवं बोनस" : "Teachers Salary";
     document.getElementById("tNot").textContent = isHi ? "अभिभावक सूचना पट" : "Parent Notice Board";
     document.getElementById("tOth").textContent = isHi ? "अन्य कर्मी एवं कार्य" : "Other Staff & Work";
+    const examNoticeBtn = document.getElementById("btnExamNotice");
+    if (examNoticeBtn) examNoticeBtn.textContent = isHi ? "परीक्षा सूचना" : "Exam Notice";
 
     document.getElementById("btnOpenAdd").textContent = isHi ? "+ विद्यार्थी जोड़ें" : "+ Add Student";
     document.getElementById("newName").placeholder = isHi ? "विद्यार्थी का नाम *" : "Student Name *";
@@ -4857,6 +5093,30 @@ Attach the payment screenshot manually if required.`;
     }
     const billingTitle = document.getElementById("ownerBillingTitle");
     if (billingTitle) billingTitle.textContent = isHi ? "भुगतान विवरण" : "Payment Details";
+    const setI18nText = (id, hi, en) => { const el = document.getElementById(id); if (el) el.textContent = isHi ? hi : en; };
+    setI18nText("repMainTitle", "रिपोर्ट एवं डेटा बैकअप", "Reports & Data Backup");
+    setI18nText("repIntroText", "महीने, तिमाही या पूरे वर्ष का हिसाब देखें। रिपोर्ट को प्रिंट करके PDF में सुरक्षित करें और पूरी जानकारी JSON बैकअप के रूप में डाउनलोड करें।", "Review monthly, quarterly or yearly accounts. Print the report to PDF and download the complete data as a JSON backup.");
+    setI18nText("repGenerateBtn", "रिपोर्ट दिखाएँ", "Show Report");
+    setI18nText("repPrintBtn", "प्रिंट / PDF में सुरक्षित करें", "Print / Save PDF");
+    setI18nText("repCsvBtn", "पूरी CSV डाउनलोड करें", "Download Full CSV");
+    setI18nText("backupMainTitle", "पूर्ण डेटा बैकअप एवं इतिहास पुनर्स्थापन", "Complete Data Backup & History Restore");
+    setI18nText("backupIntroText", "यह बैकअप विद्यार्थियों, फीस, शिक्षक वेतन, अन्य स्टाफ और सभी उपलब्ध वर्षों का डेटा JSON फाइल में डाउनलोड करेगा। Daily PIN और Master PIN इसमें शामिल नहीं होंगे। Restore/History Import मौजूदा डेटा को मिटाएगा नहीं; यह पुराने और नए वर्षों को Merge करके इस डिवाइस तथा Supabase में Sync करेगा।", "This backup downloads students, fees, teacher salaries, other staff and all available years as a JSON file. Daily PIN and Master PIN are excluded. Restore/History Import does not erase existing data; it merges years and syncs to this device and Supabase.");
+    setI18nText("cleanOldTitle", "पुराने वर्षों का डेटा हटाएँ (वैकल्पिक — केवल लंबित प्रविष्टियाँ शून्य होने पर)", "Clean Older Years Data (Optional — Only When Pending is 0)");
+    setI18nText("cleanOldIntro", "जब कोई Pending एंट्री न हो (Pending = 0), तब चुने हुए वर्ष से पहले का पुराना डेटा हटाकर स्टोरेज खाली कर सकते हैं। पहले JSON Backup डाउनलोड कर लें।", "When there are no pending entries (Pending = 0), you can remove data older than the selected year to free storage. Download a JSON backup first.");
+    setI18nText("backupSafetyNote", "महत्वपूर्ण: PDF केवल पढ़ने और प्रिंट करने के लिए है। पूरा डेटा वापस पाने के लिए JSON बैकअप सुरक्षित रखें। इसमें दैनिक PIN और मास्टर PIN शामिल नहीं होंगे। डाउनलोड की गई फाइल Google Drive में स्वयं अपलोड करें। इतिहास पुनर्स्थापन/आयात मौजूदा डेटा को नहीं बदलेगा; विद्यालय कोड और शैक्षणिक सत्र की पुष्टि के बाद पुराने तथा नए रिकॉर्ड मर्ज करके स्थानीय डिवाइस और Supabase में समन्वयन करेगा।", "Important: PDF is for viewing/printing only. Keep the JSON backup to restore complete data. Daily PIN and Master PIN are excluded. Upload the downloaded file to Google Drive manually. Restore/History Import does not replace existing data; it validates School Code and Academic Session, then merges and syncs locally and to Supabase.");
+    setI18nText("downloadFullBackupBtn", "⬇ पूर्ण डेटा बैकअप डाउनलोड करें (JSON)", "⬇ Download Complete Backup (JSON)");
+    setI18nText("restoreBackupLabel", "इतिहास पुनर्स्थापित / आयात करें (मर्ज + क्लाउड समन्वयन)", "Restore / Import History (Merge + Cloud Sync)");
+    setI18nText("mergeBackupLabel", "बैकअप मर्ज करें (मौजूदा डेटा सुरक्षित रखें)", "Merge Backup (Keep Current Data)");
+    setI18nText("deleteOlderYearsBtn", "पुराने वर्षों का डेटा हटाएँ", "Delete Older Years Data");
+    const collectionDateLabel=document.getElementById("collectionDateLabel"); if(collectionDateLabel&&collectionDateLabel.firstChild)collectionDateLabel.firstChild.nodeValue=isHi?"संग्रह की तारीख ":"COLLECTION DATE ";
+    const cleanYearLabel=document.getElementById("deleteOlderYearLabel"); if(cleanYearLabel&&cleanYearLabel.firstChild)cleanYearLabel.firstChild.nodeValue=isHi?"इस वर्ष से पुराने वर्ष हटाएँ: ":"Delete Years Before Year: ";
+    const period=document.getElementById("repPeriod"); if(period){[...period.options].forEach(o=>{o.textContent=isHi?({monthly:"मासिक",quarterly:"तिमाही",yearly:"वार्षिक"}[o.value]||o.textContent):({monthly:"Monthly",quarterly:"Quarterly",yearly:"Yearly"}[o.value]||o.textContent);});}
+    const quarter=document.getElementById("repQuarter"); if(quarter){[...quarter.options].forEach((o,i)=>o.textContent=isHi?`तिमाही ${i+1}`:`Q${i+1} (${["Apr–Jun","Jul–Sep","Oct–Dec","Jan–Mar"][i]})`);}
+    const output=document.getElementById("accountsReportOutput"); if(output && !window._lastAccountsReportHtml && output.textContent.includes("रिपोर्ट की अवधि बदली गई")) output.textContent=isHi?"रिपोर्ट की अवधि बदल गई है। नई रिपोर्ट बनाने के लिए ‘रिपोर्ट दिखाएँ’ दबाएँ।":"The report period has changed. Click ‘Show Report’ to generate a new report.";
+    const repPeriodLabel = document.getElementById("repTypeLabel"); if (repPeriodLabel && repPeriodLabel.firstChild) repPeriodLabel.firstChild.nodeValue = isHi ? "रिपोर्ट का प्रकार " : "Report Type ";
+    const repYearLabel = document.getElementById("repYearLabel"); if (repYearLabel && repYearLabel.firstChild) repYearLabel.firstChild.nodeValue = isHi ? "सत्र वर्ष " : "Session Year ";
+    [ ["repMonthWrap","महीना ","Month "], ["repQuarterWrap","तिमाही ","Quarter "] ].forEach(([id,hi,en])=>{const el=document.getElementById(id);if(el&&el.firstChild&&el.firstChild.nodeType===3)el.firstChild.nodeValue=isHi?hi:en;});
+    const repOutput = document.getElementById("accountsReportOutput"); if (repOutput && !window._lastAccountsReportHtml) repOutput.textContent = isHi ? "रिपोर्ट देखने के लिए ऊपर विकल्प चुनकर ‘रिपोर्ट दिखाएँ’ दबाएँ।" : "Select the options above and click ‘Show Report’ to view the report.";
     refreshSyncStatusText();
     renderPendingBadge();
     if (ownerBillingModalOpen) renderOwnerBillingModal();
@@ -4915,7 +5175,8 @@ Attach the payment screenshot manually if required.`;
     const yearGrid=document.getElementById("sessionYearGrid");
     const monthGrid=document.getElementById("sessionMonthGrid");
     if(!label||!yearGrid||!monthGrid) return;
-    label.textContent=getAcademicSessionRangeLabel(Number(state.calYear),"en");
+    const isHi = state.lang === "hi";
+    label.textContent=getAcademicSessionRangeLabel(Number(state.calYear),state.lang);
     const endingYear=Number(state.calYear)+(getAcademicStartMonth()>0?1:0);
     const sessionLabel=academicSessionLabel(Number(state.calYear));
     const bigYear=document.getElementById("sessionYearBig");if(bigYear)bigYear.textContent=sessionLabel;
@@ -4923,14 +5184,14 @@ Attach the payment screenshot manually if required.`;
     const today=getTodayStr();
     const td=today.split("-").map(Number);
     const dateLabel=document.getElementById("currentDateDisplay");
-    if(dateLabel){const d=new Date(td[0],td[1]-1,td[2]);dateLabel.textContent=d.toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric"});}
+    if(dateLabel){const d=new Date(td[0],td[1]-1,td[2]);dateLabel.textContent=d.toLocaleDateString(isHi?"hi-IN":"en-IN",{day:"numeric",month:"long",year:"numeric"});}
     const title=document.getElementById("datePickerTitle");
     const back=document.getElementById("pickerBackBtn");
     document.getElementById("sessionYearGrid").classList.toggle("hide",sessionPickerMode!=="years");
     document.getElementById("sessionMonthSection").classList.toggle("hide",sessionPickerMode!=="months");
     document.getElementById("sessionDateSection").classList.toggle("hide",sessionPickerMode!=="dates");
     back.style.display=sessionPickerMode==="years"?"none":"inline-flex";
-    title.textContent=sessionPickerMode==="years"?"Select Session":sessionPickerMode==="months"?`Select Month · ${sessionLabel}`:"Select Date";
+    title.textContent=sessionPickerMode==="years"?(isHi?"सत्र चुनें":"Select Session"):sessionPickerMode==="months"?`${isHi?"महीना चुनें":"Select Month"} · ${sessionLabel}`:(isHi?"तारीख चुनें":"Select Date");
     if(sessionPickerMode==="years"){
       const start=Math.max(2001,Math.min(9991,sessionPickerYearPage));
       const firstSessionStart=start-(getAcademicStartMonth()>0?1:0);
@@ -4938,13 +5199,14 @@ Attach the payment screenshot manually if required.`;
       yearGrid.innerHTML=`<div class="year-page-nav" style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><button type="button" class="picker-back-btn" onclick="shiftSessionYearPage(-9)">‹</button><strong>${academicSessionLabel(firstSessionStart)} – ${academicSessionLabel(lastSessionStart)}</strong><button type="button" class="picker-back-btn" onclick="shiftSessionYearPage(9)">›</button></div>`+Array.from({length:9},(_,i)=>{const y=start+i;const sessionStart=y-(getAcademicStartMonth()>0?1:0);return `<button type="button" class="session-year-btn${y===endingYear?" active":""}" onclick="chooseSessionYear(${y})">${academicSessionLabel(sessionStart)}</button>`}).join("");
     }
     if(sessionPickerMode==="months"){
-      monthGrid.innerHTML=Array.from({length:12},(_,slot)=>`<button type="button" class="session-month-btn${Number(state.calMonth)===slot?" active":""}" onclick="selectDatePickerAcademicMonth(${slot})">${getAcademicMonthLongLabel(slot,"en")}</button>`).join("");
+      monthGrid.innerHTML=Array.from({length:12},(_,slot)=>`<button type="button" class="session-month-btn${Number(state.calMonth)===slot?" active":""}" onclick="selectDatePickerAcademicMonth(${slot})">${getAcademicMonthLongLabel(slot,state.lang)}</button>`).join("");
     }
     if(sessionPickerMode==="dates"){
       const selectedDate=new Date(datePickerViewYear,datePickerViewMonth,1);
-      const monthNames=["January","February","March","April","May","June","July","August","September","October","November","December"];
+      const monthNames=isHi?monthsHiFull:monthsFull;
       document.getElementById("datePickerMonthTitle").textContent=`${monthNames[datePickerViewMonth]} ${datePickerViewYear}`;
-      document.getElementById("datePickerWeekdays").innerHTML=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(x=>`<span>${x}</span>`).join("");
+      const weekdays=isHi?["रवि","सोम","मंगल","बुध","गुरु","शुक्र","शनि"]:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+      document.getElementById("datePickerWeekdays").innerHTML=weekdays.map(x=>`<span>${x}</span>`).join("");
       const first=selectedDate.getDay(),days=new Date(datePickerViewYear,datePickerViewMonth+1,0).getDate();
       const selected=getPickerDate();const chosen=`${selected.getFullYear()}-${String(selected.getMonth()+1).padStart(2,"0")}-${String(selected.getDate()).padStart(2,"0")}`;
       let cells="";for(let i=0;i<first;i++)cells+="<span></span>";
@@ -5131,7 +5393,7 @@ Attach the payment screenshot manually if required.`;
       data.rows.forEach(row => {
         const year = Number(row.academic_year);
         const sessionLabel = Number.isInteger(year) ? academicSessionLabel(year) : "";
-        let detail = "Fee";
+        let detail = isHi ? "शुल्क" : "Fee";
         if (row.event_kind === "month" && Number.isInteger(Number(row.month_slot))) {
           detail = `${getAcademicMonthLongLabel(Number(row.month_slot), state.lang)} · ${sessionLabel} Fee`;
         } else if (row.event_kind === "exam") {
@@ -7757,10 +8019,22 @@ Attach the payment screenshot manually if required.`;
   }
 
   function assertCloudRefreshDoesNotDiscardLocalRecords(localRecords, cloudRecords, label) {
-    const localCount = Array.isArray(localRecords) ? localRecords.length : 0;
-    const cloudCount = Array.isArray(cloudRecords) ? cloudRecords.length : 0;
-    if (localCount > 0 && cloudCount === 0) {
+    const local = Array.isArray(localRecords) ? localRecords : [];
+    const cloud = Array.isArray(cloudRecords) ? cloudRecords : [];
+    const localCount = local.length;
+    const cloudCount = cloud.length;
+    if (!localCount) return;
+    if (!cloudCount) {
       throw new Error(`Cloud में ${label} रिकॉर्ड खाली हैं, जबकि इस डिवाइस में ${localCount} स्थानीय रिकॉर्ड मौजूद हैं। स्थानीय डेटा सुरक्षित रखा गया है। पहले स्पष्ट Cloud Upload/Merge करें; Sync ने स्थानीय रिकॉर्ड नहीं बदले।`);
+    }
+    const cloudIds = new Set(cloud.map(item => String(item?.id || '').trim()).filter(Boolean));
+    const missing = local.filter(item => {
+      const id = String(item?.id || '').trim();
+      return id && !cloudIds.has(id);
+    });
+    const localWithoutId = local.filter(item => !String(item?.id || '').trim()).length;
+    if (missing.length || localWithoutId) {
+      throw new Error(`Cloud के ${label} डेटा में इस डिवाइस के ${missing.length + localWithoutId} रिकॉर्ड नहीं मिले। सुरक्षा के लिए Sync रोक दिया गया है और स्थानीय रिकॉर्ड सुरक्षित रखे गए हैं। पहले इन रिकॉर्ड का Cloud Upload/Merge या हटाने की पुष्टि करें।`);
     }
   }
 
@@ -7822,6 +8096,7 @@ Attach the payment screenshot manually if required.`;
       state.ownerBilling = sd.ownerBilling && typeof sd.ownerBilling === "object" ? sd.ownerBilling : {};
       state.school = { ...(state.school || {}), regDate: sd.regDate || state.school?.regDate || getTodayStr(), status: sch.status || "active" };
       state.bonusDays = computeBonusDaysFromSchoolData(sd);
+      state.bonusDaysUntil = String(sd?.bonusDaysUntil || "");
       const billingDaysLeft = getRemainingDaysCount();
       const adminBlocked = String(sch.status || "active").toLowerCase() === "blocked";
       state.isBlocked = adminBlocked || billingDaysLeft <= 0;
@@ -7844,6 +8119,7 @@ Attach the payment screenshot manually if required.`;
       }
       if (isValidAcademicMonth(cloudAcademicMonth)) state.academicStartMonth = cloudAcademicMonth;
       state.bonusDays = computeBonusDaysFromSchoolData(sd);
+      state.bonusDaysUntil = String(sd?.bonusDaysUntil || "");
       let cloudSecurity = sd.security || {};
       try {
         const { data: vaultSecurity, error: vaultSecurityErr } = await sbClient.rpc("owner_get_school_security", { p_school_code: code });
@@ -9257,7 +9533,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       || ((st.hasTransport || st.transport) ? "Transport is active (older record; no period history saved)." : "No history saved");
 
     const action = prompt(
-      `TRANSPORT HISTORY\n${hint}\n\n1 = Add a transport period\n2 = Stop an active transport period\n0 = Cancel`,
+      state.lang === "hi" ? `परिवहन इतिहास\n${hint}\n\n1 = नई परिवहन अवधि जोड़ें\n2 = सक्रिय अवधि रोकें\n0 = रद्द करें` : `TRANSPORT HISTORY\n${hint}\n\n1 = Add a transport period\n2 = Stop an active transport period\n0 = Cancel`,
       "2"
     );
     if (action === null || action === "0" || action.trim() === "") return;
@@ -9272,7 +9548,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
         // Admission date is not evidence of the transport start date. Asking for
         // the real start month prevents retroactive transport dues on legacy rows.
         const legacyStart = prompt(
-          "This older record has no saved transport start month. Enter the month transport originally started (YYYY-MM). The admission date will not be assumed.",
+          state.lang === "hi" ? "इस पुराने रिकॉर्ड में परिवहन का प्रारंभिक महीना सुरक्षित नहीं है। वास्तविक प्रारंभिक महीना YYYY-MM प्रारूप में दर्ज करें; प्रवेश तिथि को प्रारंभिक महीना नहीं माना जाएगा।" : "This older record has no saved transport start month. Enter the month transport originally started (YYYY-MM). The admission date will not be assumed.",
           ""
         );
         if (!legacyStart) return;
@@ -9288,7 +9564,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
 
       const active = periods[activeIndex];
       const end = prompt(
-        `Enter the LAST month the student used transport (YYYY-MM).\nTransport will not be charged after this month.\nActive period starts: ${active.start}`,
+        state.lang === "hi" ? `विद्यार्थी ने परिवहन का अंतिम उपयोग किस महीने में किया (YYYY-MM)?\nइस महीने के बाद परिवहन शुल्क नहीं लगेगा।\nसक्रिय अवधि शुरू: ${active.start}` : `Enter the LAST month the student used transport (YYYY-MM).\nTransport will not be charged after this month.\nActive period starts: ${active.start}`,
         getTodayStr().slice(0, 7)
       );
       if (!end) return;
@@ -9316,7 +9592,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
         return;
       }
       const start = prompt(
-        "Enter the month from which transport is starting again (YYYY-MM).\nThe gap after the previous stop month will remain transport-free automatically.",
+        state.lang === "hi" ? "परिवहन किस महीने से दोबारा शुरू हो रहा है (YYYY-MM)? पिछली समाप्ति के बाद का अंतराल अपने-आप परिवहन-मुक्त रहेगा।" : "Enter the month from which transport is starting again (YYYY-MM).\nThe gap after the previous stop month will remain transport-free automatically.",
         getTodayStr().slice(0, 7)
       );
       if (!start) return;
@@ -9435,6 +9711,8 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
   let _serverSalaryTotalsCache = { key:"", data:null, promise:null, checked:false };
   let _localSalaryTotals = null;
   let _serverSalaryPageCache = { key:"", rows:[], nextCursor:null, hasMore:false, totalCount:0, checked:false, success:false, promise:null };
+  // Prevent rapid repeated payment submissions from creating duplicate receipts.
+  const _paymentSubmissionLocks = new Set();
   let _serverSalaryFeeCache = new Map();
   let _serverParityGateCache = { code:"", data:null, promise:null, checked:false };
   let _serverOtherStaffYearCache = new Map();
@@ -9665,6 +9943,8 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     const isHi = state.lang === "hi";
     const targetYear = yearOverride == null ? Number(state.calYear) : Number(yearOverride);
     const st = getStudentById(stuId, targetYear);
+    const paymentLockKey = `exam:${String(state.school?.code || "").trim().toUpperCase()}:${targetYear}:${String(stuId)}:${String(exKey)}`;
+    if (_paymentSubmissionLocks.has(paymentLockKey)) return;
     if (!st) {
       alert(state.lang === "hi" ? `${academicSessionLabel(targetYear)} का विद्यार्थी रिकॉर्ड नहीं मिला। भुगतान सुरक्षित नहीं किया गया।` : `Student record for ${academicSessionLabel(targetYear)} was not found. No payment was saved.`);
       return;
@@ -9691,7 +9971,9 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       return;
     }
     if (!askConfirm(state.lang === "hi" ? `${st.name} की परीक्षा फीस में ₹${val.toLocaleString("en-IN")} की अगली किस्त जमा करें?` : `Confirm adding a ₹${val.toLocaleString("en-IN")} exam-fee installment for ${st.name}?`)) return;
-
+    if (_paymentSubmissionLocks.has(paymentLockKey)) return;
+    _paymentSubmissionLocks.add(paymentLockKey);
+    try {
     if (!st.examRecords || typeof st.examRecords !== "object") {
       st.examRecords = makeEmptyExamRecords(st.exams?.ex1 || 0, st.exams?.ex2 || 0, st.exams?.ex3 || 0);
     }
@@ -9712,6 +9994,9 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       renderDailyCollection();
     }
     await upsertStudentToSupabase(st);
+    } finally {
+      _paymentSubmissionLocks.delete(paymentLockKey);
+    }
   }
 
   async function clearExamFee(stuId, exKey, yearOverride = null) {
@@ -9983,7 +10268,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       const dueMonthsSum = dueByClass.get(cls) || 0;
       const isAct = state.curClass === cls;
       return `<button type="button" class="cls-pill ${isAct ? "active" : ""}" onclick="selectClass('${cls}')">
-        <span>${cls}</span>
+        <span>${safeEscHtml(classDisplayName(cls))}</span>
         ${dueMonthsSum > 0 ? `<span class="cnt-badge">+${dueMonthsSum}</span>` : ""}
       </button>`;
     }).join("");
@@ -10339,9 +10624,9 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       : `Exam Paid: ₹${examPaidSum.toLocaleString()} | Exam Due: ₹${examDueSum.toLocaleString()}`;
     document.getElementById("lblPrevYearDue").textContent = isHi ? "पिछले वर्ष का बकाया" : "Previous Year Due";
     document.getElementById("vPrevYearDue").textContent = `₹${prevYearDueSum.toLocaleString()}`;
-    document.getElementById("lblPassOutDue").textContent = isHi ? "पास आउट बकाया" : "Pass Out Due";
+    document.getElementById("lblPassOutDue").textContent = isHi ? "उत्तीर्ण विद्यार्थियों का बकाया" : "Pass Out Due";
     document.getElementById("vPassOutDue").textContent = `₹${passOutDueSum.toLocaleString()}`;
-    document.getElementById("lblCombinedTotalDue").textContent = isHi ? "कुल बकाया (पूर्व + पास आउट)" : "Total Due (Prev + Pass Out)";
+    document.getElementById("lblCombinedTotalDue").textContent = isHi ? "कुल बकाया (पूर्व + उत्तीर्ण)" : "Total Due (Prev + Pass Out)";
     document.getElementById("vCombinedTotalDue").textContent = `₹${(prevYearDueSum + passOutDueSum).toLocaleString()}`;
 
     document.getElementById("kMonthlyBox").textContent = isHi ? "मासिक संग्रह" : "MONTHLY COLLECTION";
@@ -10610,12 +10895,12 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     const displayedCount = serverPage ? serverPage.totalCount :
       (serverClassSummary ? Number(serverClassSummary.activeCount || 0) : filtered.length);
     document.getElementById("curClsTitle").textContent = isHi
-      ? `${state.curClass} - ${displayedCount} विद्यार्थी`
-      : `${state.curClass} - ${displayedCount} Students`;
+      ? `${classDisplayName(state.curClass)} - ${displayedCount} विद्यार्थी`
+      : `${classDisplayName(state.curClass, "en")} - ${displayedCount} Students`;
     document.getElementById("clsSummaryRight").innerHTML =
       `<span class="c-green">${isHi ? "जमा" : "Paid"}: ₹${clsPaidSum.toLocaleString()}</span>` +
       ` <span style="color:#94a3b8;">|</span> ` +
-      `<span class="c-red">${isHi ? "Due" : "Due"}: ₹${clsGrandDueSum.toLocaleString()}</span>`;
+      `<span class="c-red">${isHi ? "बकाया" : "Due"}: ₹${clsGrandDueSum.toLocaleString()}</span>`;
     const totalBox = document.getElementById("classTotalDueBox");
     if (totalBox) totalBox.innerHTML =
       `<span class="class-total-due-label">${isHi ? "कुल बकाया (परीक्षा शुल्क सहित)" : "Total Due (Including Exam Fees)"}</span>` +
@@ -11565,8 +11850,22 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     const isHi = state.lang === "hi";
     const yrData = getCurYearData();
     const serverSalaryPageKey = getServerSalaryPageKey();
-    const serverSalaryPage = _serverSalaryPageCache.key === serverSalaryPageKey && _serverSalaryPageCache.checked && _serverSalaryPageCache.success ? _serverSalaryPageCache : null;
-    const allList = (serverSalaryPage ? serverSalaryPage.rows : (yrData.salaries || [])).filter(s => s && !s.archived && !s.hidden);
+    const localSalaryRows = Array.isArray(yrData.salaries) ? yrData.salaries : [];
+    const cachedServerSalaryPage = _serverSalaryPageCache.key === serverSalaryPageKey && _serverSalaryPageCache.checked && _serverSalaryPageCache.success ? _serverSalaryPageCache : null;
+    // Keep the union of local and server-page teachers. A server page may be
+    // incomplete (pagination, search, or a temporarily empty response), so it
+    // must never hide local teachers that have not yet been verified in Cloud.
+    const salaryById = new Map();
+    localSalaryRows.forEach(item => {
+      const id = String(item?.id || '').trim();
+      if (id) salaryById.set(id, item);
+    });
+    if (cachedServerSalaryPage) cachedServerSalaryPage.rows.forEach(item => {
+      const id = String(item?.id || '').trim();
+      if (id) salaryById.set(id, item);
+    });
+    const allList = (salaryById.size ? Array.from(salaryById.values()) : localSalaryRows)
+      .filter(s => s && !s.archived && !s.hidden);
     allList.forEach(sal => ensureStaffSessionRecords("teacher", sal, Number(state.calYear)));
     const selMo = Number(state.calMonth);
     const q = (document.getElementById("qSalSearch")?.value || "").trim().toLowerCase();
@@ -11639,8 +11938,8 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     };
     // On a fresh device, wait for the first server salary page before comparing
     // aggregate totals; an empty local cache is not evidence that the school has no teachers.
-    if (serverSalaryPage || allList.length > 0) refreshServerSalaryTotalsIfSafe();
-    if (!serverSalaryPage && sbClient && !ensurePendingQueue().length) {
+    if (cachedServerSalaryPage || allList.length > 0) refreshServerSalaryTotalsIfSafe();
+    if (!cachedServerSalaryPage && sbClient && !ensurePendingQueue().length) {
       refreshServerSalaryPageIfSafe().then(changed => {
         if (changed && getServerSalaryPageKey() === serverSalaryPageKey) renderSalaries(true);
       });
@@ -11970,8 +12269,9 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     const schoolCode = String(state.school?.code || "").trim().toUpperCase();
     const op = { type: "other_upsert", id: "other_staff", data: getOtherStaffCloudSnapshot(), school_code: schoolCode };
     enqueuePendingOp(op, { deferBadge: true });
-    if (typeof navigator === "undefined" || navigator.onLine !== false) flushPendingQueue();
-    else renderPendingBadge();
+    if (typeof navigator === "undefined" || navigator.onLine !== false) return flushPendingQueue();
+    renderPendingBadge();
+    return false;
   }
 
   async function pushOtherStaffDirect(otherStaffByYear, schoolCode = state.school.code) {
@@ -12290,6 +12590,8 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
   async function addOtherPayment(boxId, sessionYear, slot) {
     if (!ensureTrustedServerClock()) return;
     const box = getOtherBoxById(boxId, sessionYear);
+    const paymentLockKey = `other:${String(state.school?.code || "").trim().toUpperCase()}:${String(boxId)}:${Number(sessionYear)}:${Number(slot)}`;
+    if (_paymentSubmissionLocks.has(paymentLockKey)) return;
     if (!box) return;
     const amtInp = document.getElementById(`oth_pay_inp_${boxId}_${slot}`);
     const noteInp = document.getElementById(`oth_note_inp_${boxId}_${slot}`);
@@ -12330,6 +12632,9 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       return;
     }
     if (!askConfirm(state.lang === "hi" ? `₹${addAmt.toLocaleString("en-IN")} का भुगतान सेव करें?` : `Are you sure you want to save this payment of ₹${addAmt.toLocaleString("en-IN")}?`)) return;
+    if (_paymentSubmissionLocks.has(paymentLockKey)) return;
+    _paymentSubmissionLocks.add(paymentLockKey);
+    try {
     const dt = getTodayStr();
     if (!Array.isArray(box.entries)) box.entries = [];
     box.entries.unshift({
@@ -12339,8 +12644,11 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     box.totalPaid = legacyUnallocatedPaid + box.entries.reduce((sum,e) => sum + (Number(e?.amt)>0 ? Number(e.amt) : 0), 0);
     saveLocal();
     openOtherPaymentKey = null;
-    queueOtherStaffCloudSync();
+    await queueOtherStaffCloudSync();
     renderOtherStaff();
+    } finally {
+      _paymentSubmissionLocks.delete(paymentLockKey);
+    }
   }
 
   function clearOtherPayments(boxId) {
@@ -12844,7 +13152,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
         <div class="notice-head">
           <div>
             ${logoTag}<strong>${safeEscHtml(n.title)}</strong>
-            <span class="badge" style="margin-left:6px;">${safeEscHtml(n.target || "All Students / Parents")}</span>
+            <span class="badge" style="margin-left:6px;">${safeEscHtml((n.target || "All Students / Parents") === "All Students / Parents" ? (isHi ? "सभी विद्यार्थी / अभिभावक" : "All Students / Parents") : classDisplayName(n.target))}</span>
             ${n._pending ? `<span class="pend-tag-sm" style="margin-left:6px;">⏳ Pending</span>` : ""}
             <span style="font-size:11px;color:#64748b;margin-left:8px;">${safeEscHtml(n.date || "")}</span>
           </div>
@@ -12861,10 +13169,10 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     const monthInfo = getAcademicMonthInfo(Number(state.calYear), Number(state.calMonth));
     const mName = getAcademicMonthLabel(Number(state.calMonth), state.lang);
     document.getElementById("topSchoolName").textContent = s.name || (isHi ? "विद्यालय पोर्टल" : "School Portal");
-    document.getElementById("topCodeBadge").textContent = `CODE: ${s.code || "-"}`;
+    document.getElementById("topCodeBadge").textContent = `${isHi ? "कोड" : "CODE"}: ${s.code || "-"}`;
     document.getElementById("calBadge").textContent = `${mName} · ${academicSessionLabel(Number(state.calYear))}`;
     document.getElementById("topLocLine").textContent =
-      `Gmail: ${s.email || "-"} | ${isHi ? "मोबाइल" : "Principal Mobile"}: ${s.principalMob || "-"} | ${isHi ? "पंजीकरण तिथि" : "Reg Date"}: ${s.regDate || "-"} | ${isHi ? "राज्य" : "State"}: ${s.state || "-"} | ${isHi ? "जनपद" : "District"}: ${s.dist || "-"} | PIN: ${s.pin || "-"}`;
+      `${isHi ? "ईमेल" : "Gmail"}: ${s.email || "-"} | ${isHi ? "मोबाइल" : "Principal Mobile"}: ${s.principalMob || "-"} | ${isHi ? "पंजीकरण तिथि" : "Reg Date"}: ${s.regDate || "-"} | ${isHi ? "राज्य" : "State"}: ${s.state || "-"} | ${isHi ? "जनपद" : "District"}: ${s.dist || "-"} | ${isHi ? "पिन" : "PIN"}: ${s.pin || "-"}`;
 
     const topCal = document.getElementById("topCalDateInp");
     if (topCal) {
@@ -13601,7 +13909,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       sumEl.innerHTML =
         `<span class="c-green">${isHi ? "जमा" : "Paid"}: ₹${clsPaidSum.toLocaleString()}</span>` +
         ` <span style="color:#94a3b8;">|</span> ` +
-        `<span class="c-red">${isHi ? "Due" : "Due"}: ₹${clsGrandDueSum.toLocaleString()}</span>`;
+        `<span class="c-red">${isHi ? "बकाया" : "Due"}: ₹${clsGrandDueSum.toLocaleString()}</span>`;
     }
     const totalBox = document.getElementById("classTotalDueBox");
     if (totalBox) {
@@ -14334,7 +14642,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     const printBtn = document.getElementById("repPrintBtn");
     const csvBtn = document.getElementById("repCsvBtn");
     const output = document.getElementById("accountsReportOutput");
-    if (output) output.textContent = "रिपोर्ट की अवधि बदली गई है; नई रिपोर्ट बनाने के लिए Show Report दबाएँ।";
+    if (output) output.textContent = state.lang === "hi" ? "रिपोर्ट की अवधि बदल गई है। नई रिपोर्ट बनाने के लिए ‘रिपोर्ट दिखाएँ’ दबाएँ।" : "The report period has changed. Click ‘Show Report’ to generate a new report.";
     if (generateBtn) generateBtn.disabled = false;
     if (printBtn) printBtn.disabled = true;
     if (csvBtn) csvBtn.disabled = true;
@@ -14367,14 +14675,16 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
   }
 
   function reportTable(title, rows, columns, totalAmount, totalCount) {
+    const isHi = state.lang === "hi";
     const total = Number.isFinite(Number(totalAmount)) ? Number(totalAmount) : moneyTotal(rows);
     const count = Number.isInteger(Number(totalCount)) ? Number(totalCount) : rows.length;
-    const head = columns.map(c=>`<th>${safeReportText(c.label)}</th>`).join("");
-    const body = rows.length ? rows.map(row=>`<tr>${columns.map(c=>`<td>${c.key==="amount" ? `₹${Number(row[c.key]||0).toLocaleString("en-IN")}` : safeReportText(row[c.key] || "-")}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${columns.length}">इस अवधि में कोई रिकॉर्ड नहीं मिला।</td></tr>`;
+    const labelsHi = {"Payment Date":"भुगतान तिथि","Student Name":"विद्यार्थी का नाम","Roll No.":"अनुक्रमांक","Class":"कक्षा","Fee / Month":"शुल्क / महीना","Received":"प्राप्त राशि","Teacher":"शिक्षक","Subject":"विषय","Month":"महीना","Paid":"जमा राशि","Name":"नाम","Work":"कार्य","Note":"टिप्पणी"};
+    const head = columns.map(c=>`<th>${safeReportText(isHi ? (labelsHi[c.label] || c.label) : c.label)}</th>`).join("");
+    const body = rows.length ? rows.map(row=>`<tr>${columns.map(c=>`<td>${c.key==="amount" ? `₹${Number(row[c.key]||0).toLocaleString("en-IN")}` : safeReportText(row[c.key] || "-")}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${columns.length}">${isHi ? "इस अवधि में कोई रिकॉर्ड नहीं मिला।" : "No records found for this period."}</td></tr>`;
     const limitNote = count > rows.length
-      ? `<p style="font-size:10px;color:#92400e;margin:5px 0;">स्क्रीन/प्रिंट में ${rows.length} में से पहले ${rows.length} रिकॉर्ड दिखाए गए हैं। पूरे ${count.toLocaleString("en-IN")} रिकॉर्ड CSV डाउनलोड में हैं।</p>`
+      ? `<p style="font-size:10px;color:#92400e;margin:5px 0;">${isHi ? `स्क्रीन/प्रिंट में कुल ${count.toLocaleString("en-IN")} में से पहले ${rows.length} रिकॉर्ड दिखाए गए हैं। पूरी CSV डाउनलोड करें।` : `The first ${rows.length} of ${count.toLocaleString("en-IN")} records are shown on screen/print. Download the full CSV.`}</p>`
       : "";
-    return `<h3 style="margin:18px 0 7px;color:#1e3a8a;">${title} — कुल ₹${total.toLocaleString("en-IN")} (${count.toLocaleString("en-IN")} रिकॉर्ड)</h3>${limitNote}<table style="width:100%;border-collapse:collapse;font-size:11px;min-width:0;"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+    return `<h3 style="margin:18px 0 7px;color:#1e3a8a;">${safeReportText(title)} — ${isHi ? "कुल" : "Total"} ₹${total.toLocaleString("en-IN")} (${count.toLocaleString("en-IN")} ${isHi ? "रिकॉर्ड" : "records"})</h3>${limitNote}<table style="width:100%;border-collapse:collapse;font-size:11px;min-width:0;"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
   }
 
   async function fetchAccountsReportFromServer(range, code, requestId) {
@@ -14394,6 +14704,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       throw new Error("इस स्कूल के तीनों भुगतान रिकॉर्ड का Supabase parity सत्यापन पूरा नहीं है। अधूरी रिपोर्ट दिखाने के बजाय रिपोर्ट रोक दी गई है।");
     }
 
+    const isHi = state.lang === "hi";
     const result = {
       students:[], teachers:[], otherStaff:[],
       totals:{students:0,teachers:0,otherStaff:0},
@@ -14439,23 +14750,23 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
           if (detailKind === "month") {
             const slot = Number(raw.month_slot);
             if (!Number.isInteger(slot) || slot < 0 || slot > 11) throw new Error("Student month slot अमान्य है।");
-            detail = `${getAcademicMonthLongLabel(slot,state.lang)} · ${academicSessionLabel(year)} Fee`;
+            detail = `${getAcademicMonthLongLabel(slot,state.lang)} · ${academicSessionLabel(year)} ${isHi ? "शुल्क" : "Fee"}`;
           } else if (detailKind === "exam") {
-            detail = `Exam Fee ${Math.max(1,Number(raw.exam_index)||1)} · ${academicSessionLabel(year)}`;
+            detail = `${isHi ? "परीक्षा शुल्क" : "Exam Fee"} ${Math.max(1,Number(raw.exam_index)||1)} · ${academicSessionLabel(year)}`;
           } else if (detailKind) detail = `${detailKind} · ${academicSessionLabel(year)}`;
-          row = {date,name:raw.name||"-",roll:raw.roll||raw.roll_no||"-",cls:raw.cls||raw.class_name||"-",detail,amount,year:String(year)};
+          row = {date,name:raw.name||"-",roll:raw.roll||raw.roll_no||"-",cls:classDisplayName(raw.cls||raw.class_name||"-",state.lang),detail,amount,year:String(year)};
         } else if (type === "teachers") {
           const detailKind = String(raw.detail_kind || "").toLowerCase();
-          let detail = "Salary Payment";
+          let detail = isHi ? "वेतन भुगतान" : "Salary Payment";
           if (detailKind === "salary") {
             const slot = Number(raw.month_slot);
             if (!Number.isInteger(slot) || slot < 0 || slot > 11) throw new Error("Teacher salary month slot अमान्य है।");
-            detail = `${getAcademicMonthLongLabel(slot,state.lang)} · ${academicSessionLabel(year)} Salary`;
-          } else if (detailKind === "bonus") detail = `${String(raw.bonus_key||"Bonus").toUpperCase()} Bonus`;
+            detail = `${getAcademicMonthLongLabel(slot,state.lang)} · ${academicSessionLabel(year)} ${isHi ? "वेतन" : "Salary"}`;
+          } else if (detailKind === "bonus") detail = isHi ? `${String(raw.bonus_key||"Bonus").toUpperCase()} बोनस` : `${String(raw.bonus_key||"Bonus").toUpperCase()} Bonus`;
           else if (detailKind) detail = detailKind;
           row = {date,name:raw.name||"-",role:raw.role||raw.subject||"Teacher",detail,amount,year:String(year)};
         } else {
-          row = {date,name:raw.name||"-",role:raw.role||raw.work||"-",detail:raw.detail||raw.note||"Other Staff Payment",amount,year:String(year)};
+          row = {date,name:raw.name||"-",role:raw.role||raw.work||"-",detail:raw.detail||raw.note||(isHi?"अन्य कर्मचारी भुगतान":"Other Staff Payment"),amount,year:String(year)};
         }
         result.totals[type] += amount;
         result.counts[type]++;
@@ -14498,7 +14809,8 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       const studentTotal=rows.totals.students, teacherTotal=rows.totals.teachers, otherTotal=rows.totals.otherStaff;
       const grand = studentTotal-teacherTotal-otherTotal;
       const school = state.school || {};
-      const html = `<div id="printableAccountsReport" style="background:#fff;color:#111827;padding:8px;"><div style="text-align:center;border-bottom:2px solid #1e3a8a;padding-bottom:10px;"><h2>${safeReportText(school.name||"School Accounts Report")}</h2><div>${safeReportText(school.code||"")} | ${safeReportText(school.dist||"")}</div><h3 style="margin-top:8px;">${safeReportText(range.label)} — Detailed Accounts</h3><div style="font-size:11px;">Period: ${range.start} to ${range.end} | Generated: ${getTodayStr()} | Source: Supabase verified payment ledger</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;"><div><b>Student Fee Received:</b> ₹${studentTotal.toLocaleString("en-IN")}</div><div><b>Teacher Salary Paid:</b> ₹${teacherTotal.toLocaleString("en-IN")}</div><div><b>Other Staff Paid:</b> ₹${otherTotal.toLocaleString("en-IN")}</div><div><b>Net (received − listed payments):</b> ₹${grand.toLocaleString("en-IN")}</div></div>${reportTable("Student Fee Collection",rows.students,[{key:"date",label:"Payment Date"},{key:"name",label:"Student Name"},{key:"roll",label:"Roll No."},{key:"cls",label:"Class"},{key:"detail",label:"Fee / Month"},{key:"amount",label:"Received"}],studentTotal,rows.counts.students)}${reportTable("Teacher Salary Payments",rows.teachers,[{key:"date",label:"Payment Date"},{key:"name",label:"Teacher"},{key:"role",label:"Subject"},{key:"detail",label:"Month"},{key:"amount",label:"Paid"}],teacherTotal,rows.counts.teachers)}${reportTable("Other Staff Payments",rows.otherStaff,[{key:"date",label:"Payment Date"},{key:"name",label:"Name"},{key:"role",label:"Work"},{key:"detail",label:"Note"},{key:"amount",label:"Paid"}],otherTotal,rows.counts.otherStaff)}<p style="font-size:10px;color:#475569;margin-top:14px;">Note: यह रिपोर्ट Supabase में दर्ज भुगतान प्रविष्टियों पर आधारित है। स्क्रीन/प्रिंट में प्रत्येक सेक्शन के अधिकतम 500 रिकॉर्ड दिखाए जाते हैं; पूरे रिकॉर्ड CSV डाउनलोड में मिलेंगे। जिन खर्चों/आय को पोर्टल में दर्ज नहीं किया गया है, वे इसमें शामिल नहीं होंगे।</p></div>`;
+      const isHi = state.lang === "hi";
+      const html = `<div id="printableAccountsReport" style="background:#fff;color:#111827;padding:8px;"><div style="text-align:center;border-bottom:2px solid #1e3a8a;padding-bottom:10px;"><h2>${safeReportText(school.name||(isHi?"विद्यालय लेखा रिपोर्ट":"School Accounts Report"))}</h2><div>${safeReportText(school.code||"")} | ${safeReportText(school.dist||"")}</div><h3 style="margin-top:8px;">${safeReportText(range.label)} — ${isHi?"विस्तृत लेखा":"Detailed Accounts"}</h3><div style="font-size:11px;">${isHi?"अवधि":"Period"}: ${range.start} ${isHi?"से":"to"} ${range.end} | ${isHi?"तैयार करने की तिथि":"Generated"}: ${getTodayStr()} | ${isHi?"स्रोत: Supabase सत्यापित भुगतान लेजर":"Source: Supabase verified payment ledger"}</div></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;"><div><b>${isHi?"विद्यार्थी शुल्क प्राप्त":"Student Fee Received"}:</b> ₹${studentTotal.toLocaleString("en-IN")}</div><div><b>${isHi?"शिक्षक वेतन जमा":"Teacher Salary Paid"}:</b> ₹${teacherTotal.toLocaleString("en-IN")}</div><div><b>${isHi?"अन्य कर्मचारी भुगतान":"Other Staff Paid"}:</b> ₹${otherTotal.toLocaleString("en-IN")}</div><div><b>${isHi?"शुद्ध शेष (प्राप्ति − दर्ज भुगतान)":"Net (received − listed payments)"}:</b> ₹${grand.toLocaleString("en-IN")}</div></div>${reportTable(isHi?"विद्यार्थी शुल्क संग्रह":"Student Fee Collection",rows.students,[{key:"date",label:"Payment Date"},{key:"name",label:"Student Name"},{key:"roll",label:"Roll No."},{key:"cls",label:"Class"},{key:"detail",label:"Fee / Month"},{key:"amount",label:"Received"}],studentTotal,rows.counts.students)}${reportTable(isHi?"शिक्षक वेतन भुगतान":"Teacher Salary Payments",rows.teachers,[{key:"date",label:"Payment Date"},{key:"name",label:"Teacher"},{key:"role",label:"Subject"},{key:"detail",label:"Month"},{key:"amount",label:"Paid"}],teacherTotal,rows.counts.teachers)}${reportTable(isHi?"अन्य कर्मचारी भुगतान":"Other Staff Payments",rows.otherStaff,[{key:"date",label:"Payment Date"},{key:"name",label:"Name"},{key:"role",label:"Work"},{key:"detail",label:"Note"},{key:"amount",label:"Paid"}],otherTotal,rows.counts.otherStaff)}<p style="font-size:10px;color:#475569;margin-top:14px;">${isHi?"टिप्पणी: यह रिपोर्ट Supabase में दर्ज भुगतान प्रविष्टियों पर आधारित है। स्क्रीन/प्रिंट में प्रत्येक अनुभाग के अधिकतम 500 रिकॉर्ड दिखाए जाते हैं; पूरी सूची CSV डाउनलोड में उपलब्ध है। पोर्टल में दर्ज नहीं की गई आय या खर्च इसमें शामिल नहीं होंगे।":"Note: This report is based on payment entries recorded in Supabase. Up to 500 records per section are shown on screen/print; the full list is available in the CSV download. Income or expenses not entered in the portal are not included."}</p></div>`;
       output.innerHTML = html;
       window._lastAccountsReportHtml = html;
       window._lastAccountsReportCsvChunks = rows.csvChunks;
@@ -15708,10 +16020,10 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       const isChk = Boolean(promoCheckedMap[st.id]);
       const isPo = Boolean(promoPassOutMap[st.id]);
       const nextCls = getNextClassName(st.cls) || "Pass Out";
-      const targetLabel = !isChk ? "Stay in " + st.cls : (isPo || st.cls === "Class 12" ? "Pass Out" : nextCls);
+      const targetLabel = !isChk ? (state.lang === "hi" ? "वर्तमान कक्षा में रखें " : "Stay in ") + classDisplayName(st.cls) : (isPo || st.cls === "Class 12" ? (state.lang === "hi" ? "उत्तीर्ण" : "Pass Out") : classDisplayName(nextCls));
       const poControl = isPassOutEligibleCls
         ? `<label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#1e3a8a;margin-left:10px;cursor:pointer;">
-             <input type="checkbox" ${isPo ? "checked" : ""} onchange="promoPassOutMap[${safeJsArg(st.id)}]=this.checked;if(this.checked)promoCheckedMap[${safeJsArg(st.id)}]=true;renderPromotionPanel();"> Pass Out
+             <input type="checkbox" ${isPo ? "checked" : ""} onchange="promoPassOutMap[${safeJsArg(st.id)}]=this.checked;if(this.checked)promoCheckedMap[${safeJsArg(st.id)}]=true;renderPromotionPanel();"> ${state.lang === "hi" ? "उत्तीर्ण" : "Pass Out"}
            </label>`
         : "";
       return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 4px;border-bottom:1px solid #f1f5f9;font-size:12px;">
@@ -15726,7 +16038,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
   }
 
   async function executePromotionConfirm() {
-    if (!askConfirm(state.lang === "hi" ? "चुने हुए विद्यार्थियों को अगली कक्षा में प्रमोट करें या Pass Out करें?" : "Confirm promoting checked students to next class / Pass Out?")) return;
+    if (!askConfirm(state.lang === "hi" ? "चुने हुए विद्यार्थियों को अगली कक्षा में उन्नत करें या उत्तीर्ण चिह्नित करें?" : "Confirm promoting checked students to next class / Pass Out?")) return;
     const curYrNum = Number(state.calYear);
     const curYrKey = String(curYrNum);
     const yrData = getCurYearData();
@@ -16071,7 +16383,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
         const cls=due===0&&setAmt>0?"is-paid":due>0?"is-due":"";
         return `<div class="stu-month-card stu-exam-card ${cls} ${selected?"is-selected":""}"><button type="button" class="stu-month-toggle" ${setAmt<=0?"disabled":""} onclick="togglePassOutPayDrawer(${safeJsArg(st.id)},'exam_${key}')"><strong>${isHi?"परीक्षा":"Exam"} ${eIdx+1}</strong><span>${isHi?"जमा":"Paid"} ${money(paid)}</span><span class="stu-month-due">${isHi?"बाकी":"Due"} ${money(due)}</span><small>${due===0&&setAmt>0?(isHi?"पूरा":"Paid"):(paid>0?(isHi?"आंशिक":"Part-paid"):(isHi?"बाकी":"Due"))}</small></button>${panel}</div>`;
       }).join("") : "";
-      return `<article class="stu-staff-card passout-stu-card"><div class="stu-card-head"><div class="stu-card-identity"><span class="stu-roll passout-visual-roll">${visualIndex+1}</span><div><strong>${safeEscHtml(st.name||"-")}</strong><small>${isHi?"पिता":"Father"}: ${safeEscHtml(st.father||"-")} · ${isHi?"माता":"Mother"}: ${safeEscHtml(st.mother||"-")}</small><small>${isHi?"मोबाइल":"Mobile"}: ${safeEscHtml(st.mobile||"-")}</small></div></div></div><div class="stu-card-metrics stu-card-metrics-clean"><div><small>${isHi?"मासिक फीस (M)":"Monthly Fee (M)"}</small><strong>${money(monthlyRate)}</strong></div><div><small>${isHi?"ट्रांसपोर्ट (T)":"Transport (T)"}</small><strong>${transport?money(transportRate):(isHi?"बंद":"Off")}</strong></div><button type="button" class="due" onclick="togglePassOutPayDrawer(${safeJsArg(st.id)},'toggle')" aria-expanded="${expanded}"><small>${isHi?"कुल बकाया":"Total Due"}</small><strong>${money(f.dueTotal)} <span>${expanded?"⌃":"›"}</span></strong></button></div><div class="passout-session-caption">${isHi?"पास आउट सत्र":"Pass Out Session"}: <strong>${academicSessionLabel(passOutYear)}</strong></div><div class="stu-ledger-detail ${expanded?"":"hide"}">${ledgerRecordMissing?`<div class="stu-empty-state" style="margin:8px 0;color:#b45309;">${isHi?`${academicSessionLabel(ledgerYear)} का अलग रिकॉर्ड उपलब्ध नहीं है। इस रिकॉर्ड के बिना भुगतान सुरक्षित रूप से दर्ज नहीं किया जा सकता।`:`The separate record for ${academicSessionLabel(ledgerYear)} is unavailable. Payment is disabled to protect the year-wise ledger.`}</div>`:""}${missingHistory.length?`<div class="stu-empty-state" style="margin:8px 0;color:#b45309;">${isHi?`पुराने सत्रों का रिकॉर्ड उपलब्ध नहीं: ${missingHistory.map(y=>academicSessionLabel(y)).join(", ")}। इनका बकाया सत्यापित होने तक Remove बंद रहेगा।`:`Historical ledgers missing: ${missingHistory.map(y=>academicSessionLabel(y)).join(", ")}. Remove remains disabled until those dues can be verified.`}</div>`:""}<div class="stu-dues-board"><section class="stu-due-block previous"><div class="stu-due-block-title">${isHi?"पिछला बकाया":"Previous Due"}</div><div class="stu-due-line"><span>${isHi?"मासिक फीस":"Monthly Fee"} <span class="due-tag-sm">${ledgerF.prevYearMonthsCount} M</span></span><strong>${money(prevMonthly)}</strong></div><div class="stu-due-line"><span>${isHi?"परीक्षा फीस":"Exam Fee"}</span><strong>${money(prevExam)}</strong></div><div class="stu-due-total"><span>${isHi?"पिछला कुल बकाया":"Previous Due Total"}</span><strong>${money(ledgerF.prevYearDue)}</strong></div></section><section class="stu-due-block current"><div class="stu-due-block-title"><span>${isHi?"चालू बकाया":"Current Due"}</span><small class="stu-due-session-hint">${academicSessionLabel(ledgerYear)}</small></div><div class="stu-due-line"><span>${isHi?"मासिक फीस":"Monthly Fee"} <span class="due-tag-sm">${ledgerF.dueMonthsCount} M</span></span><strong>${money(currentMonthly)}</strong></div><div class="stu-due-line"><span>${isHi?"परीक्षा फीस":"Exam Fee"}</span><strong>${money(currentExam)}</strong></div><div class="stu-due-total"><span>${isHi?"वर्तमान कुल बकाया":"Current Due Total"}</span><strong>${money(ledgerF.currentDue||0)}</strong></div></section><section class="stu-grand-due"><span>${isHi?"कुल बकाया":"Grand Total Due"}</span><strong>${money(ledgerF.dueTotal)}</strong></section></div><div class="stu-ledger-heading">${isHi?"महीनेवार फीस और भुगतान रिकॉर्ड":"Monthly Fee & Payment Record"} · ${academicSessionLabel(ledgerYear)}</div><div class="stu-month-grid">${monthCells}</div><div class="stu-ledger-heading">${isHi?"परीक्षा शुल्क रिकॉर्ड":"Exam Fee Record"}</div><div class="stu-month-grid stu-exam-grid">${examCells}</div><div class="stu-card-actions stu-card-actions-bottom"><label class="passout-check"><input type="checkbox" ${resOk?"checked":""} onchange="togglePassOutFlag(${safeJsArg(st.id)},'resultCollected',${passOutYear})"> Result Collected</label><label class="passout-check"><input type="checkbox" ${tcOk?"checked":""} onchange="togglePassOutFlag(${safeJsArg(st.id)},'tcIssued',${passOutYear})"> TC Issued</label>${canRemove?`<span class="passout-check" style="color:#047857;font-weight:700;">${isHi?"TC/Result पूरे · रिकॉर्ड इतिहास में जा रहा है":"TC/Result complete · moving to history"}</span>`:missingHistory.length?`<span class="passout-check" style="color:#b45309;">${isHi?"पुराना रिकॉर्ड सत्यापित होने पर ही हटेगा":"Waits for verified historical records"}</span>`:f.dueTotal>0?`<span class="passout-check" style="color:#64748b;">${isHi?"बकाया शून्य होने और TC/Result पूरे होने पर हटेगा":"Moves after due is zero and TC/Result are complete"}</span>`:`<span class="passout-check" style="color:#64748b;">${isHi?"TC और Result पूरा होने पर स्वतः हटेगा":"Auto-moves when TC and Result are complete"}</span>`}<button type="button" class="stu-due-breakdown passout-year-action" onclick="openPassOutStudentDueBreakdown(${safeJsArg(st.id)},${passOutYear})">${isHi?"साल-वार पूरा बकाया देखें":"View Year-wise Due Breakdown"}</button></div></div></article>`;
+      return `<article class="stu-staff-card passout-stu-card"><div class="stu-card-head"><div class="stu-card-identity"><span class="stu-roll passout-visual-roll">${visualIndex+1}</span><div><strong>${safeEscHtml(st.name||"-")}</strong><small>${isHi?"पिता":"Father"}: ${safeEscHtml(st.father||"-")} · ${isHi?"माता":"Mother"}: ${safeEscHtml(st.mother||"-")}</small><small>${isHi?"मोबाइल":"Mobile"}: ${safeEscHtml(st.mobile||"-")}</small></div></div></div><div class="stu-card-metrics stu-card-metrics-clean"><div><small>${isHi?"मासिक फीस (M)":"Monthly Fee (M)"}</small><strong>${money(monthlyRate)}</strong></div><div><small>${isHi?"ट्रांसपोर्ट (T)":"Transport (T)"}</small><strong>${transport?money(transportRate):(isHi?"बंद":"Off")}</strong></div><button type="button" class="due" onclick="togglePassOutPayDrawer(${safeJsArg(st.id)},'toggle')" aria-expanded="${expanded}"><small>${isHi?"कुल बकाया":"Total Due"}</small><strong>${money(f.dueTotal)} <span>${expanded?"⌃":"›"}</span></strong></button></div><div class="passout-session-caption">${isHi?"उत्तीर्ण सत्र":"Pass Out Session"}: <strong>${academicSessionLabel(passOutYear)}</strong></div><div class="stu-ledger-detail ${expanded?"":"hide"}">${ledgerRecordMissing?`<div class="stu-empty-state" style="margin:8px 0;color:#b45309;">${isHi?`${academicSessionLabel(ledgerYear)} का अलग रिकॉर्ड उपलब्ध नहीं है। इस रिकॉर्ड के बिना भुगतान सुरक्षित रूप से दर्ज नहीं किया जा सकता।`:`The separate record for ${academicSessionLabel(ledgerYear)} is unavailable. Payment is disabled to protect the year-wise ledger.`}</div>`:""}${missingHistory.length?`<div class="stu-empty-state" style="margin:8px 0;color:#b45309;">${isHi?`पुराने सत्रों का रिकॉर्ड उपलब्ध नहीं: ${missingHistory.map(y=>academicSessionLabel(y)).join(", ")}। इनका बकाया सत्यापित होने तक Remove बंद रहेगा।`:`Historical ledgers missing: ${missingHistory.map(y=>academicSessionLabel(y)).join(", ")}. Remove remains disabled until those dues can be verified.`}</div>`:""}<div class="stu-dues-board"><section class="stu-due-block previous"><div class="stu-due-block-title">${isHi?"पिछला बकाया":"Previous Due"}</div><div class="stu-due-line"><span>${isHi?"मासिक फीस":"Monthly Fee"} <span class="due-tag-sm">${ledgerF.prevYearMonthsCount} M</span></span><strong>${money(prevMonthly)}</strong></div><div class="stu-due-line"><span>${isHi?"परीक्षा फीस":"Exam Fee"}</span><strong>${money(prevExam)}</strong></div><div class="stu-due-total"><span>${isHi?"पिछला कुल बकाया":"Previous Due Total"}</span><strong>${money(ledgerF.prevYearDue)}</strong></div></section><section class="stu-due-block current"><div class="stu-due-block-title"><span>${isHi?"चालू बकाया":"Current Due"}</span><small class="stu-due-session-hint">${academicSessionLabel(ledgerYear)}</small></div><div class="stu-due-line"><span>${isHi?"मासिक फीस":"Monthly Fee"} <span class="due-tag-sm">${ledgerF.dueMonthsCount} M</span></span><strong>${money(currentMonthly)}</strong></div><div class="stu-due-line"><span>${isHi?"परीक्षा फीस":"Exam Fee"}</span><strong>${money(currentExam)}</strong></div><div class="stu-due-total"><span>${isHi?"वर्तमान कुल बकाया":"Current Due Total"}</span><strong>${money(ledgerF.currentDue||0)}</strong></div></section><section class="stu-grand-due"><span>${isHi?"कुल बकाया":"Grand Total Due"}</span><strong>${money(ledgerF.dueTotal)}</strong></section></div><div class="stu-ledger-heading">${isHi?"महीनेवार फीस और भुगतान रिकॉर्ड":"Monthly Fee & Payment Record"} · ${academicSessionLabel(ledgerYear)}</div><div class="stu-month-grid">${monthCells}</div><div class="stu-ledger-heading">${isHi?"परीक्षा शुल्क रिकॉर्ड":"Exam Fee Record"}</div><div class="stu-month-grid stu-exam-grid">${examCells}</div><div class="stu-card-actions stu-card-actions-bottom"><label class="passout-check"><input type="checkbox" ${resOk?"checked":""} onchange="togglePassOutFlag(${safeJsArg(st.id)},'resultCollected',${passOutYear})"> ${isHi?"परिणाम प्राप्त":"Result Collected"}</label><label class="passout-check"><input type="checkbox" ${tcOk?"checked":""} onchange="togglePassOutFlag(${safeJsArg(st.id)},'tcIssued',${passOutYear})"> ${isHi?"स्थानांतरण प्रमाणपत्र जारी":"TC Issued"}</label>${canRemove?`<span class="passout-check" style="color:#047857;font-weight:700;">${isHi?"TC/Result पूरे · रिकॉर्ड इतिहास में जा रहा है":"TC/Result complete · moving to history"}</span>`:missingHistory.length?`<span class="passout-check" style="color:#b45309;">${isHi?"पुराना रिकॉर्ड सत्यापित होने पर ही हटेगा":"Waits for verified historical records"}</span>`:f.dueTotal>0?`<span class="passout-check" style="color:#64748b;">${isHi?"बकाया शून्य होने और TC/Result पूरे होने पर हटेगा":"Moves after due is zero and TC/Result are complete"}</span>`:`<span class="passout-check" style="color:#64748b;">${isHi?"TC और Result पूरा होने पर स्वतः हटेगा":"Auto-moves when TC and Result are complete"}</span>`}<button type="button" class="stu-due-breakdown passout-year-action" onclick="openPassOutStudentDueBreakdown(${safeJsArg(st.id)},${passOutYear})">${isHi?"साल-वार पूरा बकाया देखें":"View Year-wise Due Breakdown"}</button></div></div></article>`;
     }).join("");
   }
 
@@ -16192,19 +16504,19 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     const btn12 = document.getElementById("btnPassOut12Tab");
     const wrap10 = document.getElementById("passOut10Wrap");
     const wrap12 = document.getElementById("passOut12Wrap");
-    if (btn10) { btn10.textContent = isHi ? "10वीं पास आउट" : "10th Pass Out"; btn10.classList.toggle("active",!show12); }
-    if (btn12) { btn12.textContent = isHi ? "12वीं पास आउट" : "12th Pass Out"; btn12.classList.toggle("active",show12); }
+    if (btn10) { btn10.textContent = isHi ? "10वीं उत्तीर्ण" : "10th Pass Out"; btn10.classList.toggle("active",!show12); }
+    if (btn12) { btn12.textContent = isHi ? "12वीं उत्तीर्ण" : "12th Pass Out"; btn12.classList.toggle("active",show12); }
     if (wrap10) wrap10.classList.toggle("hide",show12);
     if (wrap12) wrap12.classList.toggle("hide",!show12);
 
     const h10 = document.getElementById("passOut10Header");
     const h12 = document.getElementById("passOut12Header");
-    if (h10) h10.textContent = isHi ? "10वीं पास आउट विद्यार्थी" : "10th Pass Out Students";
-    if (h12) h12.textContent = isHi ? "12वीं पास आउट विद्यार्थी" : "12th Pass Out Students";
+    if (h10) h10.textContent = isHi ? "10वीं उत्तीर्ण विद्यार्थी" : "10th Pass Out Students";
+    if (h12) h12.textContent = isHi ? "12वीं उत्तीर्ण विद्यार्थी" : "12th Pass Out Students";
     const cont10 = document.getElementById("passOut10Container");
     const cont12 = document.getElementById("passOut12Container");
-    if (cont10) cont10.innerHTML = show12 ? "" : renderPassOutGrouped(filtered,isHi?"कक्षा 10वीं का कोई Pass Out छात्र नहीं मिला।":"No Class 10th Pass Out students found.",isHi);
-    if (cont12) cont12.innerHTML = show12 ? renderPassOutGrouped(filtered,isHi?"कक्षा 12वीं का कोई Pass Out छात्र नहीं मिला।":"No Class 12th Pass Out students found.",isHi) : "";
+    if (cont10) cont10.innerHTML = show12 ? "" : renderPassOutGrouped(filtered,isHi?"कक्षा 10वीं का कोई उत्तीर्ण विद्यार्थी नहीं मिला।":"No Class 10th Pass Out students found.",isHi);
+    if (cont12) cont12.innerHTML = show12 ? renderPassOutGrouped(filtered,isHi?"कक्षा 12वीं का कोई उत्तीर्ण विद्यार्थी नहीं मिला।":"No Class 12th Pass Out students found.",isHi) : "";
   }
 
   window.addEventListener("online", () => {
