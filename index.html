@@ -1082,6 +1082,7 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
 <div class="stat-k" id="kGadi">TRANSPORT FEE SUMMARY</div>
 <div class="stat-v" id="vGadi" style="color:#1e3a8a;">0 Students</div>
 <div class="stat-s" id="sGadi"><span class="c-green">Collected: ₹0</span> | <span class="c-red">Due: ₹0</span></div>
+<div id="sGadiHistory" style="display:none;margin-top:4px;font-size:10px;line-height:1.35;color:#9a3412;"></div>
 </div>
 </div>
 <div class="day-box">
@@ -1460,11 +1461,9 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
   let pinLockUntil = 0;
   let syncInFlight = null;
   let flushInFlight = null;
-  // Optimistic-concurrency conflicts must not hammer the same stale snapshot every 5 seconds.
-  // Back off progressively while keeping the record safely Pending (never overwrite another device).
-  let _studentConflictBackoffUntilMs = 0;
-  let _studentConflictBackoffLevel = 0;
-  let _studentConflictBackoffSchoolCode = "";
+  // Isolate optimistic-concurrency conflicts to the exact student-year record.
+  // A stale record must not pause unrelated students in the same school.
+  const _studentConflictBackoffByRecord = new Map();
   let _preparedAcademicYearCache = new Set();
   // Preserve evidence of legacy plaintext PINs across LocalStorage -> IndexedDB
   // hydration, so a newer PIN-free IDB snapshot cannot mask an older unsafe copy.
@@ -5977,14 +5976,34 @@ Attach the payment screenshot manually if required.`;
     // Historical Merge uses small, resumable student batches. Each batch is
     // committed independently; a failed batch leaves the remaining queue intact.
     // The portal's ordinary sync path uses the same worker without a progress UI.
-    const hasStudentOps = copy.some(op => op.type === "stu_upsert" && getPendingOpSchoolCode(op) === activeSchoolCode);
-    const studentConflictPaused = hasStudentOps && _studentConflictBackoffSchoolCode === activeSchoolCode && Date.now() < _studentConflictBackoffUntilMs;
-    if (studentConflictPaused) {
+    const studentConflictKeys = op => {
+      const id = String(op.id || "");
+      const dirtyYears = Object.keys(state.yearStore || {}).filter(yearKey =>
+        (state.yearStore[yearKey]?.students || []).some(record =>
+          record && String(record.id || "") === id && hasStudentPendingSyncChanges(record)
+        )
+      );
+      const years = dirtyYears.length ? dirtyYears : [String(op.academic_year || Number(state.calYear))];
+      return years.map(year => `${activeSchoolCode}:${id}:${String(year)}`);
+    };
+    const nowForConflictBackoff = Date.now();
+    const studentBackoffUntil = op => {
+      const waits = studentConflictKeys(op).map(key => Number(_studentConflictBackoffByRecord.get(key)?.until || 0))
+        .filter(until => until > nowForConflictBackoff);
+      // A queued student operation may carry several dirty academic years.
+      // Wait until every conflicted year is eligible, not merely the one year
+      // stored on the compact queue item; otherwise a different-year conflict
+      // can be retried every five seconds and repeatedly hit the same 40001.
+      return waits.length ? Math.max(...waits) : 0;
+    };
+    const studentOps = copy.filter(op => op.type === "stu_upsert" && getPendingOpSchoolCode(op) === activeSchoolCode &&
+      studentBackoffUntil(op) <= nowForConflictBackoff);
+    const deferredStudentOps = copy.filter(op => op.type === "stu_upsert" && getPendingOpSchoolCode(op) === activeSchoolCode && !studentOps.includes(op));
+    if (deferredStudentOps.length) {
       allOk = false;
-      const secondsLeft = Math.max(1, Math.ceil((_studentConflictBackoffUntilMs - Date.now()) / 1000));
-      setSyncText(`Conflict: विद्यार्थी रिकॉर्ड दूसरे डिवाइस पर बदला गया है। सुरक्षित Pending रखा गया है; अगली स्वतः जाँच लगभग ${secondsLeft} सेकंड बाद होगी।`);
+      const nextAt = Math.min(...deferredStudentOps.map(studentBackoffUntil));
+      setSyncText(`Conflict: ${deferredStudentOps.length} विद्यार्थी रिकॉर्ड सुरक्षित Pending में हैं; अन्य रिकॉर्ड का Sync जारी रहेगा। अगली जाँच लगभग ${Math.max(1, Math.ceil((nextAt - Date.now()) / 1000))} सेकंड बाद होगी।`);
     }
-    const studentOps = studentConflictPaused ? [] : copy.filter(op => op.type === "stu_upsert" && getPendingOpSchoolCode(op) === activeSchoolCode);
     if (studentOps.length) {
       const ids = new Set(studentOps.map(op => String(op.id)));
       const currentMap = getPrincipalStudentIndex(state.calYear);
@@ -6007,7 +6026,28 @@ Attach the payment screenshot manually if required.`;
         const ok = await pushStudentsDirectBatch(records, activeSchoolCode, fallbackYearById, true);
         if (!ok) {
           allOk = false;
-          break;
+          // A conflict in one isolated sub-batch must not keep already-acknowledged
+          // siblings queued forever. The normalized writer clears Pending only
+          // for exact snapshots confirmed by Supabase; remove only those queue
+          // operations whose local year copies no longer carry pending changes.
+          const acknowledgedOps = new Set(batchOps.filter(op => {
+            const id = String(op.id || "");
+            if (!id) return false;
+            const stillPending = Object.keys(state.yearStore || {}).some(yearKey =>
+              (state.yearStore[yearKey]?.students || []).some(record =>
+                record && String(record.id || "") === id && hasStudentPendingSyncChanges(record)
+              )
+            );
+            return !stillPending;
+          }));
+          if (acknowledgedOps.size) {
+            state.pendingQueue = ensurePendingQueue().filter(op => !acknowledgedOps.has(op));
+            saveLocal();
+            renderPendingBadge();
+          }
+          // Conflicted/changed records remain durably queued; continue with the
+          // next independent batch rather than blocking the whole school.
+          continue;
         }
         const sentStudentOps = new Set(batchOps);
         state.pendingQueue = ensurePendingQueue().filter(op => !sentStudentOps.has(op));
@@ -6657,6 +6697,123 @@ Attach the payment screenshot manually if required.`;
     return true;
   }
 
+  // Stable payment identity makes retries idempotent and lets conflict recovery
+  // distinguish identical receipts from ambiguous edits. Legacy entries remain
+  // readable and are compared as exact amount/date multisets.
+  function createStudentPaymentId() {
+    try { if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return "pay_" + crypto.randomUUID(); } catch (_) {}
+    return "pay_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2) + "_" + Math.random().toString(36).slice(2);
+  }
+
+  function studentFeeBucketMeta(bucket, paidKey) {
+    const out = {};
+    Object.keys(bucket || {}).sort().forEach(key => {
+      if ([paidKey, "date", "entries", "pending", "_pending"].includes(key)) return;
+      if (bucket[key] !== undefined) out[key] = bucket[key];
+    });
+    return out;
+  }
+
+  function mergeStudentFeeBucketForAppend(localBucket, serverBucket, paidKey) {
+    const local = localBucket && typeof localBucket === "object" ? localBucket : {};
+    const server = serverBucket && typeof serverBucket === "object" ? serverBucket : {};
+    if (stableSyncStringify(studentFeeBucketMeta(local, paidKey)) !== stableSyncStringify(studentFeeBucketMeta(server, paidKey))) return null;
+    const normalizedEntries = bucket => {
+      const raw = Array.isArray(bucket.entries) ? bucket.entries : [];
+      // Never silently drop a malformed receipt or duplicate identity while
+      // recovering a conflict; doing so could change the paid total or ledger.
+      if (raw.some(e => !e || typeof e !== "object" || !Number.isFinite(Number(e.amt)) || Number(e.amt) <= 0 || !String(e.date || "").trim())) return null;
+      const entries = raw.map(e => ({ ...e }));
+      const paid = Math.max(0, Number(bucket[paidKey] || 0));
+      if (!Number.isFinite(paid)) return null;
+      const entryTotal = entries.reduce((sum,e) => sum + Number(e.amt),0);
+      if (entryTotal - paid > 0.01) return null;
+      const legacyRemainder = Math.max(0,paid-entryTotal);
+      // Older records may have only an aggregate paid/date and no entries array.
+      // Materialize that dated remainder only for comparison/merge; preserve it
+      // as a legacy entry so no historic collection disappears from the ledger.
+      if (legacyRemainder > 0 && bucket.date) entries.unshift({ amt:legacyRemainder, date:String(bucket.date) });
+      return entries;
+    };
+    const localEntries = normalizedEntries(local);
+    const serverEntries = normalizedEntries(server);
+    if (!localEntries || !serverEntries) return null;
+    const legacyKey = e => `${Number(e.amt)}|${String(e.date)}`;
+    const legacyCounts = entries => {
+      const map = new Map();
+      entries.filter(e => !String(e.payment_id || "").trim()).forEach(e => map.set(legacyKey(e), (map.get(legacyKey(e)) || 0) + 1));
+      return map;
+    };
+    const lc = legacyCounts(localEntries), sc = legacyCounts(serverEntries);
+    if (stableSyncStringify([...lc.entries()].sort()) !== stableSyncStringify([...sc.entries()].sort())) return null;
+    const localIds = new Map(), serverIds = new Map();
+    for (const e of localEntries) if (String(e.payment_id || "").trim()) {
+      const id = String(e.payment_id).trim();
+      if (localIds.has(id)) return null;
+      localIds.set(id, e);
+    }
+    for (const e of serverEntries) if (String(e.payment_id || "").trim()) {
+      const id = String(e.payment_id).trim();
+      if (serverIds.has(id)) return null;
+      serverIds.set(id, e);
+    }
+    // No common base payment snapshot is persisted with this record. Therefore
+    // any difference in payment-ID sets is ambiguous: it may be a new receipt,
+    // or it may be a deliberate clear/edit on one device. A subset test is NOT
+    // sufficient (for example, server {B} versus local {A,B} would resurrect A).
+    // Accept only identical ID sets; otherwise leave the record safely Pending
+    // for a fresh, explicit resolution instead of rewriting payment history.
+    const localIdSet = new Set(localIds.keys()), serverIdSet = new Set(serverIds.keys());
+    if (localIdSet.size !== serverIdSet.size || [...localIdSet].some(id => !serverIdSet.has(id))) return null;
+    const paymentComparable = entry => { const copy = { ...(entry || {}) }; delete copy.pending; delete copy._pending; return copy; };
+    for (const [id, entry] of localIds) if (serverIds.has(id) && stableSyncStringify(paymentComparable(entry)) !== stableSyncStringify(paymentComparable(serverIds.get(id)))) return null;
+    const mergedById = new Map(serverIds);
+    for (const [id, entry] of localIds) if (!mergedById.has(id)) mergedById.set(id, entry);
+    const legacy = serverEntries.filter(e => !String(e.payment_id || "").trim());
+    const mergedEntries = [...legacy, ...mergedById.values()];
+    const sumEntries = entries => entries.reduce((sum,e) => sum + Math.max(0, Number(e.amt || 0)), 0);
+    const localPaid = Math.max(0, Number(local[paidKey] || 0));
+    const serverPaid = Math.max(0, Number(server[paidKey] || 0));
+    const localRemainder = Math.max(0, localPaid - sumEntries(localEntries));
+    const serverRemainder = Math.max(0, serverPaid - sumEntries(serverEntries));
+    if (localRemainder !== serverRemainder) return null;
+    const merged = { ...server, entries: mergedEntries };
+    merged[paidKey] = sumEntries(mergedEntries) + serverRemainder;
+    if (mergedEntries.length) merged.date = String(mergedEntries[mergedEntries.length - 1].date || server.date || local.date || "");
+    else merged.date = String(server.date || local.date || "");
+    delete merged.pending; delete merged._pending;
+    return merged;
+  }
+
+  function mergeStudentFeeAppendOnly(localRecord, serverRecord) {
+    if (!localRecord || !serverRecord || String(localRecord.id || "") !== String(serverRecord.id || "")) return null;
+    const strip = value => {
+      const copy = JSON.parse(JSON.stringify(value || {}));
+      ["months", "examRecords", "pending", "_pending", "_serverUpdatedAt"].forEach(k => delete copy[k]);
+      return copy;
+    };
+    if (stableSyncStringify(strip(localRecord)) !== stableSyncStringify(strip(serverRecord))) return null;
+    const localMonths = Array.isArray(localRecord.months) ? localRecord.months : [];
+    const serverMonths = Array.isArray(serverRecord.months) ? serverRecord.months : [];
+    if (localMonths.length !== serverMonths.length) return null;
+    const months = [];
+    for (let i = 0; i < localMonths.length; i++) {
+      const merged = mergeStudentFeeBucketForAppend(localMonths[i], serverMonths[i], "paid");
+      if (!merged) return null;
+      months.push(merged);
+    }
+    const localExams = localRecord.examRecords && typeof localRecord.examRecords === "object" ? localRecord.examRecords : {};
+    const serverExams = serverRecord.examRecords && typeof serverRecord.examRecords === "object" ? serverRecord.examRecords : {};
+    if (stableSyncStringify(Object.keys(localExams).sort()) !== stableSyncStringify(Object.keys(serverExams).sort())) return null;
+    const examRecords = {};
+    for (const key of Object.keys(serverExams)) {
+      const merged = mergeStudentFeeBucketForAppend(localExams[key], serverExams[key], "paidAmt");
+      if (!merged) return null;
+      examRecords[key] = merged;
+    }
+    return { ...serverRecord, months, examRecords };
+  }
+
   // Normalized server-side year records are dual-written while legacy snapshots remain
   // intact for compatibility. These helpers are idempotent; they never delete omitted years.
   async function persistStudentYearRecordsNormalized(snapshotsById, schoolCode = state.school.code) {
@@ -6673,26 +6830,67 @@ Attach the payment screenshot manually if required.`;
         records.push({ student_id: String(studentId), academic_year: String(year), expected_updated_at: expectedUpdatedAt, record_data: clean });
       }
     }
-    for (let i = 0; i < records.length; i += 500) {
-      const batch = records.slice(i, i + 500);
+
+    const isConflict = error => String(error?.code || error?.cause?.code || "") === "40001" ||
+      /concurrent edit|changed on another device|refresh the student record/i.test(
+        `${String(error?.message || error || "")} ${String(error?.details || "")} ${String(error?.hint || "")}`
+      );
+    const recordKey = record => `${code}:${String(record.student_id)}:${String(record.academic_year)}`;
+    const saveIsolated = async (batch, retryAfterRebase = false) => {
       const { data, error } = await sbClient.rpc("save_student_year_records_batch", {
         p_school_code: code, p_records: batch
       });
       if (error) {
-        const conflict = /concurrent edit|changed on another device|refresh the student record/i.test(String(error.message || ""));
-        if (conflict) {
-          _studentConflictBackoffSchoolCode = code;
-          _studentConflictBackoffLevel = Math.min(6, _studentConflictBackoffLevel + 1);
-          const delayMs = Math.min(30000 * Math.pow(2, _studentConflictBackoffLevel - 1), 15 * 60 * 1000);
-          _studentConflictBackoffUntilMs = Date.now() + delayMs;
-          setSyncText(`Conflict: दूसरे डिवाइस पर रिकॉर्ड बदल चुका है। डेटा सुरक्षित Pending में रखा गया है; स्वतः पुनः प्रयास ${Math.ceil(delayMs / 1000)} सेकंड बाद होगा।`);
+        // The SQL function is transactional: one conflict rolls back its whole
+        // batch. Bisect only conflict failures so unaffected rows can commit.
+        if (isConflict(error) && batch.length > 1) {
+          const middle = Math.ceil(batch.length / 2);
+          const leftOk = await saveIsolated(batch.slice(0, middle));
+          const rightOk = await saveIsolated(batch.slice(middle));
+          return leftOk && rightOk;
+        }
+        if (isConflict(error) && batch.length === 1 && !retryAfterRebase) {
+          const row = batch[0];
+          try {
+            const { data: history, error: historyError } = await sbClient.rpc("school_student_history_batch", {
+              p_school_code: code, p_student_ids: [String(row.student_id)]
+            });
+            const serverWrap = !historyError && history && history[String(row.student_id)] && history[String(row.student_id)][String(row.academic_year)];
+            const serverRecord = Array.isArray(serverWrap?.students) ? serverWrap.students.find(item => item && String(item.id) === String(row.student_id)) : null;
+            const localSnapshot = snapshotsById.get(String(row.student_id))?.[String(row.academic_year)]?.students?.[0];
+            const live = (state.yearStore?.[String(row.academic_year)]?.students || []).find(item => item && String(item.id) === String(row.student_id));
+            if (serverRecord && serverWrap?.updated_at && localSnapshot && live) {
+              const liveClean = JSON.parse(JSON.stringify(live)); clearStudentPendingFlags(liveClean); delete liveClean._serverUpdatedAt;
+              const localClean = JSON.parse(JSON.stringify(localSnapshot)); clearStudentPendingFlags(localClean); delete localClean._serverUpdatedAt;
+              if (stableSyncStringify(liveClean) === stableSyncStringify(localClean)) {
+                const merged = mergeStudentFeeAppendOnly(localSnapshot, serverRecord);
+                if (merged) {
+                  row.record_data = JSON.parse(JSON.stringify(merged));
+                  row.expected_updated_at = String(serverWrap.updated_at);
+                  Object.keys(localSnapshot).forEach(k => { if (!Object.prototype.hasOwnProperty.call(merged,k) && k !== "_serverUpdatedAt") delete localSnapshot[k]; });
+                  Object.assign(localSnapshot, JSON.parse(JSON.stringify(merged)), { _serverUpdatedAt:String(serverWrap.updated_at) });
+                  Object.keys(live).forEach(k => { if (!Object.prototype.hasOwnProperty.call(merged,k) && k !== "_serverUpdatedAt") delete live[k]; });
+                  Object.assign(live, JSON.parse(JSON.stringify(merged)), { pending:true, _serverUpdatedAt:String(serverWrap.updated_at) });
+                  return saveIsolated(batch, true);
+                }
+              }
+            }
+          } catch (_) {
+            // A failed refresh/rebase is not an acknowledgement. Keep Pending intact.
+          }
+        }
+        if (isConflict(error) && batch.length === 1) {
+          const key = recordKey(batch[0]);
+          const prior = _studentConflictBackoffByRecord.get(key) || { level: 0, until: 0 };
+          const level = Math.min(6, Number(prior.level || 0) + 1);
+          const delayMs = Math.min(30000 * Math.pow(2, level - 1), 15 * 60 * 1000);
+          _studentConflictBackoffByRecord.set(key, { level, until: Date.now() + delayMs });
+          setSyncText(`Conflict: विद्यार्थी ${batch[0].student_id} का ${batch[0].academic_year} रिकॉर्ड दूसरे बदलाव से मेल नहीं खा रहा। डेटा सुरक्षित Pending में रखा गया है; अन्य विद्यार्थियों का Sync जारी रहेगा।`);
         } else {
-          setSyncText("Pending (Normalized Student Save): " + error.message);
+          setSyncText("Pending (Normalized Student Save): " + String(error?.message || error));
         }
         return false;
       }
-      // The deployed SQL RPC returns one server version for every input row.
-      // Do not clear a local Pending marker on an empty/partial acknowledgement.
       const versions = Array.isArray(data?.versions) ? data.versions : [];
       const versionByKey = new Map(versions.map(version => [
         `${String(version?.student_id || "")}|${String(version?.academic_year || "")}`,
@@ -6712,17 +6910,28 @@ Attach the payment screenshot manually if required.`;
         if (live && version.updated_at) live._serverUpdatedAt = String(version.updated_at);
         const snapshot = snapshotsById.get(String(version.student_id))?.[String(version.academic_year)]?.students?.[0];
         if (snapshot && version.updated_at) snapshot._serverUpdatedAt = String(version.updated_at);
+        // A split sub-batch may be confirmed even when a different record in
+        // the original batch conflicts. Clear only this exact acknowledged row.
+        if (live && snapshot) {
+          const liveCopy = JSON.parse(JSON.stringify(live));
+          clearStudentPendingFlags(liveCopy);
+          const uploadedCopy = JSON.parse(JSON.stringify(snapshot));
+          clearStudentPendingFlags(uploadedCopy); delete uploadedCopy._serverUpdatedAt;
+          delete liveCopy._serverUpdatedAt;
+          if (stableSyncStringify(liveCopy) === stableSyncStringify(uploadedCopy)) clearStudentPendingFlags(live);
+        }
       });
+      batch.forEach(record => _studentConflictBackoffByRecord.delete(recordKey(record)));
+      return true;
+    };
+
+    let allSaved = true;
+    for (let i = 0; i < records.length; i += 500) {
+      const ok = await saveIsolated(records.slice(i, i + 500));
+      if (!ok) allSaved = false;
     }
-    if (records.length) {
-      _preparedAcademicYearCache.clear();
-      if (_studentConflictBackoffSchoolCode === code) {
-        _studentConflictBackoffUntilMs = 0;
-        _studentConflictBackoffLevel = 0;
-        _studentConflictBackoffSchoolCode = "";
-      }
-    }
-    return true;
+    if (records.length) _preparedAcademicYearCache.clear();
+    return allSaved;
   }
 
   // Serialize salary writes per school/staff across direct saves, queue retries,
@@ -7016,11 +7225,21 @@ Attach the payment screenshot manually if required.`;
 
   async function deleteStudentFromSupabase(id) {
     const schoolCode = String(state.school?.code || "").trim().toUpperCase();
+    const op = { type: "stu_delete", id, school_code: schoolCode };
+    const inFlightKey = getPendingOpKey(op);
+    _pendingSyncInFlightKeys.add(inFlightKey);
     removePendingOp("stu_upsert", id, null, schoolCode);
-    const queued = enqueuePendingOp({ type: "stu_delete", id, school_code: schoolCode });
-    const ok = await pushDeleteStudentDirect(id, schoolCode);
-    if (ok) removePendingOp("stu_delete", id, queued.queuedAt, schoolCode);
-    else setSyncText("Pending Delete: Waiting for Supabase...");
+    const queued = enqueuePendingOp(op, { deferBadge: true });
+    renderPendingBadge();
+    try {
+      const locallyDurable = await flushLocalPersistence();
+      const ok = locallyDurable && await pushDeleteStudentDirect(id, schoolCode);
+      if (ok) removePendingOp("stu_delete", id, queued.queuedAt, schoolCode);
+      else setSyncText("Pending Delete: Waiting for Supabase...");
+    } finally {
+      _pendingSyncInFlightKeys.delete(inFlightKey);
+      renderPendingBadge();
+    }
   }
 
   function makeSalaryYearStoreSyncSnapshot(salaryId) {
@@ -7111,11 +7330,15 @@ Attach the payment screenshot manually if required.`;
       }
       const salaryMissingYears = Array.isArray(verifiedSalary.missingPreviousYears) ? verifiedSalary.missingPreviousYears : [];
       invalidateCalcCaches();
-      if (salaryMissingYears.length) {
-        setSyncText(`Pending: ${isHi ? "शिक्षक का पुराना इतिहास अधूरा है" : "salary history incomplete"}: ${salaryMissingYears.join(", ")}; saved record is not marked fully confirmed.`);
-        return false;
-      }
-      if (verifyYear === Number(state.calYear)) {
+      // The normalized write and full history read-back above are the durable
+      // cloud acknowledgement. Missing older years affect the derived salary
+      // calculation, not whether this exact new record was saved. Keep the
+      // warning visible, but do not leave an already-committed record queued
+      // forever or repeatedly submit the same successful write.
+      const salaryHistoryWarning = salaryMissingYears.length
+        ? `Salary history incomplete: ${salaryMissingYears.join(", ")}. Cloud record saved; historical calculation needs review.`
+        : "";
+      if (!salaryMissingYears.length && verifyYear === Number(state.calYear)) {
         _serverSalaryFeeCache.set(staffId,{key:`${verifyYear}|${state.calMonth}|${_salFeeCache.gen}`,value:verifiedSalary});
       }
 
@@ -7130,7 +7353,7 @@ Attach the payment screenshot manually if required.`;
         }
       });
       saveLocal();
-      setSyncText("Synced (" + code + ")");
+      setSyncText(salaryHistoryWarning || ("Synced (" + code + ")"));
       return true;
     } catch (e) {
       setSyncText("Pending Salary (Offline / Slow Net)");
@@ -7196,11 +7419,21 @@ Attach the payment screenshot manually if required.`;
 
   async function deleteSalaryFromSupabase(id) {
     const schoolCode = String(state.school?.code || "").trim().toUpperCase();
+    const op = { type: "sal_delete", id, school_code: schoolCode };
+    const inFlightKey = getPendingOpKey(op);
+    _pendingSyncInFlightKeys.add(inFlightKey);
     removePendingOp("sal_upsert", id, null, schoolCode);
-    const queued = enqueuePendingOp({ type: "sal_delete", id, school_code: schoolCode });
-    const ok = await pushDeleteSalaryDirect(id, schoolCode);
-    if (ok) removePendingOp("sal_delete", id, queued.queuedAt, schoolCode);
-    else setSyncText("Pending Salary Delete: Waiting for Supabase...");
+    const queued = enqueuePendingOp(op, { deferBadge: true });
+    renderPendingBadge();
+    try {
+      const locallyDurable = await flushLocalPersistence();
+      const ok = locallyDurable && await pushDeleteSalaryDirect(id, schoolCode);
+      if (ok) removePendingOp("sal_delete", id, queued.queuedAt, schoolCode);
+      else setSyncText("Pending Salary Delete: Waiting for Supabase...");
+    } finally {
+      _pendingSyncInFlightKeys.delete(inFlightKey);
+      renderPendingBadge();
+    }
   }
 
   async function pushNoticeDirect(notObj, schoolCode = state.school.code) {
@@ -7237,7 +7470,9 @@ Attach the payment screenshot manually if required.`;
           if (JSON.stringify(liveCopy) === JSON.stringify(cleanNot)) delete live._pending;
         }
       });
-      Object.keys(cleanSnapshot).forEach(year => _serverOtherStaffYearCache.delete(`${code}:${String(Number(year))}`));
+      // Notice writes do not use the Other Staff year cache. The previous
+      // cleanSnapshot reference was undefined here, so a successful Supabase
+      // upsert threw after commit and was incorrectly left Pending forever.
       saveLocal();
       setSyncText("Synced (" + code + ")");
       return true;
@@ -7273,24 +7508,43 @@ Attach the payment screenshot manually if required.`;
   async function upsertNoticeToSupabase(notObj) {
     const schoolCode = String(state.school?.code || "").trim().toUpperCase();
     const op = { type: "not_upsert", id: notObj.id, data: { ...notObj }, school_code: schoolCode };
-    const queued = enqueuePendingOp(op);
-    const ok = await pushNoticeDirect(notObj, schoolCode);
-    if (ok) {
-      removePendingOp("not_upsert", notObj.id, queued.queuedAt, schoolCode);
-      renderNotices();
-    } else {
-      setSyncText("Pending Notice: Waiting for Supabase...");
-      renderNotices();
+    const inFlightKey = getPendingOpKey(op);
+    _pendingSyncInFlightKeys.add(inFlightKey);
+    const queued = enqueuePendingOp(op, { deferBadge: true });
+    renderPendingBadge();
+    try {
+      const locallyDurable = await flushLocalPersistence();
+      const ok = locallyDurable && await pushNoticeDirect(notObj, schoolCode);
+      if (ok) {
+        removePendingOp("not_upsert", notObj.id, queued.queuedAt, schoolCode);
+        renderNotices();
+      } else {
+        setSyncText("Pending Notice: Waiting for Supabase...");
+        renderNotices();
+      }
+    } finally {
+      _pendingSyncInFlightKeys.delete(inFlightKey);
+      renderPendingBadge();
     }
   }
 
   async function deleteNoticeFromSupabase(id) {
     const schoolCode = String(state.school?.code || "").trim().toUpperCase();
+    const op = { type: "not_delete", id, school_code: schoolCode };
+    const inFlightKey = getPendingOpKey(op);
+    _pendingSyncInFlightKeys.add(inFlightKey);
     removePendingOp("not_upsert", id, null, schoolCode);
-    const queued = enqueuePendingOp({ type: "not_delete", id, school_code: schoolCode });
-    const ok = await pushDeleteNoticeDirect(id, schoolCode);
-    if (ok) removePendingOp("not_delete", id, queued.queuedAt, schoolCode);
-    else setSyncText("Pending Notice Delete: Waiting for Supabase...");
+    const queued = enqueuePendingOp(op, { deferBadge: true });
+    renderPendingBadge();
+    try {
+      const locallyDurable = await flushLocalPersistence();
+      const ok = locallyDurable && await pushDeleteNoticeDirect(id, schoolCode);
+      if (ok) removePendingOp("not_delete", id, queued.queuedAt, schoolCode);
+      else setSyncText("Pending Notice Delete: Waiting for Supabase...");
+    } finally {
+      _pendingSyncInFlightKeys.delete(inFlightKey);
+      renderPendingBadge();
+    }
   }
 
   async function applySchoolSetup() {
@@ -9904,10 +10158,10 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
 
     if (!Array.isArray(st.months)) st.months = makeEmptyMonths();
     const recordDate = getSelectedCollectionDate();
-    let entries = Array.isArray(oldMonth.entries) ? oldMonth.entries.filter(e => e && Number(e.amt) > 0 && e.date) .map(e => ({ amt:Number(e.amt), date:String(e.date) })) : [];
+    let entries = Array.isArray(oldMonth.entries) ? oldMonth.entries.filter(e => e && Number(e.amt) > 0 && e.date) .map(e => ({ ...e, amt:Number(e.amt), date:String(e.date) })) : [];
     const entriesTotal = entries.reduce((sum,e) => sum + Number(e.amt || 0),0);
     if (alreadyPaid > entriesTotal) entries.unshift({ amt:alreadyPaid-entriesTotal, date:String(oldMonth.date || recordDate) });
-    entries.push({ amt:val, date:recordDate, pending:true });
+    entries.push({ payment_id:createStudentPaymentId(), amt:val, date:recordDate, pending:true });
     st.months[mIdx] = { ...oldMonth, paid: alreadyPaid + val, date: recordDate, entries, pending: true };
     saveLocal();
     if (yearOverride == null) {
@@ -9981,10 +10235,10 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     }
     const curSet2 = getExamSet(st, exKey, targetYear);
     const recordDate = getSelectedCollectionDate();
-    let entries = Array.isArray(oldExam.entries) ? oldExam.entries.filter(e => e && Number(e.amt) > 0 && e.date).map(e => ({ amt:Number(e.amt), date:String(e.date) })) : [];
+    let entries = Array.isArray(oldExam.entries) ? oldExam.entries.filter(e => e && Number(e.amt) > 0 && e.date).map(e => ({ ...e, amt:Number(e.amt), date:String(e.date) })) : [];
     const entriesTotal = entries.reduce((sum,e) => sum + Number(e.amt || 0),0);
     if (alreadyPaid > entriesTotal) entries.unshift({ amt:alreadyPaid-entriesTotal, date:String(oldExam.date || recordDate) });
-    entries.push({ amt:val, date:recordDate, pending:true });
+    entries.push({ payment_id:createStudentPaymentId(), amt:val, date:recordDate, pending:true });
     st.examRecords[exKey] = { ...oldExam, setAmt: curSet2, paidAmt: alreadyPaid + val, date: recordDate, entries, pending: true };
     saveLocal();
     if (yearOverride == null) {
@@ -10288,6 +10542,11 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     let hasTransportInHistory = false;
     let paidTotal = 0;
     let dueTotal = 0;
+    const missingTransportHistoryYears = [];
+    const missingFeeHistoryYears = new Set(
+      (Array.isArray(feeInfo?.missingPreviousYears) ? feeInfo.missingPreviousYears : [])
+        .map(Number).filter(Number.isInteger)
+    );
     const admParts = String(st.admDate || "").split("-");
     const admYear = Number(admParts[0]), admMonth = Number(admParts[1]), admDay = admParts[2] ? Number(admParts[2]) : 1;
     const validAdmissionDate = /^\d{4}-(0[1-9]|1[0-2])(?:-\d{2})?$/.test(String(st.admDate || "")) &&
@@ -10300,6 +10559,17 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     for (let y = firstTransportYear; y <= Number(state.calYear); y++) {
       const firstSlot = y === firstTransportYear ? admissionSession.slot : 0;
       const lastSlot = y === Number(state.calYear) ? feeInfo.maxDueMo : getMaxBillableMonthIndexForYear(y,11);
+      // calcStudentFee has already identified missing prior-year ledgers. A
+      // missing ledger is unknown history, not proof of zero payments. Do not
+      // manufacture transport arrears for that year; expose the gap separately.
+      if (missingFeeHistoryYears.has(y)) {
+        let transportWasActive = false;
+        for (let slot = firstSlot; slot <= lastSlot; slot++) {
+          if (isTransportActiveForMonth(st, y, slot)) { transportWasActive = true; break; }
+        }
+        if (transportWasActive) missingTransportHistoryYears.push(y);
+        continue;
+      }
       for (let slot = firstSlot; slot <= lastSlot; slot++) {
         if (!isTransportActiveForMonth(st, y, slot)) continue;
         hasTransportInHistory = true;
@@ -10312,9 +10582,11 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       }
     }
     return {
-      studentCount: hasTransportInHistory || isTransportActiveForMonth(st, Number(state.calYear), selectedMonth) ? 1 : 0,
+      studentCount: hasTransportInHistory || missingTransportHistoryYears.length > 0 ||
+        isTransportActiveForMonth(st, Number(state.calYear), selectedMonth) ? 1 : 0,
       paidTotal,
-      dueTotal
+      dueTotal,
+      missingHistoryYears: missingTransportHistoryYears
     };
   }
 
@@ -10482,8 +10754,24 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     document.getElementById("vPrevMonthDue").textContent = money(totals.prevMonthsDueSum);
     document.getElementById("vTotal").textContent = String(Number(totals.activeCount || 0));
     document.getElementById("vCurrentYearDue").textContent = money(totals.currentYearDue);
-    document.getElementById("vGadi").innerHTML = `<span style="font-size:20px;font-weight:800;letter-spacing:0.2px;">${Number(totals.transportStudentCount || 0)} ${isHi ? "विद्यार्थी" : "Students"}</span>`;
-    document.getElementById("sGadi").innerHTML = `<span class="c-green">${isHi ? "जमा" : "Collected"}: ${money(totals.transportPaid)}</span> | <span class="c-red">${isHi ? "बकाया" : "Due"}: ${money(totals.transportDue)}</span>`;
+    const localTransport = _localDashboardTotals;
+    const localMissing = Number(localTransport?.transportMissingHistoryCount || 0);
+    const serverHistoryIncomplete = Number(totals.missingHistoryCount || 0) > 0;
+    const useGuardedLocalTransport = (serverHistoryIncomplete || localMissing > 0) && localTransport &&
+      Number.isFinite(Number(localTransport.transportPaid)) && Number.isFinite(Number(localTransport.transportDue));
+    const transportStudentCount = useGuardedLocalTransport ? localTransport.transportStudentCount : totals.transportStudentCount;
+    const transportPaid = useGuardedLocalTransport ? localTransport.transportPaid : totals.transportPaid;
+    const transportDue = useGuardedLocalTransport ? localTransport.transportDue : totals.transportDue;
+    document.getElementById("vGadi").innerHTML = `<span style="font-size:20px;font-weight:800;letter-spacing:0.2px;">${Number(transportStudentCount || 0)} ${isHi ? "विद्यार्थी" : "Students"}</span>`;
+    document.getElementById("sGadi").innerHTML = `<span class="c-green">${isHi ? "जमा" : "Collected"}: ${money(transportPaid)}</span> | <span class="c-red">${isHi ? "बकाया" : "Due"}: ${money(transportDue)}</span>`;
+    const transportHistoryNote = document.getElementById("sGadiHistory");
+    if (transportHistoryNote) {
+      const showTransportWarning = serverHistoryIncomplete || localMissing > 0;
+      transportHistoryNote.style.display = showTransportWarning ? "block" : "none";
+      transportHistoryNote.textContent = showTransportWarning
+        ? (isHi ? "⚠ पुराने इतिहास में कमी है। अधूरे वर्षों का Transport Due प्रमाणित नहीं है; दिखाया गया Transport हिसाब उपलब्ध स्थानीय रिकॉर्ड पर आधारित हो सकता है।" : "⚠ Historical records are incomplete. Transport Due for missing years is unverified; displayed transport totals may be based on locally available records.")
+        : "";
+    }
   }
 
   // Fetch exact school-wide totals independently of student-card hydration.
@@ -10560,6 +10848,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     let gadiStuCount = 0;
     let gadiPaidSum = 0;
     let gadiDueSum = 0;
+    let gadiMissingHistoryCount = 0;
     let totDueMoAll = 0;
 
     list.forEach(st => {
@@ -10590,6 +10879,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       gadiStuCount += transportStats.studentCount;
       gadiPaidSum += transportStats.paidTotal;
       gadiDueSum += transportStats.dueTotal;
+      if (transportStats.missingHistoryYears?.length) gadiMissingHistoryCount++;
     });
 
     // Withdrawn/hidden students no longer contribute future fees or dues, but
@@ -10645,13 +10935,21 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     document.getElementById("kGadi").textContent = isHi ? "वाहन शुल्क विवरण" : "TRANSPORT FEE SUMMARY";
     document.getElementById("vGadi").innerHTML = `<span style="font-size:20px;font-weight:800;letter-spacing:0.2px;">${gadiStuCount} ${isHi ? "विद्यार्थी" : "Students"}</span>`;
     document.getElementById("sGadi").innerHTML = `<span class="c-green">${isHi ? "जमा" : "Collected"}: ₹${gadiPaidSum.toLocaleString()}</span> | <span class="c-red">${isHi ? "बकाया" : "Due"}: ₹${gadiDueSum.toLocaleString()}</span>`;
+    const transportHistoryNote = document.getElementById("sGadiHistory");
+    if (transportHistoryNote) {
+      transportHistoryNote.style.display = gadiMissingHistoryCount > 0 ? "block" : "none";
+      transportHistoryNote.textContent = gadiMissingHistoryCount > 0
+        ? `⚠ ${isHi ? `${gadiMissingHistoryCount} विद्यार्थियों का पुराना Transport इतिहास उपलब्ध नहीं है; उन वर्षों का Due नहीं जोड़ा गया है।` : `Transport history is missing for ${gadiMissingHistoryCount} students; those years are excluded from Due.`}`
+        : "";
+    }
 
     _localDashboardTotals = {
       activeCount:list.length, annualExpected:annualExp, examPaidSum, examDueSum,
       totalPaid, prevYearDueSum, monthlyExpectedAll, monthlyPaidSum,
       prevMonthsDueSum, transportStudentCount:gadiStuCount, transportPaid:gadiPaidSum,
-      transportDue:gadiDueSum, totalDueMonths:totDueMoAll,
-      currentYearDue:curYearOnlyDueSum, passOutDue:passOutDueSum, missingHistoryCount
+      transportDue:gadiDueSum, transportMissingHistoryCount:gadiMissingHistoryCount,
+      totalDueMonths:totDueMoAll, currentYearDue:curYearOnlyDueSum,
+      passOutDue:passOutDueSum, missingHistoryCount
     };
     const historyStatus = document.getElementById("sHistoryStatus");
     if (historyStatus) {
