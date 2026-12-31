@@ -11,7 +11,7 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
 
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>Principal Portal V22</title>
+<title>Principal Portal V28</title>
 <link href="manifest.json" rel="manifest"/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 <style>
@@ -1009,6 +1009,7 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
 <span id="syncStatusTxt" class="hide" role="status" aria-live="polite"></span>
 <span class="pend-sync-pill hide" id="pendingSyncBadge">Pending Cloud Sync: 0</span>
+<button class="pill-btn hide" id="syncDiagBtn" onclick="showSyncDiagnostics()" type="button">Sync Error Log</button>
 </div>
 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
 <button class="pill-btn" id="btnSyncNow" onclick="syncFromSupabase()" style="color:#1e3a8a;background:#dbeafe;border-color:#93c5fd;" type="button">Sync Now</button>
@@ -1592,6 +1593,7 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
         status: "active"
       },
       pendingQueue: [],
+      syncDiagnostics: [],
       yearStore: {}
     };
   }
@@ -2688,6 +2690,67 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
     el.className = "sync-status-msg sync-status-" + _lastSyncStatusKind;
   }
 
+  function renderSyncDiagnosticButton() {
+    const button = document.getElementById("syncDiagBtn");
+    if (!button) return;
+    const count = Array.isArray(state.syncDiagnostics) ? state.syncDiagnostics.length : 0;
+    button.textContent = state.lang === "hi" ? `Sync त्रुटि रिपोर्ट (${count})` : `Sync Error Log (${count})`;
+    button.classList.toggle("hide", count === 0);
+  }
+
+  function recordSyncDiagnostic(area, error, meta = {}) {
+    try {
+      const source = error && typeof error === "object" ? error : { message: String(error || "Unknown error") };
+      const entry = {
+        at: new Date().toISOString(),
+        area: String(area || "Cloud Sync").slice(0, 80),
+        code: String(source.code || source.status || source.statusCode || "").slice(0, 40),
+        message: String(source.message || source.error_description || source || "Unknown error").slice(0, 700),
+        details: String(source.details || "").slice(0, 500),
+        hint: String(source.hint || "").slice(0, 300),
+        schoolCode: String(meta.schoolCode || state.school?.code || "").trim().toUpperCase().slice(0, 40),
+        recordId: String(meta.recordId || "").slice(0, 120),
+        academicYear: String(meta.academicYear || "").slice(0, 8)
+      };
+      if (!Array.isArray(state.syncDiagnostics)) state.syncDiagnostics = [];
+      const last = state.syncDiagnostics[state.syncDiagnostics.length - 1];
+      const same = last && last.area === entry.area && last.code === entry.code && last.message === entry.message &&
+        last.recordId === entry.recordId && Date.now() - Date.parse(last.at || 0) < 30000;
+      if (same) {
+        last.at = entry.at;
+        last.repeats = Math.max(1, Number(last.repeats || 1)) + 1;
+      } else {
+        state.syncDiagnostics.push(entry);
+        if (state.syncDiagnostics.length > 40) state.syncDiagnostics = state.syncDiagnostics.slice(-40);
+      }
+      // Persist only the current snapshot through the existing durable storage
+      // path. Do not call saveLocal() here: that path may run old-year cleanup,
+      // which must never be triggered merely because an error was logged.
+      Promise.resolve(flushLocalPersistence()).catch(() => {});
+      renderSyncDiagnosticButton();
+    } catch (_) {}
+  }
+
+  function showSyncDiagnostics() {
+    const rows = Array.isArray(state.syncDiagnostics) ? state.syncDiagnostics.slice(-12).reverse() : [];
+    if (!rows.length) {
+      alert(state.lang === "hi" ? "अभी कोई Sync त्रुटि दर्ज नहीं है।" : "No Sync errors have been recorded.");
+      return;
+    }
+    const lines = rows.map((item, index) => {
+      const when = item.at ? new Date(item.at).toLocaleString() : "—";
+      const code = item.code ? ` [${item.code}]` : "";
+      const repeats = Number(item.repeats || 1) > 1 ? (state.lang === "hi" ? `; दोहराव ${item.repeats}` : `; repeated ${item.repeats} times`) : "";
+      return `${index + 1}. ${when}
+${item.area}${code}${repeats}
+${item.schoolCode || "—"} · ${item.recordId || "—"} · ${item.academicYear || "—"}
+${item.message}${item.details ? `
+Details: ${item.details}` : ""}${item.hint ? `
+Hint: ${item.hint}` : ""}`;
+    });
+    alert((state.lang === "hi" ? "हाल की Sync त्रुटियाँ (नवीनतम पहले):\n\n" : "Recent Sync errors (newest first):\n\n") + lines.join("\n\n"));
+  }
+
   function setSyncText(msg) {
     const raw = String(msg || "").trim();
     const lower = raw.toLowerCase();
@@ -2707,6 +2770,7 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
     }
     if (_syncStatusHideTimer) clearTimeout(_syncStatusHideTimer);
     refreshSyncStatusText();
+    renderSyncDiagnosticButton();
     const zEl = document.getElementById("zeroDaysStatusLine");
     const zScreen = document.getElementById("zeroDaysRedScreen");
     if (zEl && zScreen && !zScreen.classList.contains("hide")) {
@@ -4579,6 +4643,7 @@ Attach the payment screenshot manually if required.`;
       _needsPinScrub: Boolean(p.security?.dailyPin || p.security?.masterPin),
       school: { ...createFreshState().school, ...(p.school || {}) },
       pendingQueue: Array.isArray(p.pendingQueue) ? p.pendingQueue : [],
+      syncDiagnostics: Array.isArray(p.syncDiagnostics) ? p.syncDiagnostics.slice(-40) : [],
       yearStore: p.yearStore || {}
     };
   }
@@ -5864,6 +5929,7 @@ Attach the payment screenshot manually if required.`;
   }
 
   function renderPendingBadge() {
+    renderSyncDiagnosticButton();
     const isHi = state.lang === "hi";
     const badge = document.getElementById("pendingSyncBadge");
     if (!badge) return;
@@ -6168,6 +6234,7 @@ Attach the payment screenshot manually if required.`;
   let _schoolRealtimeChangedCurrentYear = false;
   let _schoolRealtimeChangedSalary = false;
   let _schoolRealtimeChangedOtherStaff = false;
+  let _schoolRealtimeChangedSchoolStatus = false;
 
   function hasPendingEntityOperation(kind, id, code) {
     const schoolCode = String(code || "").trim().toUpperCase();
@@ -6244,11 +6311,21 @@ Attach the payment screenshot manually if required.`;
       const refreshCurrent = _schoolRealtimeChangedCurrentYear;
       const refreshSalary = _schoolRealtimeChangedSalary;
       const refreshOtherStaff = _schoolRealtimeChangedOtherStaff;
+      const refreshSchoolStatus = _schoolRealtimeChangedSchoolStatus;
       _schoolRealtimeChangedCurrentYear = false;
       _schoolRealtimeChangedSalary = false;
       _schoolRealtimeChangedOtherStaff = false;
+      _schoolRealtimeChangedSchoolStatus = false;
       invalidateCalcCaches();
       saveLocal();
+      if (refreshSchoolStatus && state.isUnlocked === true) {
+        // School status/profile changes must reconcile the canonical schools row.
+        // Without this, a Block/Unblock event only schedules a data render and
+        // the Principal Portal can keep its stale access state until manual Sync.
+        Promise.resolve(syncFromSupabase()).catch(() => {
+          setSyncText("Admin status update could not be confirmed; use Sync to retry.");
+        });
+      }
       if (refreshCurrent || refreshSalary || refreshOtherStaff) {
         // The current-year server fee/salary RPCs calculate arrears from the
         // complete server history. Therefore a change to an uncached old year
@@ -6270,6 +6347,7 @@ Attach the payment screenshot manually if required.`;
     _schoolRealtimeChangedCurrentYear = false;
     _schoolRealtimeChangedSalary = false;
     _schoolRealtimeChangedOtherStaff = false;
+    _schoolRealtimeChangedSchoolStatus = false;
     if (_confirmedServerStudentFeeResults) _confirmedServerStudentFeeResults.clear();
     if (_schoolRealtimeChannel && sbClient) {
       try { sbClient.removeChannel(_schoolRealtimeChannel); } catch (_) {}
@@ -6326,6 +6404,7 @@ Attach the payment screenshot manually if required.`;
       ["INSERT","UPDATE","DELETE"].forEach(event => {
         channel.on("postgres_changes", { event, schema:"public", table, filter:`school_code=eq.${code}` }, () => {
           delete state._verifiedZeroDueCheckpoint;
+          if (table === "schools") _schoolRealtimeChangedSchoolStatus = true;
           scheduleSchoolRealtimeRefresh();
         });
       });
@@ -6428,6 +6507,13 @@ Attach the payment screenshot manually if required.`;
 
   function hasOtherStaffPendingSyncChanges(record) {
     return hasPendingEntryFlags(record);
+  }
+
+  function hasPendingOtherStaffQueueOperation(schoolCode = state.school?.code) {
+    const code = String(schoolCode || "").trim().toUpperCase();
+    return Boolean(code && ensurePendingQueue().some(op =>
+      getPendingOpSchoolCode(op) === code && ["other_upsert", "other_merge_upsert"].includes(String(op?.type || ""))
+    ));
   }
 
   function hasAnyLocalPendingRecordFlags() {
@@ -6705,6 +6791,14 @@ Attach the payment screenshot manually if required.`;
     return "pay_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2) + "_" + Math.random().toString(36).slice(2);
   }
 
+  // A payment whose local entry is still marked Pending may already have
+  // committed in Cloud even if the client never received the acknowledgement.
+  // Retrying the saved record is safe; creating a fresh receipt is not.
+  function hasUnresolvedPaymentEntry(entries) {
+    return Array.isArray(entries) && entries.some(entry => entry && typeof entry === "object" &&
+      (entry.pending === true || entry._pending === true));
+  }
+
   function studentFeeBucketMeta(bucket, paidKey) {
     const out = {};
     Object.keys(bucket || {}).sort().forEach(key => {
@@ -6841,6 +6935,7 @@ Attach the payment screenshot manually if required.`;
         p_school_code: code, p_records: batch
       });
       if (error) {
+        recordSyncDiagnostic("Student year save", error, { schoolCode: code, recordId: batch.map(x => x.student_id).join(","), academicYear: batch.map(x => x.academic_year).join(",") });
         // The SQL function is transactional: one conflict rolls back its whole
         // batch. Bisect only conflict failures so unaffected rows can commit.
         if (isConflict(error) && batch.length > 1) {
@@ -6946,6 +7041,207 @@ Attach the payment screenshot manually if required.`;
     );
   }
 
+
+  // Shared append-only payment merge used only by Teacher Salary and Other Staff
+  // conflict recovery. It never removes a server receipt or accepts an ambiguous edit.
+  function mergeStaffAppendOnlyEntries(localEntriesRaw, serverEntriesRaw, localPaid, serverPaid, idKey, localDate = "", serverDate = "") {
+    const normalize = raw => {
+      if (!Array.isArray(raw)) return [];
+      if (raw.some(e => !e || typeof e !== "object" || !Number.isFinite(Number(e.amt)) || Number(e.amt) <= 0 || !String(e.date || "").trim())) return null;
+      return raw.map(e => ({ ...e }));
+    };
+    const localEntries = normalize(localEntriesRaw), serverEntries = normalize(serverEntriesRaw);
+    if (!localEntries || !serverEntries) return null;
+    const localAmount = Number(localPaid || 0), serverAmount = Number(serverPaid || 0);
+    if (!Number.isFinite(localAmount) || !Number.isFinite(serverAmount) || localAmount < 0 || serverAmount < 0) return null;
+    const sum = entries => entries.reduce((n,e) => n + Number(e.amt), 0);
+    const localRemainder = localAmount - sum(localEntries);
+    const serverRemainder = serverAmount - sum(serverEntries);
+    if (localRemainder < -0.01 || serverRemainder < -0.01) return null;
+    // Preserve older aggregate-only payments as a legacy receipt when a date exists.
+    if (localRemainder > 0.01 && String(localDate || "").trim()) localEntries.unshift({ amt:localRemainder, date:String(localDate) });
+    if (serverRemainder > 0.01 && String(serverDate || "").trim()) serverEntries.unshift({ amt:serverRemainder, date:String(serverDate) });
+    const localUnallocated = localAmount - sum(localEntries);
+    const serverUnallocated = serverAmount - sum(serverEntries);
+    if (localUnallocated < -0.01 || serverUnallocated < -0.01 || Math.abs(localUnallocated-serverUnallocated) > 0.01) return null;
+
+    const legacyKey = e => {
+      const copy = { ...e };
+      delete copy.pending; delete copy._pending;
+      return stableSyncStringify(copy);
+    };
+    const countLegacy = entries => {
+      const map = new Map();
+      entries.filter(e => !String(e[idKey] || "").trim()).forEach(e => {
+        const key = legacyKey(e); map.set(key, (map.get(key) || 0) + 1);
+      });
+      return map;
+    };
+    const lc = countLegacy(localEntries), sc = countLegacy(serverEntries);
+    if (stableSyncStringify([...lc.entries()].sort()) !== stableSyncStringify([...sc.entries()].sort())) return null;
+
+    const localIds = new Map(), serverIds = new Map();
+    for (const e of localEntries) {
+      const id = String(e[idKey] || "").trim();
+      if (!id) continue;
+      if (localIds.has(id)) return null;
+      localIds.set(id,e);
+    }
+    for (const e of serverEntries) {
+      const id = String(e[idKey] || "").trim();
+      if (!id) continue;
+      if (serverIds.has(id)) return null;
+      serverIds.set(id,e);
+    }
+    // Stable IDs allow two devices' distinct additions to be unioned without
+    // duplicating a receipt. Shared IDs must still match byte-for-byte (apart
+    // from transient pending flags); legacy no-ID receipts must match as a multiset.
+    for (const [id, serverEntry] of serverIds) {
+      const localEntry = localIds.get(id);
+      if (!localEntry) continue;
+      const clean = e => { const copy = { ...e }; delete copy.pending; delete copy._pending; return copy; };
+      if (stableSyncStringify(clean(localEntry)) !== stableSyncStringify(clean(serverEntry))) return null;
+    }
+    const localOnlyEntries = [...localIds.entries()].filter(([id]) => !serverIds.has(id)).map(([,entry]) => entry);
+    const serverOnlyEntries = [...serverIds.entries()].filter(([id]) => !localIds.has(id)).map(([,entry]) => entry);
+    // Keep local order when no second-device receipt exists. When both devices
+    // added receipts, merge by date (newest first); stable sort preserves each
+    // device's relative order for same-day entries.
+    let merged = localEntries.map(entry => {
+      const id = String(entry[idKey] || "").trim();
+      return id && serverIds.has(id) ? serverIds.get(id) : entry;
+    });
+    if (serverOnlyEntries.length) {
+      merged = [...merged, ...serverOnlyEntries].map((entry,index) => ({entry,index}))
+        .sort((a,b) => String(b.entry.date || "").localeCompare(String(a.entry.date || "")) || a.index-b.index)
+        .map(x => x.entry);
+    }
+    return { entries: merged, paid: sum(merged) + Math.max(0,localUnallocated), localOnlyEntries, serverOnlyEntries };
+  }
+
+  // If two devices independently append receipts with the same amount and
+  // collection date but different IDs, the records may represent one real
+  // payment entered twice. Do not auto-union that ambiguous pair; leave it
+  // Pending for explicit review instead of silently double-counting it.
+  function hasPotentialDuplicateReceiptAcrossDevices(localOnlyEntries, serverOnlyEntries) {
+    const keyOf = entry => {
+      const amount = Number(entry?.amt);
+      const date = String(entry?.date || "").trim();
+      return Number.isFinite(amount) && amount > 0 && date ? `${amount}|${date}` : "";
+    };
+    const serverKeys = new Set((Array.isArray(serverOnlyEntries) ? serverOnlyEntries : []).map(keyOf).filter(Boolean));
+    return (Array.isArray(localOnlyEntries) ? localOnlyEntries : []).some(entry => {
+      const key = keyOf(entry);
+      return Boolean(key && serverKeys.has(key));
+    });
+  }
+
+  function mergeTeacherSalaryAppendOnly(localRecord, serverRecord, academicYear) {
+    if (!localRecord || !serverRecord || String(localRecord.id || "") !== String(serverRecord.id || "")) return null;
+    const strip = value => {
+      const copy = JSON.parse(JSON.stringify(value || {}));
+      ["months","bonusRecords","pending","_pending","_serverUpdatedAt"].forEach(k => delete copy[k]);
+      return copy;
+    };
+    const stripBucketMeta = value => {
+      const copy = JSON.parse(JSON.stringify(value || {}));
+      ["entries","paid","date","pending","_pending"].forEach(k => delete copy[k]);
+      return copy;
+    };
+    if (stableSyncStringify(strip(localRecord)) !== stableSyncStringify(strip(serverRecord))) return null;
+    const localMonths = Array.isArray(localRecord.months) ? localRecord.months : [];
+    const serverMonths = Array.isArray(serverRecord.months) ? serverRecord.months : [];
+    if (localMonths.length !== serverMonths.length) return null;
+    const months = [];
+    for (let i=0;i<localMonths.length;i++) {
+      const local = localMonths[i] || {}, server = serverMonths[i] || {};
+      if (stableSyncStringify(stripBucketMeta(local)) !== stableSyncStringify(stripBucketMeta(server))) return null;
+      const merged = mergeStaffAppendOnlyEntries(local.entries,server.entries,local.paid,server.paid,"payment_id",local.date,server.date);
+      if (!merged) return null;
+      // Different devices can create different IDs for the same real monthly
+      // salary payment. Keep that ambiguous conflict Pending instead of
+      // silently adding the same amount/date twice to the salary ledger.
+      if (hasPotentialDuplicateReceiptAcrossDevices(merged.localOnlyEntries,merged.serverOnlyEntries)) return null;
+      if (merged.localOnlyEntries.length && merged.serverOnlyEntries.length) {
+        const target = Number(getSalaryRateForMonth(localRecord,Number(academicYear),i));
+        if (!Number.isFinite(target) || merged.paid > target + 0.01) return null;
+      }
+      months.push({ ...server, ...local, entries:merged.entries, paid:merged.paid,
+        date:String(local.date || server.date || "") });
+    }
+
+    // Bonus ledgers are part of the same normalized Teacher record and must be
+    // reconciled too; otherwise a valid bonus payment makes the whole rebase fail.
+    const localBonuses = localRecord.bonusRecords && typeof localRecord.bonusRecords === "object" ? localRecord.bonusRecords : {};
+    const serverBonuses = serverRecord.bonusRecords && typeof serverRecord.bonusRecords === "object" ? serverRecord.bonusRecords : {};
+    const bonusKeys = [...new Set([...Object.keys(localBonuses), ...Object.keys(serverBonuses)])].sort();
+    const bonusRecords = {};
+    for (const key of bonusKeys) {
+      const local = localBonuses[key] || {}, server = serverBonuses[key] || {};
+      const stripBonusMeta = value => {
+        const copy = JSON.parse(JSON.stringify(value || {}));
+        ["entries","paidAmt","date","pending","_pending"].forEach(k => delete copy[k]);
+        return copy;
+      };
+      if (stableSyncStringify(stripBonusMeta(local)) !== stableSyncStringify(stripBonusMeta(server))) return null;
+      const merged = mergeStaffAppendOnlyEntries(local.entries,server.entries,local.paidAmt,server.paidAmt,"payment_id",local.date,server.date);
+      if (!merged) return null;
+      if (hasPotentialDuplicateReceiptAcrossDevices(merged.localOnlyEntries,merged.serverOnlyEntries)) return null;
+      if (merged.localOnlyEntries.length && merged.serverOnlyEntries.length) {
+        const target = Number(getBonusSet(localRecord,key,Number(academicYear)));
+        if (!Number.isFinite(target) || merged.paid > target + 0.01) return null;
+      }
+      bonusRecords[key] = { ...server, ...local, entries:merged.entries, paidAmt:merged.paid,
+        date:String(local.date || server.date || "") };
+    }
+    const result = { ...serverRecord, months };
+    if (bonusKeys.length || Object.prototype.hasOwnProperty.call(localRecord,"bonusRecords") || Object.prototype.hasOwnProperty.call(serverRecord,"bonusRecords")) {
+      result.bonusRecords = bonusRecords;
+    }
+    return result;
+  }
+
+  function mergeOtherStaffAppendOnly(localRecord, serverRecord, academicYear) {
+    const idOf = x => String(x?.id || x?.staffId || "");
+    if (!localRecord || !serverRecord || !idOf(localRecord) || idOf(localRecord) !== idOf(serverRecord)) return null;
+    const strip = value => {
+      const copy = JSON.parse(JSON.stringify(value || {}));
+      ["entries","totalPaid","pending","_pending","_serverUpdatedAt"].forEach(k => delete copy[k]);
+      return copy;
+    };
+    if (stableSyncStringify(strip(localRecord)) !== stableSyncStringify(strip(serverRecord))) return null;
+    const merged = mergeStaffAppendOnlyEntries(localRecord.entries,serverRecord.entries,
+      localRecord.totalPaid,serverRecord.totalPaid,"entryId",localRecord.date,serverRecord.date);
+    if (!merged) return null;
+    if (hasPotentialDuplicateReceiptAcrossDevices(merged.localOnlyEntries,merged.serverOnlyEntries)) return null;
+    if (merged.localOnlyEntries.length && merged.serverOnlyEntries.length) {
+      const monthKey = entry => {
+        if (Number.isInteger(Number(entry?.forYear)) && Number.isInteger(Number(entry?.forMonth)) && Number(entry.forMonth)>=0 && Number(entry.forMonth)<=11) {
+          return `${Number(entry.forYear)}-${String(Number(entry.forMonth)+1).padStart(2,"0")}`;
+        }
+        return String(entry?.date || "").slice(0,7);
+      };
+      const localMonths = new Set(merged.localOnlyEntries.map(monthKey));
+      const serverMonths = new Set(merged.serverOnlyEntries.map(monthKey));
+      const startYM = getOtherStaffStartYM(localRecord,Number(academicYear));
+      for (const key of localMonths) {
+        if (!key || !serverMonths.has(key) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(key)) continue;
+        const [year,month] = key.split("-").map(Number);
+        const target = Number(resolveRateForMonth(localRecord.monthlyAmtPeriods,year,month-1,localRecord.monthlyAmt,startYM));
+        const combinedMonthPaid = merged.entries.filter(entry=>monthKey(entry)===key).reduce((sum,entry)=>sum+Number(entry.amt||0),0);
+        if (!Number.isFinite(target) || combinedMonthPaid > target + 0.01) return null;
+      }
+    }
+    return { ...serverRecord, ...localRecord, entries:merged.entries, totalPaid:merged.paid };
+  }
+
+  function isStaffYearRecordConflict(error) {
+    return String(error?.code || error?.cause?.code || "") === "40001" ||
+      /concurrent edit|changed on another device|local version is stale|refresh before saving/i.test(
+        `${String(error?.message || error || "")} ${String(error?.details || "")} ${String(error?.hint || "")}`
+      );
+  }
+
   async function persistSalaryYearRecordsNormalizedUnlocked(snapshotsById, schoolCode = state.school.code) {
     const code = String(schoolCode || "").trim().toUpperCase();
     if (!sbClient || !code) return false;
@@ -6961,19 +7257,57 @@ Attach the payment screenshot manually if required.`;
         });
       }
     }
-    for (let i = 0; i < records.length; i += 500) {
-      const batch = records.slice(i, i + 500);
+
+    const saveIsolated = async (batch, retryAfterRebase = false) => {
       const { data, error } = await sbClient.rpc("save_salary_year_records_batch", {
         p_school_code: code, p_records: batch
       });
-      if (error) { setSyncText("Pending (Normalized Teacher Save): " + error.message); return false; }
-      // A successful RPC transport is not proof that every requested year was
-      // committed. Require one timestamped acknowledgement for every exact key.
+      if (error) {
+        recordSyncDiagnostic("Teacher salary year save", error, { schoolCode: code, recordId: batch.map(x => x.staff_id).join(","), academicYear: batch.map(x => x.academic_year).join(",") });
+        if (isStaffYearRecordConflict(error) && batch.length > 1) {
+          const middle = Math.ceil(batch.length / 2);
+          const leftOk = await saveIsolated(batch.slice(0,middle));
+          const rightOk = await saveIsolated(batch.slice(middle));
+          return leftOk && rightOk;
+        }
+        if (isStaffYearRecordConflict(error) && batch.length === 1 && !retryAfterRebase) {
+          const row = batch[0];
+          try {
+            const { data: history, error: historyError } = await sbClient.rpc("school_salary_history_batch", {
+              p_school_code:code, p_staff_ids:[String(row.staff_id)]
+            });
+            const wrap = !historyError && history?.[String(row.staff_id)]?.[String(row.academic_year)];
+            const serverRecord = Array.isArray(wrap?.salaries) ? wrap.salaries.find(x => x && String(x.id) === String(row.staff_id)) : null;
+            const serverStamp = String(serverRecord?._serverUpdatedAt || "").trim();
+            const localSnapshot = snapshotsById.get(String(row.staff_id))?.[String(row.academic_year)]?.salaries?.[0];
+            const live = (state.yearStore?.[String(row.academic_year)]?.salaries || []).find(x => x && String(x.id) === String(row.staff_id));
+            if (serverRecord && serverStamp && localSnapshot && live) {
+              const cleanCompare = value => {
+                const copy = JSON.parse(JSON.stringify(value || {}));
+                clearSalaryPendingFlags(copy); delete copy._serverUpdatedAt; return copy;
+              };
+              if (stableSyncStringify(cleanCompare(live)) === stableSyncStringify(cleanCompare(localSnapshot))) {
+                const merged = mergeTeacherSalaryAppendOnly(localSnapshot,serverRecord,row.academic_year);
+                if (merged) {
+                  const cleanMerged = JSON.parse(JSON.stringify(merged));
+                  clearSalaryPendingFlags(cleanMerged); delete cleanMerged._serverUpdatedAt;
+                  row.record_data = cleanMerged;
+                  row.expected_updated_at = serverStamp;
+                  Object.keys(localSnapshot).forEach(k => { if (!Object.prototype.hasOwnProperty.call(merged,k) && k !== "_serverUpdatedAt") delete localSnapshot[k]; });
+                  Object.assign(localSnapshot,JSON.parse(JSON.stringify(merged)),{_serverUpdatedAt:serverStamp});
+                  Object.keys(live).forEach(k => { if (!Object.prototype.hasOwnProperty.call(merged,k) && k !== "_serverUpdatedAt") delete live[k]; });
+                  Object.assign(live,JSON.parse(JSON.stringify(merged)),{pending:true,_serverUpdatedAt:serverStamp});
+                  return saveIsolated(batch,true);
+                }
+              }
+            }
+          } catch (_) {}
+        }
+        setSyncText("Pending (Normalized Teacher Save): " + String(error?.message || error) + " Local payments remain queued; conflicting receipts or a combined monthly/bonus limit are not overwritten.");
+        return false;
+      }
       const versions = Array.isArray(data?.versions) ? data.versions : [];
-      const versionByKey = new Map(versions.map(version => [
-        `${String(version?.staff_id || "")}|${String(version?.academic_year || "")}`,
-        version
-      ]));
+      const versionByKey = new Map(versions.map(v => [`${String(v?.staff_id || "")}|${String(v?.academic_year || "")}`,v]));
       const missingAck = batch.find(record => {
         const version = versionByKey.get(`${record.staff_id}|${record.academic_year}`);
         return !version || !version.updated_at;
@@ -6983,16 +7317,21 @@ Attach the payment screenshot manually if required.`;
         return false;
       }
       versions.forEach(version => {
-        const staffId = String(version?.staff_id || ""), year = String(version?.academic_year || "");
-        const stamp = String(version.updated_at);
+        const staffId = String(version?.staff_id || ""), year = String(version?.academic_year || ""), stamp = String(version.updated_at);
         const snapshotRecord = (snapshotsById.get(staffId) || {})[year]?.salaries?.[0];
         if (snapshotRecord) snapshotRecord._serverUpdatedAt = stamp;
         const liveRecord = (state.yearStore?.[year]?.salaries || []).find(item => String(item?.id || "") === staffId);
         if (liveRecord) liveRecord._serverUpdatedAt = stamp;
       });
+      return true;
+    };
+
+    let allSaved = true;
+    for (let i=0;i<records.length;i+=500) {
+      if (!(await saveIsolated(records.slice(i,i+500)))) allSaved = false;
     }
     if (records.length) _preparedAcademicYearCache.clear();
-    return true;
+    return allSaved;
   }
 
   // Other Staff snapshots can contain multiple years and the same staff IDs.
@@ -7014,63 +7353,105 @@ Attach the payment screenshot manually if required.`;
     const records = [];
     Object.keys(otherStaffByYear || {}).sort((a,b) => Number(a)-Number(b)).forEach(year => {
       const list = Array.isArray(otherStaffByYear[year]) ? otherStaffByYear[year] : [];
-      list.forEach((item, index) => {
+      list.forEach((item,index) => {
         if (!item?.id || !/^20\d{2}$/.test(String(year))) return;
         records.push({
-          staff_id: String(item.id), academic_year: String(year), record_data: JSON.parse(JSON.stringify(item)),
-          sort_order: index, expected_updated_at: String(item._serverUpdatedAt || "").trim() || null
+          staff_id:String(item.id), academic_year:String(year), record_data:JSON.parse(JSON.stringify(item)),
+          sort_order:index, expected_updated_at:String(item._serverUpdatedAt || "").trim() || null
         });
       });
     });
-    for (let i = 0; i < records.length; i += 500) {
-      const batch = records.slice(i, i + 500);
-      const { data, error } = await sbClient.rpc("save_other_staff_year_records_batch", {
-        p_school_code: code, p_records: batch
+
+    const saveIsolated = async (batch,retryAfterRebase=false) => {
+      const { data,error } = await sbClient.rpc("save_other_staff_year_records_batch", {
+        p_school_code:code, p_records:batch
       });
-      if (error) { setSyncText("Pending (Normalized Other Staff Save): " + error.message); return false; }
-      // Never treat {data:null,error:null} or a partial versions array as a
-      // committed save. Every staff/year row must have its own server timestamp.
-      const versions = Array.isArray(data?.versions) ? data.versions : [];
-      const versionByKey = new Map(versions.map(version => [
-        `${String(version?.staff_id || "")}|${String(version?.academic_year || "")}`,
-        version
-      ]));
-      const missingAck = batch.find(record => {
-        const version = versionByKey.get(`${record.staff_id}|${record.academic_year}`);
+      if (error) {
+        recordSyncDiagnostic("Other Staff year save", error, { schoolCode: code, recordId: batch.map(x => x.staff_id).join(","), academicYear: batch.map(x => x.academic_year).join(",") });
+        if (isStaffYearRecordConflict(error) && batch.length>1) {
+          const middle=Math.ceil(batch.length/2);
+          const leftOk=await saveIsolated(batch.slice(0,middle));
+          const rightOk=await saveIsolated(batch.slice(middle));
+          return leftOk && rightOk;
+        }
+        if (isStaffYearRecordConflict(error) && batch.length===1 && !retryAfterRebase) {
+          const row=batch[0];
+          try {
+            const { data:history,error:historyError } = await sbClient.rpc("school_other_staff_history_batch", {
+              p_school_code:code, p_staff_ids:[String(row.staff_id)]
+            });
+            const serverRecord=!historyError && history?.[String(row.staff_id)]?.[String(row.academic_year)];
+            const serverStamp=String(serverRecord?._serverUpdatedAt || "").trim();
+            const localSnapshot=(otherStaffByYear[String(row.academic_year)] || []).find(x => String(x?.id || x?.staffId || "")===String(row.staff_id));
+            const live=(state.yearStore?.[String(row.academic_year)]?.otherStaff || []).find(x => String(x?.id || x?.staffId || "")===String(row.staff_id));
+            if (serverRecord && serverStamp && localSnapshot && live) {
+              const cleanCompare=value => {
+                const copy=JSON.parse(JSON.stringify(value || {}));
+                clearOtherStaffPendingFlags(copy); delete copy._serverUpdatedAt; return copy;
+              };
+              if (stableSyncStringify(cleanCompare(live))===stableSyncStringify(cleanCompare(localSnapshot))) {
+                const merged=mergeOtherStaffAppendOnly(localSnapshot,serverRecord,row.academic_year);
+                if (merged) {
+                  const cleanMerged=JSON.parse(JSON.stringify(merged));
+                  clearOtherStaffPendingFlags(cleanMerged); delete cleanMerged._serverUpdatedAt;
+                  row.record_data=cleanMerged;
+                  row.expected_updated_at=serverStamp;
+                  Object.keys(localSnapshot).forEach(k => { if (!Object.prototype.hasOwnProperty.call(merged,k) && k!=="_serverUpdatedAt") delete localSnapshot[k]; });
+                  Object.assign(localSnapshot,JSON.parse(JSON.stringify(merged)),{_serverUpdatedAt:serverStamp});
+                  Object.keys(live).forEach(k => { if (!Object.prototype.hasOwnProperty.call(merged,k) && k!=="_serverUpdatedAt") delete live[k]; });
+                  Object.assign(live,JSON.parse(JSON.stringify(merged)),{pending:true,_serverUpdatedAt:serverStamp});
+                  return saveIsolated(batch,true);
+                }
+              }
+            }
+          } catch (_) {}
+        }
+        setSyncText("Pending (Normalized Other Staff Save): " + String(error?.message || error) + " Local payments remain queued; conflicting receipts or a combined monthly limit are not overwritten.");
+        return false;
+      }
+      const versions=Array.isArray(data?.versions)?data.versions:[];
+      const versionByKey=new Map(versions.map(v=>[`${String(v?.staff_id || "")}|${String(v?.academic_year || "")}`,v]));
+      const missingAck=batch.find(record=>{
+        const version=versionByKey.get(`${record.staff_id}|${record.academic_year}`);
         return !version || !version.updated_at;
       });
-      if (!data || versions.length !== batch.length || missingAck) {
+      if (!data || versions.length!==batch.length || missingAck) {
         setSyncText(`Pending (Other Staff Cloud confirmation incomplete): Supabase acknowledged ${versions.length}/${batch.length} staff-year records. Local entries remain safely queued.`);
         return false;
       }
-      versions.forEach(version => {
-        const staffId = String(version?.staff_id || ""), year = String(version?.academic_year || "");
-        const stamp = String(version.updated_at);
-        const snapshotRecord = (otherStaffByYear[year] || []).find(item => String(item?.id || item?.staffId || "") === staffId);
-        if (snapshotRecord) snapshotRecord._serverUpdatedAt = stamp;
-        const liveRecord = (state.yearStore?.[year]?.otherStaff || []).find(item => String(item?.id || item?.staffId || "") === staffId);
-        if (liveRecord) liveRecord._serverUpdatedAt = stamp;
+      versions.forEach(version=>{
+        const staffId=String(version?.staff_id || ""), year=String(version?.academic_year || ""), stamp=String(version.updated_at);
+        const snapshotRecord=(otherStaffByYear[year] || []).find(item=>String(item?.id || item?.staffId || "")===staffId);
+        if (snapshotRecord) snapshotRecord._serverUpdatedAt=stamp;
+        const liveRecord=(state.yearStore?.[year]?.otherStaff || []).find(item=>String(item?.id || item?.staffId || "")===staffId);
+        if (liveRecord) liveRecord._serverUpdatedAt=stamp;
       });
+      return true;
+    };
+
+    let allSaved=true;
+    for (let i=0;i<records.length;i+=500) {
+      if (!(await saveIsolated(records.slice(i,i+500)))) allSaved=false;
     }
-    // Read back all submitted identities and years before allowing Pending to
-    // clear. This is confirmation only; it does not block the local save.
-    const submittedIds = Array.from(new Set(records.map(record => String(record.staff_id))));
-    const readBackById = {};
-    for (let i = 0; i < submittedIds.length; i += 100) {
-      const { data: historyData, error: historyError } = await sbClient.rpc("school_other_staff_history_batch", {
-        p_school_code: code, p_staff_ids: submittedIds.slice(i, i + 100)
+    if (!allSaved) return false;
+
+    // Keep the existing authoritative read-back confirmation after all writes.
+    const submittedIds=Array.from(new Set(records.map(record=>String(record.staff_id))));
+    const readBackById={};
+    for (let i=0;i<submittedIds.length;i+=100) {
+      const { data:historyData,error:historyError }=await sbClient.rpc("school_other_staff_history_batch",{
+        p_school_code:code,p_staff_ids:submittedIds.slice(i,i+100)
       });
-      if (historyError || !historyData || typeof historyData !== "object" || Array.isArray(historyData)) {
-        setSyncText("Pending (Other Staff server read-back): " + (historyError?.message || "Valid saved history was not returned."));
+      if (historyError || !historyData || typeof historyData!=="object" || Array.isArray(historyData)) {
+        setSyncText("Pending (Other Staff server read-back): "+(historyError?.message || "Valid saved history was not returned."));
         return false;
       }
-      Object.assign(readBackById, historyData);
+      Object.assign(readBackById,historyData);
     }
-    const missingReadBack = records.find(record => {
-      const byYear = readBackById[String(record.staff_id)];
-      const serverRecord = byYear && byYear[String(record.academic_year)];
-      const serverId = String(serverRecord?.id || serverRecord?.staffId || "");
-      return !serverRecord || typeof serverRecord !== "object" || (serverId && serverId !== String(record.staff_id));
+    const missingReadBack=records.find(record=>{
+      const serverRecord=readBackById[String(record.staff_id)]?.[String(record.academic_year)];
+      const serverId=String(serverRecord?.id || serverRecord?.staffId || "");
+      return !serverRecord || typeof serverRecord!=="object" || (serverId && serverId!==String(record.staff_id));
     });
     if (missingReadBack) {
       setSyncText(`Pending (Other Staff server read-back): staff ${missingReadBack.staff_id}, session ${missingReadBack.academic_year} was not confirmed. Local entries remain safely queued.`);
@@ -7261,6 +7642,7 @@ Attach the payment screenshot manually if required.`;
     if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
     const locallyDurable = await flushLocalPersistence();
     if (!locallyDurable) {
+      recordSyncDiagnostic("Teacher local persistence", { code: "LOCAL_SAVE_UNCONFIRMED", message: "Local IndexedDB/LocalStorage persistence was not confirmed; cloud upload was paused." }, { schoolCode: code, recordId: sal?.id || "", academicYear: fallbackAcademicYear || state.calYear });
       setSyncText("Pending: local Teacher Salary save confirmation failed; cloud upload paused to protect the payment.");
       renderPendingBadge();
       return false;
@@ -7290,6 +7672,7 @@ Attach the payment screenshot manually if required.`;
         p_staff_ids:[staffId]
       });
       if (historyError || !historyResult || typeof historyResult !== "object" || !historyResult[staffId]) {
+        recordSyncDiagnostic("Teacher salary server read-back", historyError || { code: "READBACK_MISSING", message: "Saved salary history was not returned by Supabase." }, { schoolCode: code, recordId: staffId, academicYear: fallbackAcademicYear || state.calYear });
         setSyncText("Pending (Salary server read-back): " + (historyError?.message || "Saved salary history was not returned"));
         return false;
       }
@@ -7305,6 +7688,7 @@ Attach the payment screenshot manually if required.`;
         return !serverRecord || String(serverRecord.id || "") !== staffId;
       });
       if (missingUploadedYear) {
+        recordSyncDiagnostic("Teacher salary year read-back", { code: "YEAR_NOT_RETURNED", message: `Teacher ${staffId}, academic year ${missingUploadedYear} was not returned after save.` }, { schoolCode: code, recordId: staffId, academicYear: missingUploadedYear });
         setSyncText(`Pending (Salary server read-back): teacher ${staffId}, session ${missingUploadedYear} was not confirmed. Local salary entry remains safely queued.`);
         return false;
       }
@@ -7325,6 +7709,7 @@ Attach the payment screenshot manually if required.`;
         p_today:getTodayStr()
       });
       if (salaryCalcError || !verifiedSalary || typeof verifiedSalary !== "object" || !Number.isFinite(Number(verifiedSalary.dueTotal))) {
+        recordSyncDiagnostic("Teacher salary server calculation", salaryCalcError || { code: "CALCULATION_UNCONFIRMED", message: "No verified salary calculation returned." }, { schoolCode: code, recordId: staffId, academicYear: verifyYear });
         setSyncText("Pending (Salary server calculation): " + (salaryCalcError?.message || "No verified salary calculation returned"));
         return false;
       }
@@ -7356,7 +7741,8 @@ Attach the payment screenshot manually if required.`;
       setSyncText(salaryHistoryWarning || ("Synced (" + code + ")"));
       return true;
     } catch (e) {
-      setSyncText("Pending Salary (Offline / Slow Net)");
+      recordSyncDiagnostic("Teacher salary upload/read-back", e, { schoolCode: code, recordId: cleanSal?.id || sal?.id || "", academicYear: fallbackAcademicYear || state.calYear });
+      setSyncText("Pending Salary (Cloud error): " + String(e?.message || e));
       return false;
     }
   }
@@ -7402,10 +7788,11 @@ Attach the payment screenshot manually if required.`;
     // immediate Cloud attempt is still running.
     renderSalariesFast(sal.id);
     try {
+      const statusBeforeAttempt = _lastSyncStatusDetail;
       const ok = await pushSalaryDirect(sal, schoolCode);
       if (ok) {
         removePendingOp("sal_upsert", sal.id, queued.queuedAt, schoolCode);
-      } else {
+      } else if (_lastSyncStatusDetail === statusBeforeAttempt || !_lastSyncStatusDetail) {
         setSyncText("Pending Salary: Waiting for Supabase...");
       }
     } catch (e) {
@@ -10130,6 +10517,12 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       return;
     }
     const oldMonth = st.months?.[mIdx] && typeof st.months[mIdx] === "object" ? st.months[mIdx] : {};
+    if (hasPendingEntryFlags(oldMonth)) {
+      if (inp) inp.value = "";
+      alert(isHi ? "पिछली मासिक फीस अभी Cloud में Pending है। उसी सुरक्षित रसीद का Sync दोबारा किया जा रहा है। नया भुगतान जोड़ने से पहले Pending समाप्त होने दें।" : "The previous monthly-fee payment is still Pending in Cloud. The saved receipt is being retried. Wait for Pending to clear before adding another payment.");
+      await upsertStudentToSupabase(st);
+      return;
+    }
     const alreadyPaidRaw = Number(oldMonth.paid || 0);
     const alreadyPaid = Math.max(0, Number.isFinite(alreadyPaidRaw) ? alreadyPaidRaw : 0);
     const expectedAmt = getMonthlyChargeForMonth(st, targetYear, mIdx);
@@ -10179,6 +10572,10 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     const targetYear = yearOverride == null ? Number(state.calYear) : Number(yearOverride);
     const st = getStudentById(stuId, targetYear);
     if (!st) return;
+    if (hasPendingEntryFlags(st.months?.[mIdx])) {
+      alert(state.lang === "hi" ? "इस माह की फीस अभी Cloud में Pending है। Sync पूरा होने के बाद ही इसे सुधारें या हटाएँ।" : "This month's fee is still Pending in Cloud. Wait for Sync to finish before editing or clearing it.");
+      return;
+    }
     if (!askConfirm(state.lang === "hi" ? `${st.name} की ${getAcademicMonthLabel(mIdx)} फीस रसीद हटाकर भुगतान खाली करें?` : `Do you want to clear ${st.name}'s fee payment for ${getAcademicMonthLabel(mIdx)}?`)) return;
     if (!Array.isArray(st.months)) st.months = makeEmptyMonths();
     st.months[mIdx] = { paid: 0, date: "", entries: [], pending: true };
@@ -10205,6 +10602,19 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       alert(state.lang === "hi" ? `${academicSessionLabel(targetYear)} का विद्यार्थी रिकॉर्ड नहीं मिला। भुगतान सुरक्षित नहीं किया गया।` : `Student record for ${academicSessionLabel(targetYear)} was not found. No payment was saved.`);
       return;
     }
+    const oldExam = st.examRecords?.[exKey] && typeof st.examRecords[exKey] === "object" ? st.examRecords[exKey] : {};
+    if (hasPendingEntryFlags(oldExam)) {
+      const pendingInput = document.getElementById(inputId || `ex_inp_${stuId}_${exKey}`);
+      if (pendingInput) pendingInput.value = "";
+      _paymentSubmissionLocks.add(paymentLockKey);
+      try {
+        alert(state.lang === "hi" ? "पिछली परीक्षा फीस की रसीद अभी Cloud में Pending है। उसी सुरक्षित रसीद का Sync दोबारा किया जा रहा है। नया भुगतान जोड़ने से पहले Pending समाप्त होने दें।" : "A previous exam-fee receipt is still Pending in Cloud. The saved receipt is being retried. Wait for Pending to clear before adding another payment.");
+        await upsertStudentToSupabase(st);
+      } finally {
+        _paymentSubmissionLocks.delete(paymentLockKey);
+      }
+      return;
+    }
     const inp = document.getElementById(inputId || `ex_inp_${stuId}_${exKey}`);
     const rawVal = inp ? String(inp.value || "").trim() : "";
     const val = rawVal === "" ? NaN : Number(rawVal);
@@ -10213,7 +10623,6 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       if (inp) inp.focus();
       return;
     }
-    const oldExam = st.examRecords?.[exKey] && typeof st.examRecords[exKey] === "object" ? st.examRecords[exKey] : {};
     const alreadyPaid = getExamPaid(st, exKey);
     const curSet = getExamSet(st, exKey, targetYear);
     const remainingAmt = Math.max(0, curSet - alreadyPaid);
@@ -10259,6 +10668,10 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     const targetYear = yearOverride == null ? Number(state.calYear) : Number(yearOverride);
     const st = getStudentById(stuId, targetYear);
     if (!st) return;
+    if (hasPendingEntryFlags(st.examRecords?.[exKey])) {
+      alert(state.lang === "hi" ? "इस परीक्षा की फीस अभी Cloud में Pending है। Sync पूरा होने के बाद ही इसे सुधारें या हटाएँ।" : "This exam-fee payment is still Pending in Cloud. Wait for Sync to finish before editing or clearing it.");
+      return;
+    }
     if (!askConfirm(state.lang === "hi" ? `${st.name} की परीक्षा फीस की भुगतान रसीद हटाएँ?` : `Do you want to clear ${st.name}'s exam fee payment?`)) return;
     if (!st.examRecords || typeof st.examRecords !== "object") {
       st.examRecords = makeEmptyExamRecords(st.exams?.ex1 || 0, st.exams?.ex2 || 0, st.exams?.ex3 || 0);
@@ -11604,6 +12017,24 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     if (!sal) return;
     const saveLockKey = `month:${salId}:${Number(state.calYear)}:${mIdx}`;
     if (_teacherPaymentSaveLocks.has(saveLockKey)) return;
+    // A failed Cloud attempt has already created a local receipt with a stable
+    // payment_id. A second tap on the same month must retry that receipt, not
+    // create another payment and double-count the teacher's salary.
+    const existingMonthForRetry = sal.months?.[mIdx];
+    if (hasPendingEntryFlags(existingMonthForRetry)) {
+      const retryKey = getPendingOpKey({ type:"sal_upsert", id:sal.id, school_code:state.school?.code });
+      if (_pendingSyncInFlightKeys.has(retryKey)) {
+        setSyncText(state.lang === "hi"
+          ? "इस महीने का भुगतान पहले से Cloud में भेजा जा रहा है। कृपया उसी भुगतान को दोबारा दर्ज न करें।"
+          : "This month's payment is already being sent to the cloud. Do not enter the same payment again.");
+        return;
+      }
+      setSyncText(state.lang === "hi"
+        ? "इस महीने का भुगतान डिवाइस में पहले से सुरक्षित है, Cloud पुष्टि लंबित है। उसी भुगतान को दोबारा Sync किया जा रहा है; नई रसीद नहीं बनेगी।"
+        : "This month's payment is already saved on this device and awaits cloud confirmation. Retrying the same payment; no new receipt will be created.");
+      await upsertSalaryToSupabase(sal);
+      return;
+    }
     const inp = document.getElementById(`sal_inp_${salId}_${mIdx}`) ||
       document.getElementById(`sal_card_inp_${salId}_${mIdx}`);
     const rawVal = inp ? String(inp.value || "").trim() : "";
@@ -11643,7 +12074,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     const prevMonth = sal.months[mIdx] || { paid: 0, date: "" };
     const payDate = getSelectedCollectionDate();
     const entries = reconciledMonth.entries.slice();
-    entries.unshift({ amt: val, date: payDate, note: paymentNote, pending: true });
+    entries.unshift({ payment_id: createStudentPaymentId(), amt: val, date: payDate, note: paymentNote, pending: true });
     sal.months[mIdx] = {
       ...prevMonth,
       paid: alreadyPaid + val,
@@ -11687,6 +12118,10 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     const sal = getSalaryById(salId);
     if (!sal || !Number.isInteger(Number(mIdx)) || Number(mIdx) < 0 || Number(mIdx) > 11) return;
     const monthRec = sal.months?.[mIdx] || { paid: 0, date: "", entries: [] };
+    if (hasPendingEntryFlags(monthRec)) {
+      alert(state.lang === "hi" ? "इस माह का वेतन भुगतान Cloud में Pending है। Sync पूरा होने के बाद ही इसे सुधारें या हटाएँ।" : "This month's salary payment is still Pending in Cloud. Wait for Sync to finish before editing or removing it.");
+      return;
+    }
     const normalized = getTeacherMonthEntries(monthRec);
     if (!normalized.entries.length) return;
     const isHi = state.lang === "hi";
@@ -11729,6 +12164,21 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     if (!sal) return;
     const saveLockKey = `bonus:${salId}:${Number(state.calYear)}:${bKey}`;
     if (_teacherPaymentSaveLocks.has(saveLockKey)) return;
+    const oldBonus = sal.bonusRecords?.[bKey] && typeof sal.bonusRecords[bKey] === "object" ? sal.bonusRecords[bKey] : {};
+    if (hasPendingEntryFlags(oldBonus)) {
+      const pendingInput = document.getElementById(`bon_inp_${salId}_${bKey}`) || document.getElementById(`bon_card_inp_${salId}_${bKey}`);
+      const pendingNoteInput = document.getElementById(`bon_card_note_${salId}_${bKey}`) || document.getElementById(`bon_note_${salId}_${bKey}`);
+      if (pendingInput) pendingInput.value = "";
+      if (pendingNoteInput) pendingNoteInput.value = "";
+      _teacherPaymentSaveLocks.add(saveLockKey);
+      try {
+        alert(state.lang === "hi" ? "पिछला बोनस भुगतान Cloud में Pending है। उसी सुरक्षित रसीद का Sync दोबारा किया जा रहा है। नया भुगतान जोड़ने से पहले Pending समाप्त होने दें।" : "A previous bonus payment is still Pending in Cloud. The saved receipt is being retried. Wait for Pending to clear before adding another payment.");
+        await upsertSalaryToSupabase(sal);
+      } finally {
+        _teacherPaymentSaveLocks.delete(saveLockKey);
+      }
+      return;
+    }
     const inp = document.getElementById(`bon_inp_${salId}_${bKey}`) ||
       document.getElementById(`bon_card_inp_${salId}_${bKey}`);
     const rawVal = inp ? String(inp.value || "").trim() : "";
@@ -11761,11 +12211,11 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       return;
     }
     try {
-    const oldBonus = sal.bonusRecords[bKey] || {};
+    const currentBonus = sal.bonusRecords[bKey] || {};
     const bonusEntries = getBonusPaymentEntries(sal, bKey);
-    bonusEntries.unshift({amt:val,date:getSelectedCollectionDate(),note:paymentNote,pending:true});
+    bonusEntries.unshift({payment_id:createStudentPaymentId(),amt:val,date:getSelectedCollectionDate(),note:paymentNote,pending:true});
     sal.bonusRecords[bKey] = {
-      ...oldBonus,
+      ...currentBonus,
       setAmt: curSet,
       paidAmt: alreadyBonPaid + val,
       entries: bonusEntries,
@@ -11785,6 +12235,10 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     if (!sal || !bonusKeys.includes(bKey)) return;
     if (!sal.bonusRecords || typeof sal.bonusRecords !== "object") sal.bonusRecords = makeEmptyBonusRecords(sal.bonuses?.b1 || 0, sal.bonuses?.b2 || 0, sal.bonuses?.b3 || 0);
     const bonusRec = sal.bonusRecords[bKey] || {};
+    if (hasPendingEntryFlags(bonusRec)) {
+      alert(state.lang === "hi" ? "यह बोनस भुगतान Cloud में Pending है। Sync पूरा होने के बाद ही इसे सुधारें या हटाएँ।" : "This bonus payment is still Pending in Cloud. Wait for Sync to finish before editing or removing it.");
+      return;
+    }
     const entries = getBonusPaymentEntries(sal, bKey);
     if (!entries.length) return;
     const isHi = state.lang === "hi";
@@ -12893,6 +13347,21 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     const paymentLockKey = `other:${String(state.school?.code || "").trim().toUpperCase()}:${String(boxId)}:${Number(sessionYear)}:${Number(slot)}`;
     if (_paymentSubmissionLocks.has(paymentLockKey)) return;
     if (!box) return;
+    if (hasOtherStaffPendingSyncChanges(box) || hasPendingOtherStaffQueueOperation()) {
+      const pendingAmountInput = document.getElementById(`oth_pay_inp_${boxId}_${slot}`);
+      const pendingNoteInput = document.getElementById(`oth_note_inp_${boxId}_${slot}`);
+      if (pendingAmountInput) pendingAmountInput.value = "";
+      if (pendingNoteInput) pendingNoteInput.value = "";
+      _paymentSubmissionLocks.add(paymentLockKey);
+      try {
+        alert(state.lang === "hi" ? "इस कर्मचारी का पिछला भुगतान अभी Cloud में Pending है। उसी सुरक्षित रसीद का Sync दोबारा किया जा रहा है। नया भुगतान जोड़ने से पहले Pending समाप्त होने दें।" : "A previous payment for this staff record is still Pending in Cloud. The saved receipt is being retried. Wait for Pending to clear before adding another payment.");
+        await queueOtherStaffCloudSync();
+        renderOtherStaff();
+      } finally {
+        _paymentSubmissionLocks.delete(paymentLockKey);
+      }
+      return;
+    }
     const amtInp = document.getElementById(`oth_pay_inp_${boxId}_${slot}`);
     const noteInp = document.getElementById(`oth_note_inp_${boxId}_${slot}`);
     const rawAmt = amtInp ? String(amtInp.value || "").trim() : "";
@@ -12938,7 +13407,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     const dt = getTodayStr();
     if (!Array.isArray(box.entries)) box.entries = [];
     box.entries.unshift({
-      entryId: "othpay_" + Date.now() + "_" + Math.floor(Math.random() * 1000000),
+      entryId: createStudentPaymentId().replace(/^pay_/, "othpay_"),
       amt: addAmt, note, date: dt, forYear: info.year, forMonth: info.month, forSessionYear: Number(sessionYear), forSessionSlot: Number(slot), pending: true
     });
     box.totalPaid = legacyUnallocatedPaid + box.entries.reduce((sum,e) => sum + (Number(e?.amt)>0 ? Number(e.amt) : 0), 0);
@@ -12952,9 +13421,13 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
   }
 
   function clearOtherPayments(boxId) {
-    if (!askConfirm(state.lang === "hi" ? "इस बॉक्स का जमा भुगतान रीसेट करें?" : "Reset accumulated payments for this box?")) return;
     const box = getOtherBoxById(boxId);
     if (!box) return;
+    if (hasOtherStaffPendingSyncChanges(box) || hasPendingOtherStaffQueueOperation()) {
+      alert(state.lang === "hi" ? "Other Staff का भुगतान Cloud में Pending है। Sync पूरा होने के बाद ही भुगतान रीसेट करें।" : "Other Staff payment changes are still Pending in Cloud. Wait for Sync to finish before resetting payments.");
+      return;
+    }
+    if (!askConfirm(state.lang === "hi" ? "इस बॉक्स का जमा भुगतान रीसेट करें?" : "Reset accumulated payments for this box?")) return;
     box.totalPaid = 0;
     box.entries = [];
     saveLocal();
