@@ -9715,17 +9715,36 @@ Attach the payment screenshot manually if required.`;
       _prinSalIdCache = { ref: ys, byYear: {} };
     }
     const k = String(yrKey);
+    const lookupId = String(salId);
     const list = ys[k]?.salaries || [];
     let cached = _prinSalIdCache.byYear[k];
-    if (!cached || cached.list !== list || cached.len !== list.length) {
+
+    // A server-page/history refresh can replace an item in the existing array
+    // without changing the array reference or its length. The old cache checked
+    // only those two values and could then return a detached, stale teacher
+    // object. A payment edited on that object was not part of yearStore, so the
+    // Cloud snapshot silently re-sent the old record. Verify the cached object's
+    // exact slot before reusing the map; rebuild only when an item was replaced.
+    const cachedIndex = cached?.indexById?.get(lookupId);
+    const cachedRecord = cached?.map?.get(lookupId);
+    const cacheStillMatches = Boolean(cached && cached.list === list && cached.len === list.length &&
+      cached.indexById instanceof Map && Number.isInteger(cachedIndex) &&
+      list[cachedIndex] === cachedRecord && String(cachedRecord?.id || "") === lookupId);
+
+    if (!cacheStillMatches) {
       const map = new Map();
+      const indexById = new Map();
       for (let i = 0; i < list.length; i++) {
-        if (list[i] && list[i].id) map.set(list[i].id, list[i]);
+        if (list[i] && list[i].id) {
+          const id = String(list[i].id);
+          map.set(id, list[i]);
+          indexById.set(id, i);
+        }
       }
-      cached = { list, len: list.length, map };
+      cached = { list, len: list.length, map, indexById };
       _prinSalIdCache.byYear[k] = cached;
     }
-    return cached.map.get(salId);
+    return cached.map.get(lookupId);
   }
 
   let _prinOtherIdCache = { ref: null, byYear: {} };
