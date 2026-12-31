@@ -7782,12 +7782,12 @@ Attach the payment screenshot manually if required.`;
     const inFlightKey = getPendingOpKey(op);
     _pendingSyncInFlightKeys.add(inFlightKey);
     const queued = enqueuePendingOp(op, { deferBadge: true });
-    renderPendingBadge();
-    // Repaint the Teacher card after marking the upload in-flight so its
-    // just-added local pending marker is not shown as a failed sync while the
-    // immediate Cloud attempt is still running.
-    renderSalariesFast(sal.id);
     try {
+      // UI repaint is deliberately isolated from persistence. A WebView/DOM
+      // rendering error must never prevent the salary write from reaching Cloud.
+      try { renderPendingBadge(); } catch (renderError) {}
+      try { renderSalariesFast(sal.id); } catch (renderError) {}
+
       const statusBeforeAttempt = _lastSyncStatusDetail;
       const ok = await pushSalaryDirect(sal, schoolCode);
       if (ok) {
@@ -7799,8 +7799,8 @@ Attach the payment screenshot manually if required.`;
       setSyncText("Pending Salary: " + String(e?.message || e));
     } finally {
       _pendingSyncInFlightKeys.delete(inFlightKey);
-      renderSalaries();
-      renderPendingBadge();
+      try { renderSalaries(); } catch (renderError) {}
+      try { renderPendingBadge(); } catch (renderError) {}
     }
   }
 
@@ -12084,7 +12084,8 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     };
     saveLocal();
     openTeacherPaymentKey = null;
-    renderSalariesFast(sal.id);
+    // Keep UI rendering independent: a repaint failure must not block Cloud save.
+    try { renderSalariesFast(sal.id); } catch (renderError) {}
     await upsertSalaryToSupabase(sal);
     } finally {
       _teacherPaymentSaveLocks.delete(saveLockKey);
