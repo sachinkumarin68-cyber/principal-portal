@@ -6851,16 +6851,20 @@ Attach the payment screenshot manually if required.`;
       if (serverIds.has(id)) return null;
       serverIds.set(id, e);
     }
-    // No common base payment snapshot is persisted with this record. Therefore
-    // any difference in payment-ID sets is ambiguous: it may be a new receipt,
-    // or it may be a deliberate clear/edit on one device. A subset test is NOT
-    // sufficient (for example, server {B} versus local {A,B} would resurrect A).
-    // Accept only identical ID sets; otherwise leave the record safely Pending
-    // for a fresh, explicit resolution instead of rewriting payment history.
-    const localIdSet = new Set(localIds.keys()), serverIdSet = new Set(serverIds.keys());
-    if (localIdSet.size !== serverIdSet.size || [...localIdSet].some(id => !serverIdSet.has(id))) return null;
+    // A local-only Payment ID is accepted only when that exact entry still
+    // carries its durable Pending marker. The Cloud ID set must otherwise be
+    // fully represented locally: allowing Cloud-only IDs would make a local
+    // deletion indistinguishable from a concurrent remote append and could
+    // silently resurrect a deliberately cleared receipt. Conflicting remote
+    // additions therefore remain Pending for explicit reconciliation.
     const paymentComparable = entry => { const copy = { ...(entry || {}) }; delete copy.pending; delete copy._pending; return copy; };
-    for (const [id, entry] of localIds) if (serverIds.has(id) && stableSyncStringify(paymentComparable(entry)) !== stableSyncStringify(paymentComparable(serverIds.get(id)))) return null;
+    for (const [id, serverEntry] of serverIds) {
+      const localEntry = localIds.get(id);
+      if (!localEntry || stableSyncStringify(paymentComparable(localEntry)) !== stableSyncStringify(paymentComparable(serverEntry))) return null;
+    }
+    for (const [id, entry] of localIds) {
+      if (!serverIds.has(id) && !(entry.pending === true || entry._pending === true)) return null;
+    }
     const mergedById = new Map(serverIds);
     for (const [id, entry] of localIds) if (!mergedById.has(id)) mergedById.set(id, entry);
     const legacy = serverEntries.filter(e => !String(e.payment_id || "").trim());
@@ -6958,12 +6962,19 @@ Attach the payment screenshot manually if required.`;
               const liveClean = JSON.parse(JSON.stringify(live)); clearStudentPendingFlags(liveClean); delete liveClean._serverUpdatedAt;
               const localClean = JSON.parse(JSON.stringify(localSnapshot)); clearStudentPendingFlags(localClean); delete localClean._serverUpdatedAt;
               if (stableSyncStringify(liveClean) === stableSyncStringify(localClean)) {
-                const merged = mergeStudentFeeAppendOnly(localSnapshot, serverRecord);
+                // Use the live record for the rebase: unlike the clean upload
+                // snapshot, it still carries per-receipt Pending markers. Those
+                // markers are the proof that a local-only Payment ID is a new
+                // append rather than a deletion being silently reversed.
+                const merged = mergeStudentFeeAppendOnly(live, serverRecord);
                 if (merged) {
-                  row.record_data = JSON.parse(JSON.stringify(merged));
+                  const cleanMerged = JSON.parse(JSON.stringify(merged));
+                  clearStudentPendingFlags(cleanMerged);
+                  delete cleanMerged._serverUpdatedAt;
+                  row.record_data = JSON.parse(JSON.stringify(cleanMerged));
                   row.expected_updated_at = String(serverWrap.updated_at);
-                  Object.keys(localSnapshot).forEach(k => { if (!Object.prototype.hasOwnProperty.call(merged,k) && k !== "_serverUpdatedAt") delete localSnapshot[k]; });
-                  Object.assign(localSnapshot, JSON.parse(JSON.stringify(merged)), { _serverUpdatedAt:String(serverWrap.updated_at) });
+                  Object.keys(localSnapshot).forEach(k => { if (!Object.prototype.hasOwnProperty.call(cleanMerged,k) && k !== "_serverUpdatedAt") delete localSnapshot[k]; });
+                  Object.assign(localSnapshot, JSON.parse(JSON.stringify(cleanMerged)), { _serverUpdatedAt:String(serverWrap.updated_at) });
                   Object.keys(live).forEach(k => { if (!Object.prototype.hasOwnProperty.call(merged,k) && k !== "_serverUpdatedAt") delete live[k]; });
                   Object.assign(live, JSON.parse(JSON.stringify(merged)), { pending:true, _serverUpdatedAt:String(serverWrap.updated_at) });
                   return saveIsolated(batch, true);
