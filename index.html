@@ -10833,12 +10833,9 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       return;
     }
     if (!askConfirm(state.lang === "hi" ? `${st.name} (${getAcademicMonthLabel(mIdx)}) की पूरी शेष फीस ₹${val.toLocaleString("en-IN")} जमा करें?` : `Confirm full remaining fee payment of ₹${val.toLocaleString("en-IN")} for ${st.name} (${getAcademicMonthLabel(mIdx)})?`)) return;
-    if (!(await ensureFreshStudentYearForPayment(st, targetYear))) {
-      alert(isHi
-        ? "Cloud रिकॉर्ड का सुरक्षित मिलान नहीं हो सका। कोई नया भुगतान दर्ज नहीं किया गया है। पहले Sync/Refresh पूरा करें।"
-        : "The current Cloud record could not be safely matched. No new payment was recorded. Complete Sync/Refresh first.");
-      return;
-    }
+    // Avoid a separate read-before-write Cloud check blocking receipt creation.
+    // The exact receipt is durably saved locally as Pending first; the
+    // normalized Cloud write handles version conflicts and confirms the commit.
 
     if (!Array.isArray(st.months)) st.months = makeEmptyMonths();
     const recordDate = getSelectedCollectionDate();
@@ -10938,12 +10935,9 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       return;
     }
     if (!askConfirm(state.lang === "hi" ? `${st.name} की परीक्षा फीस में ₹${val.toLocaleString("en-IN")} की अगली किस्त जमा करें?` : `Confirm adding a ₹${val.toLocaleString("en-IN")} exam-fee installment for ${st.name}?`)) return;
-    if (!(await ensureFreshStudentYearForPayment(st, targetYear))) {
-      alert(isHi
-        ? "Cloud रिकॉर्ड का सुरक्षित मिलान नहीं हो सका। कोई नया भुगतान दर्ज नहीं किया गया है। पहले Sync/Refresh पूरा करें।"
-        : "The current Cloud record could not be safely matched. No new payment was recorded. Complete Sync/Refresh first.");
-      return;
-    }
+    // Avoid a separate read-before-write Cloud check blocking receipt creation.
+    // The exact receipt is durably saved locally as Pending first; the
+    // normalized Cloud write handles version conflicts and confirms the commit.
     if (_paymentSubmissionLocks.has(paymentLockKey)) return;
     _paymentSubmissionLocks.add(paymentLockKey);
     try {
