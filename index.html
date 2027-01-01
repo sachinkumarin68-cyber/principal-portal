@@ -2,7 +2,8 @@
 
 <html lang="en">
 <head>
-<!-- Principal Portal performance build 2026-12-22.
+<!-- Principal Portal V30 Updated — scoped Pending Recovery Center; original payment calculations remain authoritative.
+Principal Portal performance build 2026-12-22.
 Backend updates are deployed to Supabase project uaogdjzazgtpujfhmweh.
 Active RPCs: school_student_year_records_page (owner-checked, page-scoped fee summary cache) and
 school_student_dashboard_totals (owner-checked cached dashboard summary).
@@ -11,7 +12,7 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
 
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>Principal Portal V28</title>
+<title>Principal Portal V30</title>
 <link href="manifest.json" rel="manifest"/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 <style>
@@ -814,6 +815,100 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
 #pReg .school-left-card .stu-card-actions-bottom,#pReg .passout-retained-card .stu-card-actions-bottom{margin-top:6px!important}
 #pReg .school-left-card .stu-card-head>span{background:#fee2e2!important;color:#991b1b!important;border-color:#fca5a5!important}
 </style>
+
+<style id="pending-recovery-center-v30-updated">
+/* V30 compact, full-screen recovery and read-only audit layout */
+.pr-panel,.dc-panel{position:fixed;z-index:99999;inset:1vh 1vw;max-width:none;width:auto;height:98vh;margin:0;padding:0;background:#f7f9fc;border:1px solid #d7e0eb;border-radius:18px;box-shadow:0 18px 70px rgba(15,23,42,.28);overflow:hidden;color:#172033;font-family:inherit;display:flex;flex-direction:column;box-sizing:border-box}
+.pr-panel.hide,.dc-panel.hide{display:none}
+.pr-panel *, .dc-panel *{box-sizing:border-box}
+.pr-head,.dc-head{position:relative;z-index:2;display:flex;align-items:center;gap:9px;flex:0 0 auto;margin:0;padding:14px 16px 12px;background:#fff;border-bottom:1px solid #e4eaf1}
+.pr-head>div,.dc-head>div{min-width:0;flex:1}
+.pr-head h2,.dc-head h2{margin:0;color:#172033;font-size:19px;line-height:1.2;font-weight:800;letter-spacing:-.2px}
+.pr-head>div>div,.dc-head small{display:block;margin-top:4px;color:#64748b;font-size:12px;line-height:1.35}
+.pr-total{flex:0 0 auto;margin-left:0;padding:7px 10px;border-radius:18px;background:#edf2f8;color:#24364d;font-size:12px;font-weight:800;white-space:nowrap}
+.pr-lang,.dc-lang{flex:0 0 auto;border:1px solid #93baf0;background:#edf5ff;color:#1e4f9a;border-radius:9px;padding:7px 10px;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
+.pr-close{flex:0 0 34px;width:34px;height:34px;border:0;background:#edf1f6;color:#172033;border-radius:50%;font-size:23px;line-height:1;cursor:pointer}
+.pr-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:0 0 auto;margin:10px 12px 8px}
+.pr-tab{min-width:0;min-height:58px;text-align:center;border:1px solid #dce4ed;background:#eef2f7;border-radius:11px;padding:8px 5px;color:#344256;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.pr-tab b{font-size:13px;line-height:1.15;font-weight:800;white-space:nowrap}
+.pr-tab small{display:block;margin:0;color:#64748b;font-size:11px;line-height:1.15;white-space:nowrap}
+.pr-tab.active{border:1px solid #244f83;background:#244f83;color:#fff;box-shadow:0 2px 5px rgba(36,79,131,.18)}
+.pr-tab.active small{color:#e5eefb}
+.pr-panel h3{flex:0 0 auto;margin:0;padding:9px 14px 8px;background:#f7f9fc;color:#27364a;font-size:13px;line-height:1.3;font-weight:750;border-bottom:1px solid #e6ebf2}
+.pr-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;align-content:start;gap:8px;padding:10px 12px 14px;-webkit-overflow-scrolling:touch}
+.pr-item{min-width:0;border:1px solid #dce3eb;border-radius:11px;padding:10px 11px;background:#fff;box-shadow:0 1px 3px rgba(31,55,86,.055)}
+.pr-item-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.pr-item-main{min-width:0;flex:1}
+.pr-item-top strong{display:block;min-width:0;color:#182536;font-size:14px;line-height:1.25;font-weight:800;overflow-wrap:anywhere}
+.pr-amountbox{flex:0 0 auto;min-width:74px;text-align:right}
+.pr-amount{display:block;color:#172033;font-size:15px;line-height:1.2;font-weight:850;white-space:nowrap}
+.pr-status{display:inline-block;margin-top:4px;padding:3px 7px;border-radius:12px;background:#fff4d6;color:#936300;font-size:10px;line-height:1.15;font-weight:750;white-space:nowrap}
+.pr-sub,.pr-meta{margin-top:4px;color:#687789;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.pr-meta{color:#536274}
+.pr-actions{display:flex;justify-content:flex-end;margin-top:8px}
+.pr-actions button{width:100%;min-height:35px;border:1px solid #b94b4b;border-radius:8px;padding:7px 10px;background:#fff;color:#a83232;font-size:12px;line-height:1.2;font-weight:800;cursor:pointer}
+.pr-actions button:disabled{opacity:.55;cursor:wait}
+.pr-empty{margin:12px 0;padding:22px 12px;text-align:center;border:1px dashed #cbd5e1;border-radius:11px;background:#fff;color:#64748b;font-size:13px}
+.pr-note{flex:0 0 auto;margin:0;padding:8px 13px 10px;border-top:1px solid #e5ebf2;background:#fff;color:#64748b;font-size:10px;line-height:1.4}
+/* Data Check uses the same compact card language but remains read-only. */
+.dc-head{justify-content:space-between}
+.dc-summary{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 12px 8px}
+.dc-stat{min-width:0;border:1px solid #dfe6ef;background:#fff;border-radius:10px;padding:9px}
+.dc-stat small{display:block;color:#64748b;font-size:10px;line-height:1.25}
+.dc-stat b{display:block;margin-top:4px;color:#172033;font-size:17px;line-height:1.15}
+.dc-stat .dc-ok{color:#15803d}.dc-stat .dc-warn{color:#a16207}.dc-stat .dc-bad{color:#b91c1c}
+#dcRun{flex:0 0 auto;align-self:stretch;margin:0 12px 8px;min-height:37px;border:0;border-radius:8px;background:#2459a6;color:#fff;font-size:12px;font-weight:800}
+.dc-panel>.pr-note{margin:0;padding:7px 13px;background:#fff}
+.dc-results{flex:1 1 auto;min-height:0;overflow-y:auto;padding:8px 12px 14px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.dc-row{border:1px solid #dce3eb;border-radius:10px;padding:9px 10px;margin:0 0 7px;background:#fff}
+.dc-row strong{display:block;color:#172536;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.dc-row small{display:block;color:#64748b;font-size:10px;line-height:1.4;margin-top:4px;overflow-wrap:anywhere}
+.dc-state{font-size:10px;line-height:1.35;font-weight:800;margin-top:5px}
+.dc-ok{color:#15803d}.dc-warn{color:#a16207}.dc-bad{color:#b91c1c}
+@media(max-width:600px){
+ .pr-panel,.dc-panel{inset:0;width:100%;height:100dvh;min-height:100%;border-radius:0;border-left:0;border-right:0}
+ .pr-head,.dc-head{padding:12px 11px 10px;gap:7px}
+ .pr-head h2,.dc-head h2{font-size:16px;line-height:1.2}
+ .pr-head>div>div,.dc-head small{font-size:10px}
+ .pr-total{font-size:10px;padding:6px 7px}
+ .pr-lang,.dc-lang{font-size:11px;padding:6px 8px}
+ .pr-close{flex-basis:31px;width:31px;height:31px;font-size:21px}
+ .pr-tabs{gap:6px;margin:9px 9px 7px}
+ .pr-tab{min-height:54px;padding:7px 3px;border-radius:9px}
+ .pr-tab b{font-size:12px}.pr-tab small{font-size:10px}
+ .pr-panel h3{font-size:12px;padding:8px 11px}
+ .pr-list{gap:7px;padding:8px 9px 12px}
+ .pr-item{padding:9px 10px;border-radius:10px}
+ .pr-item-top strong{font-size:13px}
+ .pr-amount{font-size:14px}.pr-amountbox{min-width:66px}
+ .pr-sub,.pr-meta{font-size:10px;line-height:1.35}
+ .pr-actions{margin-top:7px}.pr-actions button{min-height:34px;font-size:11px}
+ .pr-note{font-size:9px;padding:7px 10px}
+ .dc-summary{gap:6px;margin:8px 9px}
+ .dc-stat{padding:7px}.dc-stat small{font-size:9px}.dc-stat b{font-size:15px}
+ #dcRun{margin:0 9px 7px;min-height:35px;font-size:11px}
+ .dc-results{padding:7px 9px 12px}
+ .dc-row{padding:8px 9px;margin-bottom:6px}
+}
+@media(max-width:360px){.pr-head{gap:5px}.pr-total{font-size:9px;padding:5px 6px}.pr-lang{padding:5px 6px}.pr-tab b{font-size:11px}}
+</style>
+
+<style id="data-check-mini-style">
+.data-check-mini{border:1px solid #93c5fd;background:#e0ecff;color:#1e40af;border-radius:6px;padding:5px 9px;font-size:11px;font-weight:800;line-height:1.2;cursor:pointer;white-space:nowrap}.data-check-mini:active{transform:translateY(1px)}
+.day-top-line #btnCollectionLog,.day-top-line #btnDataCheck{margin-left:0!important;flex:0 0 auto}
+.pr-panel,.dc-panel{font-family:inherit;box-sizing:border-box}
+.pr-panel *, .dc-panel *{box-sizing:border-box}
+.pr-head,.dc-head{position:sticky;top:-18px;z-index:2;background:#fff;padding:4px 0 10px;border-bottom:1px solid #e8edf4}
+.pr-lang,.dc-lang{border:1px solid #93c5fd;background:#e0ecff;color:#1e40af;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
+.dc-panel{max-width:900px;border-radius:18px;padding:18px}
+.dc-summary{grid-template-columns:repeat(5,minmax(0,1fr))}
+.dc-stat{min-width:0}.dc-stat small{font-size:11px;line-height:1.35}.dc-stat b{display:block;margin-top:4px;font-size:19px}
+.dc-row{padding:12px;border-radius:12px;background:#fff}.dc-row strong{font-size:13px;line-height:1.4}.dc-row small{font-size:11px;line-height:1.45;overflow-wrap:anywhere}.dc-state{font-size:12px;line-height:1.4}
+.pr-item{box-shadow:0 2px 8px rgba(31,55,86,.045)}.pr-item-top strong{line-height:1.4}.pr-sub,.pr-meta{line-height:1.45}.pr-tab{min-height:66px}
+@media(max-width:600px){.pr-panel{inset:1vh 2vw;padding:12px;border-radius:14px}.dc-panel{inset:1vh 2vw;padding:12px;border-radius:14px}.dc-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.dc-stat b{font-size:17px}.pr-head,.dc-head{top:-12px}.pr-head h2{font-size:18px}.pr-tabs{margin:10px 0 14px}.pr-tab{min-height:62px}}
+
+.dc-panel{position:fixed;z-index:100000;inset:5vh 3vw;max-width:850px;margin:auto;background:#fff;border:1px solid #cbd5e1;border-radius:16px;box-shadow:0 18px 65px #0f172a40;padding:15px;overflow:auto;color:#172033}.dc-panel.hide{display:none}.dc-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.dc-head h2{font-size:18px;margin:0}.dc-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}.dc-stat{border:1px solid #e2e8f0;background:#f8fafc;border-radius:9px;padding:9px}.dc-stat small{display:block;color:#64748b;font-size:10px}.dc-stat b{font-size:15px}.dc-row{border:1px solid #e2e8f0;border-radius:9px;padding:10px;margin:7px 0}.dc-row strong{font-size:12px}.dc-row small{display:block;color:#64748b;font-size:10px;margin-top:3px}.dc-state{font-size:10px;font-weight:750;margin-top:5px}.dc-ok{color:#15803d}.dc-warn{color:#b45309}.dc-bad{color:#b91c1c}@media(max-width:560px){.dc-panel{inset:2vh 2vw;padding:11px}.dc-summary{gap:5px}.dc-stat{padding:7px}.dc-stat b{font-size:12px}}
+</style>
 </head>
 <body>
 <div class="due-modal-backdrop hide" id="changeAmountModal" onclick="if(event.target===this) closeChangeAmountModal()">
@@ -1091,6 +1186,7 @@ The frontend RPC names and response contracts remain unchanged. Use with the sam
 <strong id="dayBoxTitle" style="font-size:13.5px;">Per-Day Fees Collection</strong>
 <div class="day-amt-pill" id="dayTotalBadge">₹0</div>
 <button id="btnCollectionLog" class="collection-log-btn" onclick="openCollectionLog()" style="margin-left:0;" type="button">Collection Log</button>
+<button id="btnDataCheck" type="button" class="data-check-mini" onclick="openDataCheckPanel()" title="Check Local and Cloud data">Data Check</button>
 </div>
 <div class="day-cal-row">
 <div class="date-switcher-bar">
@@ -5031,7 +5127,7 @@ Attach the payment screenshot manually if required.`;
     }
     document.getElementById("btnLockPortal").textContent = isHi ? "लॉक करें" : "Lock";
     document.getElementById("btnSetupToggle").textContent = isHi ? "विद्यालय विवरण" : "School Setup";
-    document.getElementById("langToggleBtn").textContent = "हिन्दी / English";
+    document.getElementById("langToggleBtn").textContent = isHi ? "English" : "हिन्दी";
     const dateKicker=document.getElementById("currentDateKicker"); if(dateKicker) dateKicker.textContent=isHi?"आज की तारीख":"CURRENT DATE · TODAY";
     const passOutTitle=document.getElementById("passOutTitle"); if(passOutTitle) passOutTitle.textContent=isHi?"उत्तीर्ण विद्यार्थी (कक्षा 10 और 12)":"Pass Out";
     const promoteBtn=document.getElementById("btnStartPromote"); if(promoteBtn) promoteBtn.textContent=isHi?"कक्षा उन्नयन >":"Promotion >";
@@ -5055,6 +5151,8 @@ Attach the payment screenshot manually if required.`;
     const cleanYearInput=document.getElementById("cleanBeforeYearInp"); if(cleanYearInput) cleanYearInput.placeholder=isHi?"उदाहरण: 2024":"e.g. 2024";
     const collectionLogBtn = document.getElementById("btnCollectionLog");
     if (collectionLogBtn) collectionLogBtn.textContent = isHi ? "संग्रह विवरण" : "Collection Log";
+    const dataCheckBtn = document.getElementById("btnDataCheck");
+    if (dataCheckBtn) { dataCheckBtn.textContent = isHi ? "डेटा जाँच" : "Data Check"; dataCheckBtn.title = isHi ? "स्थानीय और क्लाउड भुगतान रिकॉर्ड की जाँच करें" : "Check local and Cloud payment records"; }
     document.getElementById("btnSyncNow").textContent = isHi ? "अभी समन्वयन करें" : "Sync Now";
 
     document.getElementById("principalEmailInp").placeholder = isHi ? "प्रधानाचार्य जीमेल" : "Principal Gmail";
@@ -6883,6 +6981,154 @@ Attach the payment screenshot manually if required.`;
     return merged;
   }
 
+  // V29: a 40001 can also mean the payment was committed but the client
+  // lost its acknowledgement. Reconcile only when every local receipt is
+  // already present in Cloud with the same stable Payment ID and payload.
+  // Cloud must be a superset of local receipts; profile fields must match.
+  // Ambiguous edits, legacy receipt differences, or local-only payments remain
+  // Pending and are never silently overwritten.
+  function studentCloudContainsAllLocalReceipts(localRecord, serverRecord) {
+    if (!localRecord || !serverRecord || String(localRecord.id || "") !== String(serverRecord.id || "")) return false;
+    if (localRecord.pending || localRecord._pending) return false;
+    const strip = value => {
+      const copy = JSON.parse(JSON.stringify(value || {}));
+      ["months", "examRecords", "pending", "_pending", "_serverUpdatedAt"].forEach(k => delete copy[k]);
+      return copy;
+    };
+    if (stableSyncStringify(strip(localRecord)) !== stableSyncStringify(strip(serverRecord))) return false;
+
+    const localMonths = Array.isArray(localRecord.months) ? localRecord.months : [];
+    const serverMonths = Array.isArray(serverRecord.months) ? serverRecord.months : [];
+    if (localMonths.length !== serverMonths.length) return false;
+    const localExams = localRecord.examRecords && typeof localRecord.examRecords === "object" ? localRecord.examRecords : {};
+    const serverExams = serverRecord.examRecords && typeof serverRecord.examRecords === "object" ? serverRecord.examRecords : {};
+    if (stableSyncStringify(Object.keys(localExams).sort()) !== stableSyncStringify(Object.keys(serverExams).sort())) return false;
+
+    let pendingReceiptCount = 0;
+    const compareBucket = (localRaw, serverRaw, paidKey) => {
+      const local = localRaw && typeof localRaw === "object" ? localRaw : {};
+      const server = serverRaw && typeof serverRaw === "object" ? serverRaw : {};
+      const localEntries = Array.isArray(local.entries) ? local.entries : [];
+      const serverEntries = Array.isArray(server.entries) ? server.entries : [];
+      const valid = entries => entries.every(e => e && typeof e === "object" &&
+        Number.isFinite(Number(e.amt)) && Number(e.amt) > 0 && String(e.date || "").trim());
+      if (!valid(localEntries) || !valid(serverEntries)) return false;
+      const localPaid = Number(local[paidKey] || 0), serverPaid = Number(server[paidKey] || 0);
+      if (!Number.isFinite(localPaid) || !Number.isFinite(serverPaid) ||
+          localPaid < 0 || serverPaid + 0.01 < localPaid) return false;
+
+      const cleanEntry = entry => {
+        const copy = { ...(entry || {}) };
+        delete copy.pending; delete copy._pending;
+        return copy;
+      };
+      const serverById = new Map();
+      for (const entry of serverEntries) {
+        const id = String(entry.payment_id || "").trim();
+        if (!id) continue;
+        if (serverById.has(id)) return false;
+        serverById.set(id, entry);
+      }
+      const localById = new Map();
+      for (const entry of localEntries) {
+        const id = String(entry.payment_id || "").trim();
+        if (id) {
+          if (localById.has(id)) return false;
+          localById.set(id, entry);
+          const remote = serverById.get(id);
+          if (!remote || stableSyncStringify(cleanEntry(entry)) !== stableSyncStringify(cleanEntry(remote))) return false;
+        } else {
+          // Legacy receipts have no stable identity. Require an exact multiset
+          // match so an old receipt can never be mistaken for a new payment.
+          const key = `${Number(entry.amt)}|${String(entry.date)}`;
+          const localCount = localEntries.filter(e => !String(e.payment_id || "").trim() &&
+            `${Number(e.amt)}|${String(e.date)}` === key).length;
+          const serverCount = serverEntries.filter(e => !String(e.payment_id || "").trim() &&
+            `${Number(e.amt)}|${String(e.date)}` === key).length;
+          if (serverCount < localCount) return false;
+        }
+        if (entry.pending === true || entry._pending === true) {
+          if (!id || !serverById.has(id)) return false;
+          pendingReceiptCount++;
+        }
+      }
+      if ((local.pending === true || local._pending === true) &&
+          !localEntries.some(e => e && (e.pending === true || e._pending === true))) return false;
+      return true;
+    };
+
+    for (let i = 0; i < localMonths.length; i++) {
+      if (!compareBucket(localMonths[i], serverMonths[i], "paid")) return false;
+    }
+    for (const key of Object.keys(localExams)) {
+      if (!compareBucket(localExams[key], serverExams[key], "paidAmt")) return false;
+    }
+    return pendingReceiptCount > 0;
+  }
+
+  function replaceStudentRecordWithVerifiedCloud(live, localSnapshot, serverRecord, serverUpdatedAt) {
+    if (!live || !localSnapshot || !serverRecord || !serverUpdatedAt) return false;
+    const clean = JSON.parse(JSON.stringify(serverRecord));
+    clearStudentPendingFlags(clean);
+    delete clean._serverUpdatedAt;
+    const liveValue = JSON.parse(JSON.stringify(clean));
+    liveValue._serverUpdatedAt = String(serverUpdatedAt);
+    Object.keys(live).forEach(key => { if (key !== "_serverUpdatedAt" && !Object.prototype.hasOwnProperty.call(liveValue, key)) delete live[key]; });
+    Object.assign(live, liveValue);
+    Object.keys(localSnapshot).forEach(key => { if (key !== "_serverUpdatedAt" && !Object.prototype.hasOwnProperty.call(clean, key)) delete localSnapshot[key]; });
+    Object.assign(localSnapshot, clean, { _serverUpdatedAt: String(serverUpdatedAt) });
+    return true;
+  }
+
+  // Before accepting a new online student payment, confirm that the local
+  // academic-year record is still the exact Cloud version. If not, stop before
+  // creating a receipt; this prevents a fresh payment from entering a stale
+  // whole-student snapshot and producing a 40001 later.
+  async function ensureFreshStudentYearForPayment(student, academicYear) {
+    const code = String(state.school?.code || "").trim().toUpperCase();
+    const year = String(Number(academicYear));
+    if (!student || !student.id || !/^20\d{2}$/.test(year)) return false;
+    if (!sbClient || (typeof navigator !== "undefined" && navigator.onLine === false)) return true;
+    const queuedStudentWrite = ensurePendingQueue().some(op =>
+      op && op.type === "stu_upsert" && String(op.id || "") === String(student.id) &&
+      getPendingOpSchoolCode(op) === code
+    );
+    if (hasStudentPendingSyncChanges(student) || queuedStudentWrite) {
+      setSyncText("Payment paused: this student's earlier changes are still Pending. Complete Sync before adding another payment.");
+      return false;
+    }
+    try {
+      const { data, error } = await sbClient.rpc("school_student_history_batch", {
+        p_school_code: code, p_student_ids: [String(student.id)]
+      });
+      if (error || !data || typeof data !== "object") {
+        setSyncText("Payment paused: the current Cloud student version could not be verified. No new payment was created.");
+        return false;
+      }
+      const wrap = data[String(student.id)]?.[year];
+      const server = Array.isArray(wrap?.students) ? wrap.students.find(item => item && String(item.id) === String(student.id)) : null;
+      if (!server) return true; // New academic-year row: the normal insert path remains valid.
+      if (!wrap.updated_at) {
+        setSyncText("Payment paused: Cloud did not return a student record version. No new payment was created.");
+        return false;
+      }
+      const localClean = JSON.parse(JSON.stringify(student));
+      clearStudentPendingFlags(localClean); delete localClean._serverUpdatedAt;
+      const serverClean = JSON.parse(JSON.stringify(server));
+      clearStudentPendingFlags(serverClean); delete serverClean._serverUpdatedAt;
+      if (stableSyncStringify(localClean) !== stableSyncStringify(serverClean)) {
+        setSyncText("Payment paused: this student's Cloud record has changed. Refresh/Sync the student record before collecting a new payment.");
+        return false;
+      }
+      student._serverUpdatedAt = String(wrap.updated_at);
+      saveLocal();
+      return true;
+    } catch (error) {
+      setSyncText("Payment paused: Cloud version check failed — " + String(error?.message || error));
+      return false;
+    }
+  }
+
   function mergeStudentFeeAppendOnly(localRecord, serverRecord) {
     if (!localRecord || !serverRecord || String(localRecord.id || "") !== String(serverRecord.id || "")) return null;
     const strip = value => {
@@ -6962,6 +7208,15 @@ Attach the payment screenshot manually if required.`;
               const liveClean = JSON.parse(JSON.stringify(live)); clearStudentPendingFlags(liveClean); delete liveClean._serverUpdatedAt;
               const localClean = JSON.parse(JSON.stringify(localSnapshot)); clearStudentPendingFlags(localClean); delete localClean._serverUpdatedAt;
               if (stableSyncStringify(liveClean) === stableSyncStringify(localClean)) {
+                // V29: if Cloud already contains every exact locally-pending
+                // receipt, treat the server row as the acknowledgement. Load
+                // the verified Cloud version rather than retrying a stale
+                // whole-record write. Any ambiguous/local-only receipt remains
+                // Pending and follows the original conflict-safe path below.
+                if (studentCloudContainsAllLocalReceipts(live, serverRecord) &&
+                    replaceStudentRecordWithVerifiedCloud(live, localSnapshot, serverRecord, serverWrap.updated_at)) {
+                  return true;
+                }
                 // Use the live record for the rebase: unlike the clean upload
                 // snapshot, it still carries per-receipt Pending markers. Those
                 // markers are the proof that a local-only Payment ID is a new
@@ -10529,7 +10784,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     };
   }
 
-  async function saveMonthFee(stuId, mIdx, yearOverride = null, inputId = null) {
+  async function saveMonthFeeUnlocked(stuId, mIdx, yearOverride = null, inputId = null) {
     if (!ensureTrustedServerClock()) return;
     const isHi = state.lang === "hi";
     const targetYear = yearOverride == null ? Number(state.calYear) : Number(yearOverride);
@@ -10578,6 +10833,12 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       return;
     }
     if (!askConfirm(state.lang === "hi" ? `${st.name} (${getAcademicMonthLabel(mIdx)}) की पूरी शेष फीस ₹${val.toLocaleString("en-IN")} जमा करें?` : `Confirm full remaining fee payment of ₹${val.toLocaleString("en-IN")} for ${st.name} (${getAcademicMonthLabel(mIdx)})?`)) return;
+    if (!(await ensureFreshStudentYearForPayment(st, targetYear))) {
+      alert(isHi
+        ? "Cloud रिकॉर्ड का सुरक्षित मिलान नहीं हो सका। कोई नया भुगतान दर्ज नहीं किया गया है। पहले Sync/Refresh पूरा करें।"
+        : "The current Cloud record could not be safely matched. No new payment was recorded. Complete Sync/Refresh first.");
+      return;
+    }
 
     if (!Array.isArray(st.months)) st.months = makeEmptyMonths();
     const recordDate = getSelectedCollectionDate();
@@ -10596,6 +10857,17 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       renderDailyCollection();
     }
     await upsertStudentToSupabase(st);
+  }
+
+  // Acquire the per-payment lock before any asynchronous Cloud preflight. This
+  // prevents two rapid taps from passing the same stale snapshot check together.
+  async function saveMonthFee(stuId, mIdx, yearOverride = null, inputId = null) {
+    const year = yearOverride == null ? Number(state.calYear) : Number(yearOverride);
+    const key = `month:${String(state.school?.code || "").trim().toUpperCase()}:${year}:${String(stuId)}:${Number(mIdx)}`;
+    if (_paymentSubmissionLocks.has(key)) return;
+    _paymentSubmissionLocks.add(key);
+    try { return await saveMonthFeeUnlocked(stuId, mIdx, yearOverride, inputId); }
+    finally { _paymentSubmissionLocks.delete(key); }
   }
 
   async function clearMonthFee(stuId, mIdx, yearOverride = null) {
@@ -10621,7 +10893,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     await upsertStudentToSupabase(st);
   }
 
-  async function saveExamFee(stuId, exKey, yearOverride = null, inputId = null) {
+  async function saveExamFeeUnlocked(stuId, exKey, yearOverride = null, inputId = null) {
     if (!ensureTrustedServerClock()) return;
     const isHi = state.lang === "hi";
     const targetYear = yearOverride == null ? Number(state.calYear) : Number(yearOverride);
@@ -10666,6 +10938,12 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
       return;
     }
     if (!askConfirm(state.lang === "hi" ? `${st.name} की परीक्षा फीस में ₹${val.toLocaleString("en-IN")} की अगली किस्त जमा करें?` : `Confirm adding a ₹${val.toLocaleString("en-IN")} exam-fee installment for ${st.name}?`)) return;
+    if (!(await ensureFreshStudentYearForPayment(st, targetYear))) {
+      alert(isHi
+        ? "Cloud रिकॉर्ड का सुरक्षित मिलान नहीं हो सका। कोई नया भुगतान दर्ज नहीं किया गया है। पहले Sync/Refresh पूरा करें।"
+        : "The current Cloud record could not be safely matched. No new payment was recorded. Complete Sync/Refresh first.");
+      return;
+    }
     if (_paymentSubmissionLocks.has(paymentLockKey)) return;
     _paymentSubmissionLocks.add(paymentLockKey);
     try {
@@ -10692,6 +10970,17 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     } finally {
       _paymentSubmissionLocks.delete(paymentLockKey);
     }
+  }
+
+  // Lock before Cloud verification; the inner legacy lock still protects the
+  // receipt-writing section and is intentionally retained.
+  async function saveExamFee(stuId, exKey, yearOverride = null, inputId = null) {
+    const year = yearOverride == null ? Number(state.calYear) : Number(yearOverride);
+    const key = `exam-submit:${String(state.school?.code || "").trim().toUpperCase()}:${year}:${String(stuId)}:${String(exKey)}`;
+    if (_paymentSubmissionLocks.has(key)) return;
+    _paymentSubmissionLocks.add(key);
+    try { return await saveExamFeeUnlocked(stuId, exKey, yearOverride, inputId); }
+    finally { _paymentSubmissionLocks.delete(key); }
   }
 
   async function clearExamFee(stuId, exKey, yearOverride = null) {
@@ -12041,11 +12330,12 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
 
   const _teacherPaymentSaveLocks = new Set();
 
-  async function saveSalMonth(salId, mIdx) {
+  async function saveSalMonth(salId, mIdx, yearOverride = null) {
     if (!ensureTrustedServerClock()) return;
-    const sal = getSalaryById(salId);
+    const targetYear = yearOverride == null ? Number(state.calYear) : Number(yearOverride);
+    const sal = getSalaryById(salId, targetYear);
     if (!sal) return;
-    const saveLockKey = `month:${salId}:${Number(state.calYear)}:${mIdx}`;
+    const saveLockKey = `month:${salId}:${targetYear}:${mIdx}`;
     if (_teacherPaymentSaveLocks.has(saveLockKey)) return;
     // A failed Cloud attempt has already created a local receipt with a stable
     // payment_id. A second tap on the same month must retry that receipt, not
@@ -12081,7 +12371,7 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     const existingMonth = sal.months?.[mIdx] || { paid: 0, date: "", entries: [] };
     const reconciledMonth = getTeacherMonthEntries(existingMonth);
     const alreadyPaid = reconciledMonth.paid;
-    const monthRate = getSalaryRateForMonth(sal, Number(state.calYear), mIdx);
+    const monthRate = getSalaryRateForMonth(sal, targetYear, mIdx);
     const remaining = Math.max(0, monthRate - alreadyPaid);
     if (monthRate <= 0) {
       alert(`No monthly salary is configured for ${sal.teacher} (${mName}).`);
@@ -12189,11 +12479,12 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     await upsertSalaryToSupabase(sal);
   }
 
-  async function saveSalBonus(salId, bKey) {
+  async function saveSalBonus(salId, bKey, yearOverride = null) {
     if (!ensureTrustedServerClock()) return;
-    const sal = getSalaryById(salId);
+    const targetYear = yearOverride == null ? Number(state.calYear) : Number(yearOverride);
+    const sal = getSalaryById(salId, targetYear);
     if (!sal) return;
-    const saveLockKey = `bonus:${salId}:${Number(state.calYear)}:${bKey}`;
+    const saveLockKey = `bonus:${salId}:${targetYear}:${bKey}`;
     if (_teacherPaymentSaveLocks.has(saveLockKey)) return;
     const oldBonus = sal.bonusRecords?.[bKey] && typeof sal.bonusRecords[bKey] === "object" ? sal.bonusRecords[bKey] : {};
     if (hasPendingEntryFlags(oldBonus)) {
@@ -17437,6 +17728,488 @@ forEachYearRecordAcrossYears("student", recordId, (other, yearNum) => {
     }
     syncFromSupabase();
   })();
+
+  // V30 Pending Recovery Center: exact-receipt verification, scoped local recovery, and original payment-form routing.
+  const pendingRecoveryState = { category: "student", busy: false };
+
+  function pendingRecoveryText(hi, en) { return state.lang === "hi" ? hi : en; }
+  function pendingRecoveryMoney(value) { return `₹${Math.max(0, Number(value || 0)).toLocaleString("en-IN")}`; }
+  function pendingRecoveryEsc(value) { return safeEscHtml(String(value ?? "")); }
+
+  function collectPendingRecoveryItems(category) {
+    const items = [];
+    const years = Object.keys(state.yearStore || {}).filter(y => /^20\d{2}$/.test(String(y))).sort((a,b)=>Number(b)-Number(a));
+    for (const year of years) {
+      const bucket = state.yearStore[year] || {};
+      if (category === "student") {
+        (Array.isArray(bucket.students) ? bucket.students : []).forEach(record => {
+          (Array.isArray(record?.months) ? record.months : []).forEach((value, slot) => {
+            (Array.isArray(value?.entries) ? value.entries : []).forEach((entry, entryIndex) => {
+              if (!entry || !(entry.pending || entry._pending)) return;
+              items.push({ category, year: Number(year), recordId: String(record.id), record, value, entry, entryIndex, kind: "month", slot,
+                title: `${record.name || "Student"} · ${pendingRecoveryText(`कक्षा ${record.cls || "—"}`, `Class ${record.cls || "—"}`)} · ${getAcademicMonthLongLabel(slot, state.lang === "hi" ? "hi" : "en")} ${year}`,
+                subtitle: `${pendingRecoveryText("पिता", "Father")}: ${record.father || "—"} · ${pendingRecoveryText("मोबाइल", "Mobile")}: ${record.mobile || "—"}` });
+            });
+          });
+          Object.entries(record?.examRecords || {}).forEach(([key, value]) => {
+            (Array.isArray(value?.entries) ? value.entries : []).forEach((entry, entryIndex) => {
+              if (!entry || !(entry.pending || entry._pending)) return;
+              items.push({ category, year: Number(year), recordId: String(record.id), record, value, entry, entryIndex, kind: "exam", key,
+                title: `${record.name || "Student"} · ${pendingRecoveryText(`कक्षा ${record.cls || "—"}`, `Class ${record.cls || "—"}`)} · ${pendingRecoveryText("परीक्षा", "Exam")} ${key} ${year}`,
+                subtitle: `${pendingRecoveryText("पिता", "Father")}: ${record.father || "—"} · ${pendingRecoveryText("मोबाइल", "Mobile")}: ${record.mobile || "—"}` });
+            });
+          });
+        });
+      } else if (category === "teacher") {
+        (Array.isArray(bucket.salaries) ? bucket.salaries : []).forEach(record => {
+          (Array.isArray(record?.months) ? record.months : []).forEach((value, slot) => {
+            (Array.isArray(value?.entries) ? value.entries : []).forEach((entry, entryIndex) => {
+              if (!entry || !(entry.pending || entry._pending)) return;
+              items.push({ category, year: Number(year), recordId: String(record.id), record, value, entry, entryIndex, kind: "month", slot,
+                title: `${record.name || record.teacherName || "Teacher"} · ${getAcademicMonthLongLabel(slot, state.lang === "hi" ? "hi" : "en")} ${year}`,
+                subtitle: `${pendingRecoveryText("शिक्षक ID", "Teacher ID")}: ${record.id}` });
+            });
+          });
+          Object.entries(record?.bonusRecords || {}).forEach(([key, value]) => {
+            (Array.isArray(value?.entries) ? value.entries : []).forEach((entry, entryIndex) => {
+              if (!entry || !(entry.pending || entry._pending)) return;
+              items.push({ category, year: Number(year), recordId: String(record.id), record, value, entry, entryIndex, kind: "bonus", key,
+                title: `${record.name || record.teacherName || "Teacher"} · ${pendingRecoveryText("बोनस", "Bonus")} ${key} ${year}`,
+                subtitle: `${pendingRecoveryText("शिक्षक ID", "Teacher ID")}: ${record.id}` });
+            });
+          });
+        });
+      } else if (category === "staff") {
+        (Array.isArray(bucket.otherStaff) ? bucket.otherStaff : []).forEach(record => {
+          (Array.isArray(record?.entries) ? record.entries : []).forEach((entry, entryIndex) => {
+            if (!entry || !(entry.pending || entry._pending)) return;
+            const entryYear = Number(entry.forYear || year);
+            const entryMonth = Number.isInteger(Number(entry.forSessionSlot)) ? Number(entry.forSessionSlot) : Number(entry.forMonth || 0);
+            const label = getAcademicMonthLongLabel(Math.max(0, Math.min(11, entryMonth)), state.lang === "hi" ? "hi" : "en");
+            items.push({ category, year: Number(year), recordId: String(record.id || record.staffId || ""), record, value: record, entry, entryIndex, kind: "other", slot: entryMonth,
+              title: `${record.name || record.staffName || "Other Staff"} · ${label} ${entryYear}`,
+              subtitle: `${pendingRecoveryText("कर्मचारी ID", "Staff ID")}: ${record.id || record.staffId || "—"}` });
+          });
+        });
+      }
+    }
+    const activeSchoolCode = String(state.school?.code || "").trim().toUpperCase();
+    items.forEach(item => {
+      item.schoolCode = activeSchoolCode;
+      item.receiptId = String(item.entry?.payment_id || item.entry?.entryId || "").trim();
+      item.receiptAmount = Number(item.entry?.amt || 0);
+      item.receiptDate = String(item.entry?.date || "");
+    });
+    return items;
+  }
+
+  function pendingRecoveryFindExactEntry(record, item) {
+    const targetId = String(item.receiptId ?? item.entry?.payment_id ?? item.entry?.entryId ?? "").trim();
+    const candidates = [];
+    const add = (value, kind, slot, key) => (Array.isArray(value?.entries) ? value.entries : []).forEach(entry => {
+      if (!entry) return;
+      if (targetId) {
+        if (String(entry.payment_id || entry.entryId || "").trim() === targetId) candidates.push({ value, entry, kind, slot, key });
+      } else if (Number(entry.amt) === Number(item.receiptAmount ?? item.entry.amt) && String(entry.date || "") === String(item.receiptDate ?? item.entry.date ?? "")) {
+        candidates.push({ value, entry, kind, slot, key });
+      }
+    });
+    if (item.category === "student") {
+      (record.months || []).forEach((v,i)=>add(v,"month",i));
+      Object.entries(record.examRecords || {}).forEach(([k,v])=>add(v,"exam",null,k));
+    } else if (item.category === "teacher") {
+      (record.months || []).forEach((v,i)=>add(v,"month",i));
+      Object.entries(record.bonusRecords || {}).forEach(([k,v])=>add(v,"bonus",null,k));
+    } else add(record,"other",item.slot);
+    return candidates.length === 1 ? candidates[0] : null;
+  }
+
+  async function verifyPendingPaymentOnCloud(item) {
+    if (!sbClient || (typeof navigator !== "undefined" && navigator.onLine === false)) return { status: "unknown", reason: "offline" };
+    const code = String(item.schoolCode || "").trim().toUpperCase();
+    if (!code || code !== String(state.school?.code || "").trim().toUpperCase() || !item.recordId) return { status: "unknown", reason: "school/record identity changed" };
+    try {
+      let data, error, serverRecord, serverVersion = "";
+      if (item.category === "student") {
+        ({ data, error } = await sbClient.rpc("school_student_history_batch", { p_school_code: code, p_student_ids: [item.recordId] }));
+        const wrap = !error ? data?.[item.recordId]?.[String(item.year)] : null;
+        serverRecord = Array.isArray(wrap?.students) ? wrap.students.find(x => String(x?.id) === item.recordId) : null;
+        serverVersion = String(wrap?.updated_at || serverRecord?._serverUpdatedAt || "");
+      } else if (item.category === "teacher") {
+        ({ data, error } = await sbClient.rpc("school_salary_history_batch", { p_school_code: code, p_staff_ids: [item.recordId] }));
+        const wrap = !error ? data?.[item.recordId]?.[String(item.year)] : null;
+        serverRecord = Array.isArray(wrap?.salaries) ? wrap.salaries.find(x => String(x?.id) === item.recordId) : null;
+        serverVersion = String(serverRecord?._serverUpdatedAt || wrap?.updated_at || "");
+      } else {
+        ({ data, error } = await sbClient.rpc("school_other_staff_history_batch", { p_school_code: code, p_staff_ids: [item.recordId] }));
+        serverRecord = !error ? data?.[item.recordId]?.[String(item.year)] : null;
+        serverVersion = String(serverRecord?._serverUpdatedAt || "");
+      }
+      if (code !== String(state.school?.code || "").trim().toUpperCase()) return { status: "unknown", reason: "school changed during Cloud verification" };
+      if (error || !data || typeof data !== "object") return { status: "unknown", reason: error ? `${String(error.code || "").trim()} ${String(error.message || "Cloud RPC error")}`.trim() : "invalid Cloud response" };
+      if (!serverRecord || typeof serverRecord !== "object" || !serverVersion) return { status: "unknown", reason: "verified server record/version not returned; absence is not definitive" };
+      const match = pendingRecoveryFindExactEntry(serverRecord, item);
+      if (!match) {
+        const targetId = String(item.receiptId ?? item.entry?.payment_id ?? item.entry?.entryId ?? "").trim();
+        if (!targetId) return { status: "unknown", reason: "legacy payment has no stable ID" };
+        const cloudCandidates = [];
+        const scan = value => (Array.isArray(value?.entries) ? value.entries : []).forEach(entry => {
+          if (String(entry?.payment_id || entry?.entryId || "").trim() === targetId) cloudCandidates.push(entry);
+        });
+        if (item.category === "student") { (serverRecord.months || []).forEach(scan); Object.values(serverRecord.examRecords || {}).forEach(scan); }
+        else if (item.category === "teacher") { (serverRecord.months || []).forEach(scan); Object.values(serverRecord.bonusRecords || {}).forEach(scan); }
+        else scan(serverRecord);
+        return cloudCandidates.length ? { status: "mismatch", reason: "payment ID exists but details differ" } : { status: "absent", reason: "stable payment ID not present in verified Cloud record" };
+      }
+      const sameLocation = match.kind === item.kind && (item.kind === "month" ? Number(match.slot) === Number(item.slot) : item.kind === "exam" || item.kind === "bonus" ? String(match.key) === String(item.key) : true);
+      if (!sameLocation || Number(match.entry.amt) !== Number(item.receiptAmount ?? item.entry.amt) || String(match.entry.date || "") !== String(item.receiptDate ?? item.entry.date ?? "")) return { status: "mismatch", reason: "payment location/amount/date mismatch" };
+      return { status: "present", serverRecord };
+    } catch (e) { return { status: "unknown", reason: `${String(e?.code || "").trim()} ${String(e?.message || "Cloud verification failed")}`.trim() }; }
+  }
+
+  async function pendingRecoveryClearExactLocal(item, verifiedServerRecord) {
+    if (!item?.schoolCode || item.schoolCode !== String(state.school?.code || "").trim().toUpperCase()) return false;
+    const liveBucket = state.yearStore?.[String(item.year)];
+    if (!liveBucket) return false;
+    let liveRecord;
+    if (item.category === "student") liveRecord = (liveBucket.students || []).find(x => String(x?.id) === item.recordId);
+    else if (item.category === "teacher") liveRecord = (liveBucket.salaries || []).find(x => String(x?.id) === item.recordId);
+    else liveRecord = (liveBucket.otherStaff || []).find(x => String(x?.id || x?.staffId || "") === item.recordId);
+    if (!liveRecord) return false;
+    const match = pendingRecoveryFindExactEntry(liveRecord, item);
+    const sameLocation = match && match.kind === item.kind && (item.kind === "month" ? Number(match.slot) === Number(item.slot) : item.kind === "exam" || item.kind === "bonus" ? String(match.key) === String(item.key) : true);
+    if (!match || !sameLocation || Number(match.entry.amt) !== Number(item.receiptAmount ?? item.entry.amt) || String(match.entry.date || "") !== String(item.receiptDate ?? item.entry.date ?? "") || !(match.entry.pending || match.entry._pending)) return false;
+    // Recovery is strictly scoped to this one receipt. If the verified Cloud
+    // record contains any OTHER receipt missing locally, stop safely: do not
+    // import, overwrite, or reconcile that unrelated payment from this action.
+    if (pendingRecoveryHasUnmergedCloudPayments(liveRecord, verifiedServerRecord, item.category)) return false;
+    const rollbackRecord = JSON.parse(JSON.stringify(liveRecord));
+    const cloudMatch = verifiedServerRecord ? pendingRecoveryFindExactEntry(verifiedServerRecord, item) : null;
+    if (!cloudMatch || String(cloudMatch.entry.payment_id || cloudMatch.entry.entryId || "").trim() !== String(item.receiptId || "").trim()) return false;
+    // Copy only the exact Cloud receipt fields into its existing Local entry.
+    // Do not merge other months/exams/bonuses, change paid totals, or touch setup.
+    for (const key of Object.keys(cloudMatch.entry)) {
+      if (key === "pending" || key === "_pending") continue;
+      match.entry[key] = cloudMatch.entry[key];
+    }
+    delete match.entry.pending; delete match.entry._pending;
+    const hasAnyPending = item.category === "student" ? hasStudentPendingSyncChanges(liveRecord) : item.category === "teacher" ? hasSalaryPendingSyncChanges(liveRecord) : hasOtherStaffPendingSyncChanges(liveRecord);
+    if (!hasAnyPending) { delete liveRecord.pending; delete liveRecord._pending; }
+    // Keep the durable entity queue consistent with the corrected Local record.
+    // Remove only this entity's queue item when it has no other pending work;
+    // otherwise refresh its payload so the stale receipt cannot be replayed.
+    const queueBefore = JSON.parse(JSON.stringify(ensurePendingQueue()));
+    const queue = ensurePendingQueue();
+    const queueType = item.category === "student" ? "stu_upsert" : item.category === "teacher" ? "sal_upsert" : "other_upsert";
+    const queueId = item.category === "staff" ? "other_staff" : String(liveRecord.id || item.recordId);
+    const queueItem = queue.find(op => op.type === queueType && String(op.id) === queueId && getPendingOpSchoolCode(op) === item.schoolCode);
+    if (queueItem) {
+      if (!hasAnyPending) state.pendingQueue = queue.filter(op => op !== queueItem);
+      else if (item.category === "staff") queueItem.data = getOtherStaffCloudSnapshot();
+      else queueItem.data = JSON.parse(JSON.stringify(liveRecord));
+    } else if (hasAnyPending) {
+      // A Pending marker without its queue item must not become stranded after
+      // Recovery. Rebuild only this entity's normal upsert from its current Local snapshot.
+      if (item.category === "student") enqueuePendingOp({ type:"stu_upsert", id:liveRecord.id, data:JSON.parse(JSON.stringify(liveRecord)), school_code:item.schoolCode, academic_year:String(item.year) }, { deferBadge:true });
+      else if (item.category === "teacher") enqueuePendingOp({ type:"sal_upsert", id:liveRecord.id, data:JSON.parse(JSON.stringify(liveRecord)), school_code:item.schoolCode, academic_year:String(item.year) }, { deferBadge:true });
+      else enqueuePendingOp({ type:"other_upsert", id:"other_staff", data:getOtherStaffCloudSnapshot(), school_code:item.schoolCode }, { deferBadge:true });
+    }
+    saveLocal();
+    const persisted = await flushLocalPersistence();
+    if (!persisted) {
+      // Restore the complete pre-merge record and its matching queue snapshot.
+      Object.keys(liveRecord).forEach(key => delete liveRecord[key]);
+      Object.assign(liveRecord, rollbackRecord);
+      state.pendingQueue = queueBefore;
+      saveLocal();
+      await flushLocalPersistence();
+      return false;
+    }
+    renderPendingBadge();
+    if (item.category === "student") renderStudentCards();
+    else if (item.category === "teacher") renderSalaryCards();
+    else renderOtherStaff();
+    return true;
+  }
+
+  function pendingRecoveryHasUnmergedCloudPayments(localRecord, cloudRecord, category) {
+    const collect = (record, type) => {
+      const rows = [];
+      const add = (value, kind, slot, key) => (Array.isArray(value?.entries) ? value.entries : []).forEach(entry => rows.push({entry,kind,slot,key}));
+      if (type === "student") { (record?.months || []).forEach((v,i)=>add(v,"month",i)); Object.entries(record?.examRecords || {}).forEach(([k,v])=>add(v,"exam",null,k)); }
+      else if (type === "teacher") { (record?.months || []).forEach((v,i)=>add(v,"month",i)); Object.entries(record?.bonusRecords || {}).forEach(([k,v])=>add(v,"bonus",null,k)); }
+      else add(record,"other",null);
+      return rows;
+    };
+    const localRows = collect(localRecord, category);
+    const cloudRows = collect(cloudRecord, category);
+    return cloudRows.some(c => {
+      const id = String(c.entry?.payment_id || c.entry?.entryId || "").trim();
+      if (id) return !localRows.some(l => String(l.entry?.payment_id || l.entry?.entryId || "").trim() === id);
+      return !localRows.some(l => l.kind === c.kind && Number(l.slot) === Number(c.slot) && String(l.key || "") === String(c.key || "") && Number(l.entry?.amt) === Number(c.entry?.amt) && String(l.entry?.date || "") === String(c.entry?.date || ""));
+    });
+  }
+
+  async function pendingRecoveryRemoveConfirmedAbsent(item, verifiedServerRecord) {
+    if (!item || item.schoolCode !== String(state.school?.code || "").trim().toUpperCase()) return false;
+    const bucket = state.yearStore?.[String(item.year)];
+    if (!bucket) return false;
+    const list = item.category === "student" ? bucket.students : item.category === "teacher" ? bucket.salaries : bucket.otherStaff;
+    const record = (Array.isArray(list) ? list : []).find(x => String(x?.id || x?.staffId || "") === item.recordId);
+    if (!record || !verifiedServerRecord) return false;
+    // Do not merge or rewrite unrelated Cloud payments. If any Cloud receipt is
+    // missing locally, stop rather than risk overwriting it during the normal sync.
+    if (pendingRecoveryHasUnmergedCloudPayments(record, verifiedServerRecord, item.category)) return false;
+    const rollbackRecord = JSON.parse(JSON.stringify(record));
+    const match = pendingRecoveryFindExactEntry(record, item);
+    const sameLocation = match && match.kind === item.kind && (item.kind === "month" ? Number(match.slot) === Number(item.slot) : item.kind === "exam" || item.kind === "bonus" ? String(match.key) === String(item.key) : true);
+    if (!match || !sameLocation || !(match.entry.pending || match.entry._pending) || Number(match.entry.amt) !== Number(item.receiptAmount) || String(match.entry.date || "") !== String(item.receiptDate || "")) { for (const key of Object.keys(record)) delete record[key]; Object.assign(record, rollbackRecord); return false; }
+    // Delete only the uniquely identified receipt; retain all other payment entries.
+    const oldEntries = Array.isArray(match.value.entries) ? match.value.entries : [];
+    if (item.receiptId) {
+      const hits = oldEntries.filter(e => String(e?.payment_id || e?.entryId || "").trim() === item.receiptId);
+      if (hits.length !== 1 || hits[0] !== match.entry) return false;
+      match.value.entries = oldEntries.filter(e => e !== match.entry);
+    } else {
+      const hits = oldEntries.filter(e => Number(e?.amt) === Number(item.receiptAmount) && String(e?.date || "") === String(item.receiptDate || ""));
+      if (hits.length !== 1 || hits[0] !== match.entry) return false;
+      match.value.entries = oldEntries.filter(e => e !== match.entry);
+    }
+    // Reverse only this stale receipt's ledger contribution. Preserve all other
+    // payments and any legacy/unallocated balance; do not change fee/salary rules.
+    if (item.category === "student" && item.kind === "exam") match.value.paidAmt = Math.max(0, Number(match.value.paidAmt || 0) - Number(item.receiptAmount || 0));
+    else if (item.category === "student" || item.category === "teacher") match.value.paid = Math.max(0, Number(match.value.paid || 0) - Number(item.receiptAmount || 0));
+    else record.totalPaid = Math.max(0, Number(record.totalPaid || 0) - Number(item.receiptAmount || 0));
+    match.value.date = match.value.entries[0]?.date || "";
+    if (!match.value.entries.length) { delete match.value.pending; delete match.value._pending; }
+    const anyPending = item.category === "student" ? hasStudentPendingSyncChanges(record) : item.category === "teacher" ? hasSalaryPendingSyncChanges(record) : hasOtherStaffPendingSyncChanges(record);
+    if (!anyPending) { delete record.pending; delete record._pending; }
+    saveLocal();
+    if (!(await flushLocalPersistence())) {
+      for (const key of Object.keys(record)) delete record[key];
+      Object.assign(record, rollbackRecord);
+      saveLocal();
+      await flushLocalPersistence();
+      return false;
+    }
+    // Refresh only the existing entity-level queue payload from the corrected local
+    // snapshot. This prevents the old rejected receipt from being replayed while
+    // preserving any other pending entries on the same entity.
+    try {
+      const code = String(item.schoolCode || "").trim().toUpperCase();
+      const queue = ensurePendingQueue();
+      if (item.category === "student" || item.category === "teacher") {
+        const type = item.category === "student" ? "stu_upsert" : "sal_upsert";
+        const op = queue.find(x => x.type === type && String(x.id) === String(record.id) && getPendingOpSchoolCode(x) === code);
+        if (op) op.data = JSON.parse(JSON.stringify(record));
+        else if (item.category === "student" && hasStudentPendingSyncChanges(record)) {
+          enqueuePendingOp({ type, id: record.id, data: JSON.parse(JSON.stringify(record)), school_code: code, academic_year: String(item.year) }, { deferBadge: true });
+        } else if (item.category === "teacher" && hasSalaryPendingSyncChanges(record)) {
+          enqueuePendingOp({ type, id: record.id, data: JSON.parse(JSON.stringify(record)), school_code: code, academic_year: String(item.year) }, { deferBadge: true });
+        }
+      } else {
+        const op = queue.find(x => x.type === "other_upsert" && String(x.id) === "other_staff" && getPendingOpSchoolCode(x) === code);
+        const snapshot = getOtherStaffCloudSnapshot();
+        if (op) op.data = snapshot;
+        else if (hasOtherStaffPendingSyncChanges(record)) enqueuePendingOp({ type:"other_upsert", id:"other_staff", data:snapshot, school_code:code }, { deferBadge:true });
+      }
+      saveLocal();
+      if (!(await flushLocalPersistence())) {
+        for (const key of Object.keys(record)) delete record[key];
+        Object.assign(record, rollbackRecord);
+        saveLocal();
+        await flushLocalPersistence();
+        return false;
+      }
+      renderPendingBadge();
+      if (typeof navigator === "undefined" || navigator.onLine !== false) flushPendingQueue();
+    } catch (e) {
+      setSyncText(pendingRecoveryText("स्थानीय सुधार सेव है; Cloud Sync लंबित है।", "Local correction is saved; Cloud sync remains pending."));
+    }
+    renderPendingBadge();
+    if (item.category === "student") renderStudentCards();
+    else if (item.category === "teacher") renderSalaryCards();
+    else renderOtherStaff();
+    return true;
+  }
+
+  function pendingRecoveryExplainUnverified(reason) {
+    const raw = String(reason || "").trim();
+    const lower = raw.toLowerCase();
+    if (lower === "offline" || lower.includes("network") || lower.includes("failed to fetch") || lower.includes("connection") || lower.includes("econn") || lower.includes("err_network")) return pendingRecoveryText("नेटवर्क उपलब्ध नहीं है या कनेक्शन बाधित है। Pending सुरक्षित रखा गया है; इंटरनेट ठीक होने पर दोबारा जाँचें।", "Network is unavailable or interrupted. Pending is preserved; retry after the connection is restored.");
+    if (lower.includes("40001") || lower.includes("serialization") || lower.includes("conflict")) return pendingRecoveryText("Supabase में रिकॉर्ड संस्करण का conflict (40001) मिला। कोई Local भुगतान नहीं हटाया गया; Sync स्थिर होने के बाद दोबारा जाँचें।", "Supabase reported a record-version conflict (40001). No Local payment was removed; retry after Sync settles.");
+    if (lower.includes("timeout") || lower.includes("timed out") || lower.includes("deadline")) return pendingRecoveryText("Supabase से जवाब आने में समय सीमा पार हो गई। भुगतान की स्थिति पक्की नहीं है, इसलिए Pending सुरक्षित रखा गया है।", "Supabase verification timed out. Payment status is not confirmed, so Pending was preserved.");
+    if (lower.includes("payment id exists") || lower.includes("mismatch") || lower.includes("details differ")) return pendingRecoveryText("Payment ID मिला, लेकिन राशि, तारीख या भुगतान स्थान में अंतर है। कोई बदलाव नहीं किया गया; जाँच आवश्यक है।", "The Payment ID exists, but its amount, date, or payment location differs. Nothing was changed; manual review is required.");
+    if (lower.includes("legacy payment") || lower.includes("stable id")) return pendingRecoveryText("इस पुराने भुगतान की स्थायी Payment ID उपलब्ध नहीं है। सुरक्षित पहचान संभव नहीं, इसलिए Pending नहीं हटाया गया।", "This legacy payment has no stable Payment ID. It cannot be identified safely, so Pending was preserved.");
+    if (lower.includes("school") && lower.includes("changed")) return pendingRecoveryText("जाँच के दौरान School identity बदल गई। सुरक्षा के लिए कोई कार्रवाई नहीं की गई।", "The School identity changed during verification. No action was taken for safety.");
+    return pendingRecoveryText(`Cloud जाँच पूरी नहीं हुई। कारण: ${raw || "अज्ञात त्रुटि"}। Pending सुरक्षित रखा गया है।`, `Cloud verification did not complete. Reason: ${raw || "unknown error"}. Pending was preserved.`);
+  }
+
+  async function pendingRecoveryVerifyAndClear(index) {
+    if (pendingRecoveryState.busy) return;
+    const items = collectPendingRecoveryItems(pendingRecoveryState.category);
+    const item = items[index]; if (!item) return;
+    pendingRecoveryState.busy = true; renderPendingRecoveryPanel();
+    try {
+      const result = await verifyPendingPaymentOnCloud(item);
+      if (result.status === "present") {
+        const ok = await pendingRecoveryClearExactLocal(item, result.serverRecord);
+        alert(ok ? pendingRecoveryText("Cloud में यही भुगतान मिल गया। केवल इसी भुगतान का Local Pending संकेत हटाया गया है।", "The exact payment was found in Cloud. Only this payment's local Pending marker was cleared.") : pendingRecoveryText("रिकॉर्ड बदल गया है। सुरक्षा के लिए कुछ नहीं हटाया गया; स्क्रीन रीफ्रेश करें।", "The record changed during verification. Nothing was cleared; refresh the panel.") );
+      } else if (result.status === "absent") {
+        const confirmed = window.confirm(pendingRecoveryText(
+          "Cloud में पूरा संबंधित रिकॉर्ड और उसका संस्करण सफलतापूर्वक जाँचा गया है। यह Payment ID Cloud में मौजूद नहीं है। क्या केवल इसी स्थानीय Pending भुगतान को हटाकर रिकॉर्ड को Cloud से मिलान करें? अन्य भुगतान सुरक्षित रहेंगे।",
+          "The complete related Cloud record and its version were verified. This Payment ID is absent. Remove only this local Pending payment and reconcile the record to Cloud? All other payments will be preserved."
+        ));
+        if (!confirmed) return;
+        const ok = await pendingRecoveryRemoveConfirmedAbsent(item, result.serverRecord);
+        if (ok) {
+          closePendingRecoveryPanel();
+          pendingRecoveryOpenOriginalPayment(item);
+          alert(pendingRecoveryText("केवल यही पुरानी Pending प्रविष्टि हटाई गई है। अब उसी वर्ष और उसी भुगतान बॉक्स में राशि जाँचकर पुराने Save बटन से जमा करें।", "Only this old Pending entry was removed. The matching year and payment box are now open; review the amount and use the original Save button."));
+        } else alert(pendingRecoveryText("रिकॉर्ड बदल गया या स्थानीय सेविंग की पुष्टि नहीं हुई। सुरक्षा के लिए कोई बदलाव कायम नहीं रखा गया।", "The record changed or local persistence could not be confirmed. No change was retained for safety."));
+      } else if (result.status === "mismatch") {
+        alert(pendingRecoveryExplainUnverified(result.reason || "payment details mismatch"));
+      } else {
+        alert(pendingRecoveryExplainUnverified(result.reason));
+      }
+    } finally { pendingRecoveryState.busy = false; renderPendingRecoveryPanel(); }
+  }
+
+  // Recovery deliberately does not submit or retry payments. After a verified
+  // Cloud-absent result it only opens the existing payment panel for principal action.
+
+  function pendingRecoveryOpenOriginalPayment(item) {
+    if (!item) return false;
+    const year = Number(item.year);
+    if (!Number.isInteger(year) || year < 2000 || year > 9998) return false;
+    state.calYear = year;
+    state.calMonth = Number.isInteger(Number(item.slot)) ? Number(item.slot) : 0;
+    if (item.category === "student") {
+      state.curClass = String(item.record?.cls || state.curClass || "Nursery");
+      openStudentLedgerId = String(item.recordId);
+      openStudentPaymentKey = item.kind === "month"
+        ? `${item.recordId}_month_${Number(item.slot)}`
+        : `${item.recordId}_exam_${String(item.key)}`;
+      if (item.record?.passOut) {
+        openPassOutPayIds[String(item.recordId)] = item.kind === "month" ? `month_${Number(item.slot)}` : `exam_${String(item.key)}`;
+        openPassOutLedgerYears[String(item.recordId)] = year;
+      }
+    } else if (item.category === "teacher") {
+      openTeacherLedgerId = String(item.recordId);
+      openTeacherPaymentKey = item.kind === "month"
+        ? `${item.recordId}_${year}_${Number(item.slot)}` : null;
+    } else {
+      openOtherBoxId = String(item.recordId);
+      openOtherPaymentKey = `${item.recordId}_${Number(item.slot)}`;
+    }
+    ensureYear(year);
+    saveLocal();
+    renderAll();
+    if (item.category === "student") switchTab(item.record?.passOut ? "pass" : "reg");
+    else if (item.category === "teacher") switchTab("sal");
+    else switchTab("oth");
+    // Re-render only the original payment area; Recovery does not run a payment calculation.
+    if (item.category === "student" && item.record?.passOut) renderPassOutSection();
+    else if (item.category === "student") renderStudentCards();
+    else if (item.category === "teacher") renderSalariesFast(item.recordId);
+    else renderOtherStaff();
+    const id = item.category === "student"
+      ? (item.record?.passOut
+          ? (item.kind === "month" ? `po_m_inp_${item.recordId}_${item.slot}` : `po_ex_inp_${item.recordId}_${item.key}`)
+          : (item.kind === "month" ? `m_inp_${item.recordId}_${item.slot}` : `ex_inp_${item.recordId}_${item.key}`))
+      : item.category === "teacher"
+        ? (item.kind === "month" ? `sal_card_inp_${item.recordId}_${item.slot}` : `bon_card_inp_${item.recordId}_${item.key}`)
+        : `oth_pay_inp_${item.recordId}_${item.slot}`;
+    const input = document.getElementById(id);
+    if (input) {
+      // Keep the previously pending amount as a convenience, but allow the user to
+      // edit it freely before pressing the existing Save button.
+      input.value = String(item.receiptAmount || "");
+      input.removeAttribute("readonly");
+      input.scrollIntoView({ behavior: "smooth", block: "center" });
+      input.focus({ preventScroll: true });
+      return true;
+    }
+    alert(pendingRecoveryText("संबंधित भुगतान सेक्शन खोला गया, लेकिन उसका इनपुट अभी उपलब्ध नहीं है। कार्ड खोलकर राशि दर्ज करें।", "The matching payment section was opened, but its input is not currently rendered. Open the card and enter the amount."));
+    return false;
+  }
+
+  const dataCheckState = { open:false, busy:false };
+  function openDataCheckPanel() {
+    let panel=document.getElementById("dataCheckPanel");
+    if (!panel) { panel=document.createElement("section"); panel.id="dataCheckPanel"; panel.className="dc-panel hide"; panel.setAttribute("role","dialog"); panel.setAttribute("aria-modal","true"); document.body.appendChild(panel); }
+    panel.classList.remove("hide"); dataCheckState.open=true; renderDataCheckPanel();
+  }
+  function closeDataCheckPanel(){const p=document.getElementById("dataCheckPanel");if(p)p.classList.add("hide");dataCheckState.open=false;}
+  async function runDataCheck(){
+    if(dataCheckState.busy)return;
+    dataCheckState.busy=true; renderDataCheckPanel();
+    const results=[];
+    try {
+      const items=[...collectPendingRecoveryItems("student"),...collectPendingRecoveryItems("teacher"),...collectPendingRecoveryItems("staff")];
+      for(const item of items){
+        try {
+          const r=await verifyPendingPaymentOnCloud(item);
+          const status=["present","absent","mismatch"].includes(r?.status)?r.status:"unknown";
+          results.push({item,status,reason:r?.reason||"",label:status==="present"?pendingRecoveryText("क्लाउड में मिला","Found in Cloud"):status==="absent"?pendingRecoveryText("क्लाउड में नहीं मिला","Not found in Cloud"):status==="mismatch"?pendingRecoveryText("रिकॉर्ड का मिलान नहीं हुआ","Record mismatch"):pendingRecoveryText("जाँच पूरी नहीं हुई","Unverified")});
+        } catch(error) {
+          results.push({item,status:"unknown",reason:pendingRecoveryText("जाँच के दौरान त्रुटि हुई","An error occurred during verification"),label:pendingRecoveryText("जाँच अधूरी","Unverified")});
+        }
+      }
+      dataCheckState.results=results; dataCheckState.checkedAt=new Date().toLocaleString();
+    } finally { dataCheckState.busy=false; renderDataCheckPanel(); }
+  }
+  function renderDataCheckPanel(){
+    const panel=document.getElementById("dataCheckPanel"); if(!panel)return; const isHi=state.lang==="hi";
+    const rows=dataCheckState.results||[]; const pending=collectPendingRecoveryItems("student").length+collectPendingRecoveryItems("teacher").length+collectPendingRecoveryItems("staff").length;
+    const queueCount=ensurePendingQueue().filter(op=>getPendingOpSchoolCode(op)===String(state.school?.code||"").trim().toUpperCase()).length;
+    const present=rows.filter(x=>x.status==="present").length, absent=rows.filter(x=>x.status==="absent").length, unknown=rows.filter(x=>x.status!=="present"&&x.status!=="absent").length;
+    panel.innerHTML=`<div class="dc-head"><div><h2>${isHi?"डेटा जाँच":"Data Check"}</h2><small>${isHi?"स्थानीय और क्लाउड भुगतान रिकॉर्ड की केवल जाँच":"Read-only check of Local and Cloud payment records"}</small></div><button type="button" class="dc-lang" id="dcLang">${isHi?"English":"हिन्दी"}</button><button type="button" class="pr-close" id="dcClose" aria-label="${isHi?"बंद करें":"Close"}">×</button></div><div class="dc-summary"><div class="dc-stat"><small>${isHi?"कुल लंबित भुगतान":"Pending payments"}</small><b>${pending}</b></div><div class="dc-stat"><small>${isHi?"क्लाउड में मिले":"Found in Cloud"}</small><b class="dc-ok">${present}</b></div><div class="dc-stat"><small>${isHi?"क्लाउड में नहीं मिले":"Not found in Cloud"}</small><b class="dc-bad">${absent}</b></div><div class="dc-stat"><small>${isHi?"अपुष्ट / विवरण में अंतर":"Unverified / mismatch"}</small><b class="dc-warn">${unknown}</b></div><div class="dc-stat"><small>${isHi?"स्थानीय कतार":"Local queue"}</small><b>${queueCount}</b></div></div><button type="button" class="pr-clear" id="dcRun" ${dataCheckState.busy?"disabled":""}>${dataCheckState.busy?(isHi?"जाँच जारी है…":"Checking…"):(isHi?"जाँच शुरू करें":"Run Data Check")}</button><p class="pr-note">${dataCheckState.checkedAt?`${isHi?"अंतिम जाँच":"Last check"}: ${pendingRecoveryEsc(dataCheckState.checkedAt)}`:(isHi?"जाँच शुरू करने पर प्रत्येक लंबित भुगतान का क्लाउड रिकॉर्ड से मिलान किया जाएगा। कोई रिकॉर्ड अपने-आप नहीं बदलेगा।":"Run the check to compare each pending payment with its Cloud receipt. No record is changed automatically.")}</p><div class="dc-results">${rows.length?rows.map(x=>`<article class="dc-row"><strong>${pendingRecoveryEsc(x.item.title)} · ${pendingRecoveryMoney(x.item.receiptAmount)}</strong><small>${pendingRecoveryEsc(x.item.subtitle)} · ${pendingRecoveryEsc(x.item.receiptDate)} · ${pendingRecoveryEsc(x.item.receiptId||(isHi?"पुरानी प्रविष्टि — पहचान संख्या उपलब्ध नहीं":"Legacy entry — ID unavailable"))}</small><div class="dc-state ${x.status==="present"?"dc-ok":x.status==="absent"?"dc-bad":"dc-warn"}">${pendingRecoveryEsc(x.label)}${x.reason?` — ${pendingRecoveryEsc(x.reason)}`:""}</div></article>`).join(""):(isHi?"अभी जाँच रिपोर्ट उपलब्ध नहीं है। जाँच शुरू करें।":"No check report is available yet. Run the check to begin.")}</div>`;
+    panel.querySelector("#dcClose")?.addEventListener("click",closeDataCheckPanel); panel.querySelector("#dcRun")?.addEventListener("click",runDataCheck); panel.querySelector("#dcLang")?.addEventListener("click",()=>{toggleLang();renderDataCheckPanel();});
+  }
+
+  function renderPendingRecoveryPanel() {
+    const panel = document.getElementById("pendingRecoveryPanel"); if (!panel) return;
+    const isHi = state.lang === "hi";
+    const cats = [{id:"student",hi:"विद्यार्थी",en:"Student"},{id:"teacher",hi:"शिक्षक",en:"Teacher"},{id:"staff",hi:"अन्य स्टाफ",en:"Other Staff"}];
+    const all = cats.map(c => ({...c,items:collectPendingRecoveryItems(c.id)}));
+    const active = all.find(c=>c.id===pendingRecoveryState.category) || all[0];
+    const total = all.reduce((sum,c)=>sum+c.items.reduce((a,x)=>a+Math.max(0,Number(x.entry?.amt||0)),0),0);
+    const count = all.reduce((sum,c)=>sum+c.items.length,0);
+    const tabs = all.map(c=>`<button type="button" class="pr-tab ${c.id===active.id?'active':''}" data-pr-tab="${c.id}" aria-pressed="${c.id===active.id}"><b>${isHi?c.hi:c.en}</b><small>${c.items.length} ${isHi?"लंबित":"Pending"}</small></button>`).join("");
+    const cards = active.items.length ? active.items.map((item,index)=>{
+      const record=item.record||{};
+      const person=record.name||record.teacherName||record.staffName||(isHi?"नाम उपलब्ध नहीं":"Name unavailable");
+      const identity=item.category==="student" ? (isHi?`कक्षा ${record.cls||"—"}`:`Class ${record.cls||"—"}`) : (isHi?`${item.category==="teacher"?"शिक्षक":"कर्मचारी"} ID: ${item.recordId}`:`${item.category==="teacher"?"Teacher":"Staff"} ID: ${item.recordId}`);
+      const period=item.kind==="month" ? getAcademicMonthLongLabel(item.slot,isHi?"hi":"en")+" "+item.year : item.kind==="exam" ? (isHi?"परीक्षा":"Exam")+" "+item.key+" · "+item.year : item.kind==="bonus" ? (isHi?"बोनस":"Bonus")+" "+item.key+" · "+item.year : getAcademicMonthLongLabel(item.slot,isHi?"hi":"en")+" "+(item.entry?.forYear||item.year);
+      const type=item.kind==="exam"?(isHi?"परीक्षा शुल्क":"Exam Fee"):item.kind==="bonus"?(isHi?"बोनस":"Bonus"):item.category==="teacher"?(isHi?"मासिक वेतन":"Monthly Salary"):item.category==="staff"?(isHi?"अन्य भुगतान":"Staff Payment"):(isHi?"मासिक शुल्क / वाहन":"Monthly Fee / Transport");
+      const meta=[identity,period,type].join(" · ");
+      return `<article class="pr-item"><div class="pr-item-top"><div class="pr-item-main"><strong>${pendingRecoveryEsc(person)}</strong><div class="pr-sub">${pendingRecoveryEsc(meta)}</div></div><div class="pr-amountbox"><b class="pr-amount">${pendingRecoveryMoney(item.receiptAmount??item.entry?.amt)}</b><span class="pr-status">${isHi?"लंबित":"Pending"}</span></div></div><div class="pr-meta">${isHi?"भुगतान तिथि":"Payment date"}: ${pendingRecoveryEsc(item.receiptDate||"—")} · ${isHi?"भुगतान ID":"Payment ID"}: ${pendingRecoveryEsc(item.receiptId||(isHi?"उपलब्ध नहीं":"Unavailable"))}</div><div class="pr-actions"><button type="button" data-pr-clear="${index}" ${pendingRecoveryState.busy?'disabled':''}>${isHi?"जाँचें एवं लंबित हटाएँ":"Verify & Clear Pending"}</button></div></article>`;
+    }).join("") : `<div class="pr-empty">${isHi?"इस श्रेणी में कोई लंबित भुगतान नहीं है।":"No pending payments in this category."}</div>`;
+    panel.innerHTML = `<div class="pr-head"><div><h2>${isHi?"लंबित भुगतान":"Pending Sync Queue"}</h2><div>${count} ${isHi?"लंबित भुगतान":"pending payments"} · ${pendingRecoveryMoney(total)}</div></div><b class="pr-total">${isHi?"कुल":"Total"}: ${count}</b><button type="button" class="pr-lang" id="prLang">${isHi?"English":"हिन्दी"}</button><button type="button" class="pr-close" id="prClose" aria-label="${isHi?"बंद करें":"Close"}">×</button></div><div class="pr-tabs">${tabs}</div><h3>${isHi?active.hi:active.en} · ${active.items.length} ${isHi?"भुगतान लंबित":"pending"} · ${pendingRecoveryMoney(active.items.reduce((a,x)=>a+Number(x.entry?.amt||0),0))}</h3><div class="pr-list">${cards}</div><p class="pr-note">${isHi?"केवल चुने हुए भुगतान की जाँच होगी। पुष्टि अधूरी होने पर कोई रिकॉर्ड नहीं हटेगा।":"Only the selected payment is checked. Nothing is removed if verification is inconclusive."}</p>`;
+    panel.querySelectorAll("[data-pr-tab]").forEach(btn=>btn.addEventListener("click",()=>{pendingRecoveryState.category=btn.dataset.prTab;renderPendingRecoveryPanel();}));
+    panel.querySelectorAll("[data-pr-clear]").forEach(btn=>btn.addEventListener("click",()=>pendingRecoveryVerifyAndClear(Number(btn.dataset.prClear))));
+    panel.querySelector("#prClose")?.addEventListener("click",closePendingRecoveryPanel);
+    panel.querySelector("#prLang")?.addEventListener("click",()=>{toggleLang();renderPendingRecoveryPanel();});
+  }
+
+  function openPendingRecoveryPanel() {
+    const panel=document.getElementById("pendingRecoveryPanel"); if(!panel) return;
+    panel.classList.remove("hide"); panel.setAttribute("aria-hidden","false"); renderPendingRecoveryPanel();
+  }
+  function closePendingRecoveryPanel() {
+    const panel=document.getElementById("pendingRecoveryPanel"); if(!panel) return;
+    panel.classList.add("hide"); panel.setAttribute("aria-hidden","true");
+  }
+  (function installPendingRecoveryCenter(){
+    if (document.getElementById("pendingRecoveryPanel")) return;
+    const panel=document.createElement("section"); panel.id="pendingRecoveryPanel"; panel.className="pr-panel hide"; panel.setAttribute("aria-hidden","true"); panel.setAttribute("role","dialog"); panel.setAttribute("aria-modal","true");
+    document.body.appendChild(panel);
+    const badge=document.getElementById("pendingSyncBadge");
+    if (badge) { badge.style.cursor="pointer"; badge.title="Open Pending Records"; badge.setAttribute("role","button"); badge.setAttribute("tabindex","0"); badge.addEventListener("click",openPendingRecoveryPanel); badge.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openPendingRecoveryPanel();}}); }
+  })();
+
+
 </script>
 <style id="teacher-staff-card-layout-v2">
   #pSal .sal-legacy-table{display:none!important}
